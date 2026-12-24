@@ -1,0 +1,128 @@
+import asyncio
+from uuid import uuid4
+
+import pytest
+
+from app.services import conversation, rate_limit
+from tests.conftest import make_topics, make_turn
+
+
+@pytest.fixture
+async def url(client) -> str:
+    response = await client.post("/conversations")
+    assert response.status_code == 201
+    return f"/conversations/{response.json()['id']}"
+
+
+async def say(client, url, content="I run a bakery"):
+    return await client.post(f"{url}/messages", json={"content": content})
+
+
+async def test_conversation_is_restored_after_refresh(client, openai, url):
+    openai.results = [make_turn(reply="Why a bakery?")]
+    response = await say(client, url)
+    assert response.json()["message"]["content"] == "Why a bakery?"
+    view = (await client.get(url)).json()
+    assert [m["role"] for m in view["messages"]] == ["agent", "user", "agent"]
+    assert view["status"] == "active"
+    assert view["has_more"] is False
+
+
+async def test_learning_is_saved_as_structured_data(client, openai, url):
+    new = [{"first_statement": "full-time", "second_statement": "5 hours a week"}]
+    openai.results = [
+        make_turn(
+            updated_topics=make_topics("partial")[:2],
+            new_contradictions=new,
+            next_move="challenge",
+        )
+    ]
+    await say(client, url)
+    knowledge = (await client.get(f"{url}/knowledge")).json()
+    assert len(knowledge["topics"]) == 9
+    assert sum(t["understanding"] == "partial" for t in knowledge["topics"]) == 2
+    contradiction = knowledge["contradictions"][0]
+    assert contradiction["resolution"] is None
+
+    resolved = [{"id": contradiction["id"], "resolution": "5 hours"}]
+    openai.results = [make_turn(resolved_contradictions=resolved)]
+    await say(client, url, "5 hours is right")
+    knowledge = (await client.get(f"{url}/knowledge")).json()
+    assert knowledge["contradictions"][0]["resolution"] == "5 hours"
+
+
+async def test_message_survives_an_openai_failure_and_can_be_retried(client, openai, url):
+    response = await say(client, url)
+    assert response.status_code == 503
+    assert (await client.get(url)).json()["messages"][-1]["content"] == "I run a bakery"
+    assert (await say(client, url, "again")).status_code == 409
+    openai.results = [make_turn()]
+    assert (await client.post(f"{url}/reply")).status_code == 200
+    assert (await client.post(f"{url}/reply")).status_code == 409
+
+
+async def test_only_one_reply_is_generated_at_a_time(client, openai, url):
+    await say(client, url)
+    openai.results = [make_turn(), make_turn()]
+    responses = await asyncio.gather(*[client.post(f"{url}/reply") for _ in range(4)])
+    assert sorted(r.status_code for r in responses) == [200, 409, 409, 409]
+
+
+async def test_stopped_conversation_can_continue(client, openai, url):
+    assert (await client.post(f"{url}/stop")).status_code == 204
+    assert (await client.get(url)).json()["status"] == "stopped"
+    openai.results = [make_turn(), make_turn(user_wants_to_stop=True)]
+    assert (await say(client, url)).json()["status"] == "active"
+    assert (await say(client, url, "let's stop here")).json()["status"] == "stopped"
+
+
+async def test_completed_conversation_is_closed(client, openai, url):
+    openai.results = [make_turn(next_move="finish", updated_topics=make_topics())]
+    assert (await say(client, url)).json()["status"] == "completed"
+    assert (await say(client, url)).status_code == 409
+
+
+async def test_older_messages_are_paginated(client, openai, url, monkeypatch):
+    monkeypatch.setattr(conversation, "PAGE_SIZE", 2)
+    openai.results = [make_turn()]
+    await say(client, url)
+    page = (await client.get(url)).json()
+    assert page["has_more"] is True
+    older = (await client.get(url, params={"before": page["messages"][0]["id"]})).json()
+    assert [m["role"] for m in older["messages"]] == ["agent"]
+    assert older["has_more"] is False
+
+
+@pytest.mark.parametrize("content", ["", "   ", "x" * 4001, "a\x00b"])
+async def test_invalid_messages_are_rejected(client, url, content):
+    response = await say(client, url, content)
+    assert response.status_code == 422
+    assert response.json() == {"error": "That request is not valid."}
+
+
+async def test_unknown_conversation(client):
+    assert (await client.get(f"/conversations/{uuid4()}")).status_code == 404
+    assert (await say(client, f"/conversations/{uuid4()}")).status_code == 404
+
+
+async def test_sql_in_a_message_is_only_text(client, openai, url):
+    openai.results = [make_turn()]
+    attack = "'); drop table messages; --"
+    await say(client, url, attack)
+    assert (await client.get(url)).json()["messages"][1]["content"] == attack
+
+
+async def test_rate_limit_applies_and_resets(client, openai, url, pool, monkeypatch):
+    monkeypatch.setattr(rate_limit, "LIMITS", {60: 2})
+    openai.results = [make_turn(), make_turn()]
+    assert (await say(client, url)).status_code == 200
+    assert (await say(client, url)).status_code == 429
+    await pool.execute("update rate_limits set started_at = now() - interval '2 minutes'")
+    assert (await say(client, url)).status_code == 200
+
+
+async def test_cors_allows_only_our_frontend(client, url):
+    allowed = await client.get(url, headers={"Origin": "http://localhost:5173"})
+    assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
+    blocked = await client.get(url, headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in blocked.headers

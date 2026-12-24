@@ -1,0 +1,85 @@
+import os
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+os.environ.update(
+    OPENAI_API_KEY="test-key",
+    OPENAI_MODEL="test-model",
+    DATABASE_URL="postgresql://unused",
+    FRONTEND_URLS="http://localhost:5173",
+)
+
+import asyncpg
+import httpx2
+import pytest
+
+from app import database
+from app.main import app
+from app.models import AgentTurn, Topic, TopicKnowledge
+from app.services.openai_service import OpenAIFailure
+
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+SCHEMA_SQL = (Path(__file__).parent.parent / "schema.sql").read_text()
+
+
+class FakeOpenAI:
+    """Returns queued turns and records what it was asked."""
+
+    def __init__(self) -> None:
+        self.results: list[AgentTurn | Exception] = []
+        self.calls: list[dict] = []
+
+    async def generate(self, instructions, data, output_type, note=None):
+        self.calls.append({"instructions": instructions, "data": data, "note": note})
+        result = self.results.pop(0) if self.results else OpenAIFailure()
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+
+def make_turn(**changes) -> AgentTurn:
+    defaults = {
+        "updated_topics": [],
+        "new_contradictions": [],
+        "resolved_contradictions": [],
+        "user_wants_to_stop": False,
+        "next_move": "dig_deeper",
+        "reply": "What makes you say that?",
+    }
+    return AgentTurn(**{**defaults, **changes})
+
+
+def make_topics(understanding: str = "enough") -> list[TopicKnowledge]:
+    return [
+        TopicKnowledge(
+            topic=topic, facts=["a fact"], missing=[], summary="s", understanding=understanding
+        )
+        for topic in Topic
+    ]
+
+
+@pytest.fixture
+def openai() -> FakeOpenAI:
+    return FakeOpenAI()
+
+
+@pytest.fixture
+async def pool() -> AsyncIterator[asyncpg.Pool]:
+    if not TEST_DATABASE_URL:
+        pytest.skip("TEST_DATABASE_URL is not set")
+    # A separate schema, so tests can never touch real tables.
+    pool = await database.create_pool(f"{TEST_DATABASE_URL}?search_path=rightco_test")
+    await pool.execute("drop schema if exists rightco_test cascade; create schema rightco_test")
+    await pool.execute(SCHEMA_SQL)
+    yield pool
+    await pool.execute("drop schema rightco_test cascade")
+    await pool.close()
+
+
+@pytest.fixture
+async def client(pool: asyncpg.Pool, openai: FakeOpenAI) -> AsyncIterator[httpx2.AsyncClient]:
+    app.state.pool = pool
+    app.state.openai = openai
+    transport = httpx2.ASGITransport(app=app)
+    async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
