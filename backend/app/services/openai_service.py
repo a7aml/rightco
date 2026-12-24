@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from openai import AsyncOpenAI, OpenAIError
+from openai import AsyncOpenAI, OpenAIError, omit
 from pydantic import BaseModel
 from pydantic_core import from_json
 
@@ -20,9 +20,10 @@ class OpenAIFailure(Exception):
 
 
 class OpenAIService:
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(self, api_key: str, model: str, reasoning_effort: str = "") -> None:
         self._client = AsyncOpenAI(api_key=api_key, timeout=40, max_retries=1)
         self._model = model
+        self._reasoning = {"effort": reasoning_effort} if reasoning_effort else omit
 
     async def generate(
         self,
@@ -48,6 +49,7 @@ class OpenAIService:
                     instructions=instructions,
                     input=messages,
                     text_format=output_type,
+                    reasoning=self._reasoning,
                     max_output_tokens=8000,
                     store=False,
                 ) as stream,

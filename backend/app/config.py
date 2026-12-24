@@ -13,6 +13,8 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr = Field(min_length=1)
     openai_model: str = Field(min_length=1)
+    # Empty means the model's own default, because models accept different values.
+    openai_reasoning_effort: str = ""
     database_url: SecretStr = Field(min_length=1)
     frontend_urls: str = Field(min_length=1)
     vercel: bool = False

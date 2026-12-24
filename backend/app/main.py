@@ -18,7 +18,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     app.state.pool = await create_pool(settings.database_url.get_secret_value())
     app.state.openai = OpenAIService(
-        settings.openai_api_key.get_secret_value(), settings.openai_model
+        settings.openai_api_key.get_secret_value(),
+        settings.openai_model,
+        settings.openai_reasoning_effort,
     )
     yield
     await app.state.openai.close()

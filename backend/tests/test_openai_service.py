@@ -9,14 +9,14 @@ from app.services.openai_service import OpenAIFailure, OpenAIService
 from tests.conftest import make_turn
 
 
-def service_returning(text: str, requests: list[dict]) -> OpenAIService:
+def service_returning(text: str, requests: list[dict], effort: str = "") -> OpenAIService:
     def handle(request: httpx2.Request) -> httpx2.Response:
         requests.append(json.loads(request.content))
         return httpx2.Response(
             200, text=event_stream(text), headers={"content-type": "text/event-stream"}
         )
 
-    service = OpenAIService("test-key", "test-model")
+    service = OpenAIService("test-key", "test-model", effort)
     service._client = AsyncOpenAI(
         api_key="test-key",
         http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handle)),
@@ -77,3 +77,11 @@ async def test_sends_a_strict_schema_and_parses_the_answer():
 async def test_output_that_breaks_the_schema_is_rejected(text):
     with pytest.raises(OpenAIFailure):
         await service_returning(text, []).generate("rules", "data", AgentTurn, print)
+
+
+@pytest.mark.parametrize(("effort", "sent"), [("none", {"effort": "none"}), ("", None)])
+async def test_reasoning_effort_is_sent_only_when_set(effort, sent):
+    requests: list[dict] = []
+    service = service_returning(make_turn().model_dump_json(), requests, effort)
+    await service.generate("rules", "data", AgentTurn, print)
+    assert requests[0].get("reasoning") == sent
