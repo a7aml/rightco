@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.services import conversation, rate_limit
+from app.services import conversation_service, rate_limit_service
 from tests.conftest import make_topics, make_turn
 
 
@@ -83,7 +83,7 @@ async def test_completed_conversation_is_closed(client, openai, url):
 
 
 async def test_older_messages_are_paginated(client, openai, url, monkeypatch):
-    monkeypatch.setattr(conversation, "PAGE_SIZE", 2)
+    monkeypatch.setattr(conversation_service, "PAGE_SIZE", 2)
     openai.results = [make_turn()]
     await say(client, url)
     page = (await client.get(url)).json()
@@ -113,7 +113,7 @@ async def test_sql_in_a_message_is_only_text(client, openai, url):
 
 
 async def test_rate_limit_applies_and_resets(client, openai, url, pool, monkeypatch):
-    monkeypatch.setattr(rate_limit, "LIMITS", {60: 2})
+    monkeypatch.setattr(rate_limit_service, "LIMITS", {60: 2})
     openai.results = [make_turn(), make_turn()]
     assert (await say(client, url)).status_code == 200
     assert (await say(client, url)).status_code == 429

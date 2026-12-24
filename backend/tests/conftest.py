@@ -18,7 +18,8 @@ from alembic.config import Config
 
 from app import database
 from app.main import app
-from app.models import AgentTurn, Topic, TopicKnowledge
+from app.schemas.agent import AgentTurn
+from app.schemas.knowledge import Topic, TopicKnowledge
 from app.services.openai_service import OpenAIFailure
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")

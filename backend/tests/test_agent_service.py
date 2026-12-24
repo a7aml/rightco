@@ -3,8 +3,9 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from app.models import Contradiction, Knowledge, Message
-from app.services.agent import build_data_block, find_problem, next_turn
+from app.schemas.conversation import Message
+from app.schemas.knowledge import Contradiction, Knowledge
+from app.services.agent_service import build_data_block, find_problem, next_turn
 from app.services.openai_service import OpenAIFailure
 from app.services.prompt import INSTRUCTIONS
 from tests.conftest import make_topics, make_turn

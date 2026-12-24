@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.database import create_pool
 from app.errors import AppError
-from app.routes import router
+from app.routes.conversation_routes import router
 from app.services.openai_service import OpenAIService
 
 

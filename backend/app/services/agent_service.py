@@ -1,6 +1,8 @@
 import json
 
-from app.models import AgentTurn, Knowledge, Message
+from app.schemas.agent import AgentTurn
+from app.schemas.conversation import Message
+from app.schemas.knowledge import Knowledge
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import INSTRUCTIONS
 

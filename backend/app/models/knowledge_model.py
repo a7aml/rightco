@@ -1,0 +1,63 @@
+from uuid import UUID
+
+import asyncpg
+
+from app.schemas.agent import AgentTurn
+from app.schemas.knowledge import Contradiction, Knowledge, Topic, TopicKnowledge
+
+
+async def create_topics(conn: asyncpg.Connection, conversation_id: UUID) -> None:
+    await conn.execute(
+        """
+        insert into topics (conversation_id, topic, understanding, summary, facts, missing)
+        select $1, topic, 'none', '', '{}', '{}' from unnest($2::text[]) as topic
+        """,
+        conversation_id,
+        list(Topic),
+    )
+
+
+async def get_knowledge(conn: asyncpg.Connection, conversation_id: UUID) -> Knowledge:
+    topics = await conn.fetch(
+        """
+        select topic, facts, missing, summary, understanding
+        from topics where conversation_id = $1
+        """,
+        conversation_id,
+    )
+    contradictions = await conn.fetch(
+        """
+        select id, first_statement, second_statement, resolution
+        from contradictions where conversation_id = $1 order by id
+        """,
+        conversation_id,
+    )
+    return Knowledge(
+        topics=[TopicKnowledge(**row) for row in topics],
+        contradictions=[Contradiction(**row) for row in contradictions],
+    )
+
+
+async def save_learning(conn: asyncpg.Connection, conversation_id: UUID, turn: AgentTurn) -> None:
+    await conn.executemany(
+        """
+        update topics set understanding = $3, summary = $4, facts = $5, missing = $6,
+            updated_at = now()
+        where conversation_id = $1 and topic = $2
+        """,
+        [
+            (conversation_id, t.topic, t.understanding, t.summary, t.facts, t.missing)
+            for t in turn.updated_topics
+        ],
+    )
+    await conn.executemany(
+        """
+        insert into contradictions (conversation_id, first_statement, second_statement)
+        values ($1, $2, $3)
+        """,
+        [(conversation_id, c.first_statement, c.second_statement) for c in turn.new_contradictions],
+    )
+    await conn.executemany(
+        "update contradictions set resolution = $3 where conversation_id = $1 and id = $2",
+        [(conversation_id, c.id, c.resolution) for c in turn.resolved_contradictions],
+    )

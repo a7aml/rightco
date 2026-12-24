@@ -4,7 +4,7 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from app.models import AgentTurn
+from app.schemas.agent import AgentTurn
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from tests.conftest import make_turn
 

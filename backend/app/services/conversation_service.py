@@ -2,10 +2,12 @@ from uuid import UUID
 
 import asyncpg
 
-from app import database
 from app.errors import AppError
-from app.models import AgentTurn, ConversationView, Knowledge, Reply, Status
-from app.services import agent
+from app.models import conversation_model, knowledge_model, message_model
+from app.schemas.agent import AgentTurn
+from app.schemas.conversation import ConversationView, Reply, Status
+from app.schemas.knowledge import Knowledge
+from app.services import agent_service
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import GREETING
 
@@ -16,9 +18,9 @@ CONTEXT_MESSAGES = 60
 
 async def start(pool: asyncpg.Pool) -> ConversationView:
     async with pool.acquire() as conn, conn.transaction():
-        conversation_id = await database.create_conversation(conn)
-        await database.create_topics(conn, conversation_id)
-        greeting = await database.add_message(conn, conversation_id, "agent", GREETING)
+        conversation_id = await conversation_model.create_conversation(conn)
+        await knowledge_model.create_topics(conn, conversation_id)
+        greeting = await message_model.add_message(conn, conversation_id, "agent", GREETING)
     return ConversationView(
         id=str(conversation_id), status="active", messages=[greeting], has_more=False
     )
@@ -27,7 +29,7 @@ async def start(pool: asyncpg.Pool) -> ConversationView:
 async def load(pool: asyncpg.Pool, conversation_id: UUID, before: int | None) -> ConversationView:
     async with pool.acquire() as conn:
         status = await _require_status(conn, conversation_id)
-        messages = await database.list_messages(conn, conversation_id, PAGE_SIZE + 1, before)
+        messages = await message_model.list_messages(conn, conversation_id, PAGE_SIZE + 1, before)
     return ConversationView(
         id=str(conversation_id),
         status=status,
@@ -39,7 +41,7 @@ async def load(pool: asyncpg.Pool, conversation_id: UUID, before: int | None) ->
 async def load_knowledge(pool: asyncpg.Pool, conversation_id: UUID) -> Knowledge:
     async with pool.acquire() as conn:
         await _require_status(conn, conversation_id)
-        return await database.get_knowledge(conn, conversation_id)
+        return await knowledge_model.get_knowledge(conn, conversation_id)
 
 
 async def send_message(
@@ -52,8 +54,8 @@ async def send_message(
             raise AppError(409, "This conversation is finished.")
         if await _is_waiting_for_reply(conn, conversation_id):
             raise AppError(409, "Your last message has not been answered yet.")
-        await database.add_message(conn, conversation_id, "user", content)
-        await database.set_status(conn, conversation_id, "active")
+        await message_model.add_message(conn, conversation_id, "user", content)
+        await conversation_model.set_status(conn, conversation_id, "active")
     return await reply(pool, openai, conversation_id)
 
 
@@ -61,19 +63,19 @@ async def reply(pool: asyncpg.Pool, openai: OpenAIService, conversation_id: UUID
     """Answer the latest user message."""
     async with pool.acquire() as conn:
         await _require_status(conn, conversation_id)
-        if not await database.claim_reply(conn, conversation_id):
+        if not await conversation_model.claim_reply(conn, conversation_id):
             raise AppError(409, "The agent is still answering.")
     try:
         return await _generate_reply(pool, openai, conversation_id)
     finally:
         async with pool.acquire() as conn:
-            await database.release_reply(conn, conversation_id)
+            await conversation_model.release_reply(conn, conversation_id)
 
 
 async def stop(pool: asyncpg.Pool, conversation_id: UUID) -> None:
     async with pool.acquire() as conn, conn.transaction():
         if await _require_status(conn, conversation_id, lock=True) == "active":
-            await database.set_status(conn, conversation_id, "stopped")
+            await conversation_model.set_status(conn, conversation_id, "stopped")
 
 
 async def _generate_reply(
@@ -82,10 +84,10 @@ async def _generate_reply(
     async with pool.acquire() as conn:
         if not await _is_waiting_for_reply(conn, conversation_id):
             raise AppError(409, "There is no message to answer.")
-        knowledge = await database.get_knowledge(conn, conversation_id)
-        messages = await database.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
+        knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
+        messages = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
     try:
-        turn = await agent.next_turn(openai, knowledge, messages)
+        turn = await agent_service.next_turn(openai, knowledge, messages)
     except OpenAIFailure as error:
         raise AppError(
             503, "The agent could not answer just now. Your message is saved."
@@ -95,9 +97,9 @@ async def _generate_reply(
         status = await _require_status(conn, conversation_id, lock=True)
         if status == "active":
             status = _status_after(turn)
-        await database.save_learning(conn, conversation_id, turn)
-        message = await database.add_message(conn, conversation_id, "agent", turn.reply)
-        await database.set_status(conn, conversation_id, status)
+        await knowledge_model.save_learning(conn, conversation_id, turn)
+        message = await message_model.add_message(conn, conversation_id, "agent", turn.reply)
+        await conversation_model.set_status(conn, conversation_id, status)
     return Reply(status=status, message=message)
 
 
@@ -110,12 +112,12 @@ def _status_after(turn: AgentTurn) -> Status:
 async def _require_status(
     conn: asyncpg.Connection, conversation_id: UUID, lock: bool = False
 ) -> Status:
-    status = await database.get_status(conn, conversation_id, lock)
+    status = await conversation_model.get_status(conn, conversation_id, lock)
     if status is None:
         raise AppError(404, "We could not find this conversation.")
     return status
 
 
 async def _is_waiting_for_reply(conn: asyncpg.Connection, conversation_id: UUID) -> bool:
-    latest = await database.list_messages(conn, conversation_id, limit=1)
+    latest = await message_model.list_messages(conn, conversation_id, limit=1)
     return bool(latest) and latest[0].role == "user"
