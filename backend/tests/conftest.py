@@ -1,3 +1,4 @@
+import asyncio
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -12,6 +13,8 @@ os.environ.update(
 import asyncpg
 import httpx2
 import pytest
+from alembic import command
+from alembic.config import Config
 
 from app import database
 from app.main import app
@@ -19,7 +22,7 @@ from app.models import AgentTurn, Topic, TopicKnowledge
 from app.services.openai_service import OpenAIFailure
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-SCHEMA_SQL = (Path(__file__).parent.parent / "schema.sql").read_text()
+ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 
 
 class FakeOpenAI:
@@ -68,9 +71,11 @@ async def pool() -> AsyncIterator[asyncpg.Pool]:
     if not TEST_DATABASE_URL:
         pytest.skip("TEST_DATABASE_URL is not set")
     # A separate schema, so tests can never touch real tables.
-    pool = await database.create_pool(f"{TEST_DATABASE_URL}?search_path=rightco_test")
+    url = f"{TEST_DATABASE_URL}?search_path=rightco_test"
+    pool = await database.create_pool(url)
     await pool.execute("drop schema if exists rightco_test cascade; create schema rightco_test")
-    await pool.execute(SCHEMA_SQL)
+    config = Config(ALEMBIC_INI, attributes={"database_url": url})
+    await asyncio.to_thread(command.upgrade, config, "head")
     yield pool
     await pool.execute("drop schema rightco_test cascade")
     await pool.close()

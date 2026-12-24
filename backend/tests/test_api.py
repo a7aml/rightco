@@ -126,3 +126,16 @@ async def test_cors_allows_only_our_frontend(client, url):
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
     blocked = await client.get(url, headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in blocked.headers
+
+
+async def test_every_table_has_row_level_security_without_policies(pool):
+    tables = await pool.fetch(
+        """
+        select relname, relrowsecurity from pg_class
+        where relnamespace = 'rightco_test'::regnamespace and relkind = 'r'
+        """
+    )
+    assert len(tables) == 6
+    assert all(table["relrowsecurity"] for table in tables)
+    policies = "select count(*) from pg_policies where schemaname = 'rightco_test'"
+    assert await pool.fetchval(policies) == 0
