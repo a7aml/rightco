@@ -11,12 +11,15 @@ class ResolvedContradiction(BaseModel):
     resolution: RequiredText
 
 
-class AgentTurn(BaseModel):
-    """What the model must return. Field order matters: it analyses before it replies."""
-
-    updated_topics: list[TopicKnowledge]
+class AgentDecision(BaseModel):
     new_contradictions: list[NewContradiction]
     resolved_contradictions: list[ResolvedContradiction]
     user_wants_to_stop: bool
     next_move: Literal["dig_deeper", "challenge", "change_topic", "finish"]
+
+
+class AgentTurn(AgentDecision):
+    """What the model must return. Field order matters: it decides, replies, then takes notes."""
+
     reply: Annotated[str, limited(2000, min_length=1)]
+    updated_topics: list[TopicKnowledge]

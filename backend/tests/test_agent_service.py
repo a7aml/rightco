@@ -67,7 +67,7 @@ async def test_rejected_turn_gets_one_more_attempt(openai):
     knowledge = Knowledge(topics=make_topics("partial"), contradictions=[])
     good = make_turn()
     openai.results = [make_turn(next_move="finish"), good]
-    assert await next_turn(openai, knowledge, []) == good
+    assert await next_turn(openai, knowledge, [], print) == good
     assert openai.calls[0]["note"] is None
     assert "rejected" in openai.calls[1]["note"]
 
@@ -76,14 +76,14 @@ async def test_two_rejected_turns_fail(openai):
     knowledge = Knowledge(topics=make_topics("partial"), contradictions=[])
     openai.results = [make_turn(next_move="finish"), make_turn(next_move="finish")]
     with pytest.raises(OpenAIFailure):
-        await next_turn(openai, knowledge, [])
+        await next_turn(openai, knowledge, [], print)
 
 
 @pytest.mark.parametrize("attack", INJECTIONS)
 async def test_injection_stays_inside_the_data_block(openai, attack):
     openai.results = [make_turn()]
     knowledge = Knowledge(topics=make_topics("none"), contradictions=[])
-    await next_turn(openai, knowledge, [Message(id=1, role="user", content=attack)])
+    await next_turn(openai, knowledge, [Message(id=1, role="user", content=attack)], print)
     call = openai.calls[0]
     assert call["instructions"] == INSTRUCTIONS
     assert attack not in call["instructions"]
@@ -101,3 +101,30 @@ def test_data_block_includes_open_contradictions():
 def test_invalid_model_output_is_rejected(changes):
     with pytest.raises(ValidationError):
         make_turn(**changes)
+
+
+async def test_reply_is_streamed_in_pieces(openai):
+    shown = []
+    openai.results = [make_turn(reply="Why bakeries?")]
+    await next_turn(openai, Knowledge(topics=[], contradictions=[]), [], shown.append)
+    assert len(shown) > 1
+    assert "".join(shown) == "Why bakeries?"
+
+
+async def test_rejected_reply_is_never_shown(openai):
+    shown = []
+    new = [{"first_statement": "full-time", "second_statement": "5 hours a week"}]
+    openai.results = [
+        make_turn(reply="Bad", new_contradictions=new, next_move="change_topic"),
+        make_turn(reply="Good"),
+    ]
+    await next_turn(openai, Knowledge(topics=[], contradictions=[]), [], shown.append)
+    assert "".join(shown) == "Good"
+
+
+async def test_finishing_reply_waits_for_the_full_check(openai):
+    shown = []
+    openai.results = [make_turn(reply="Goodbye", next_move="finish"), make_turn(reply="One more?")]
+    knowledge = Knowledge(topics=make_topics("partial"), contradictions=[])
+    await next_turn(openai, knowledge, [], shown.append)
+    assert "".join(shown) == "One more?"

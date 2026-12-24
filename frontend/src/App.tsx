@@ -29,6 +29,7 @@ export default function App() {
             hasMore={conversation.has_more}
             busy={busy}
             thinking={busy && waiting}
+            partialReply={chat.partialReply}
             onLoadOlder={chat.loadOlder}
           />
         )}
@@ -46,7 +47,7 @@ export default function App() {
           <EndNotice completed={conversation.status === 'completed'} onStartOver={chat.leave} />
         )}
         {conversation && conversation.status !== 'completed' && (
-          <Composer disabled={busy || waiting} onSend={chat.send} />
+          <Composer locked={busy || waiting} onSend={chat.send} />
         )}
       </main>
       {showKnowledge && conversation && (

@@ -34,13 +34,17 @@ class FakeOpenAI:
         self.calls: list[dict] = []
         self.during_call = None
 
-    async def generate(self, instructions, data, output_type, note=None):
+    async def generate(self, instructions, data, output_type, on_progress, note=None):
         self.calls.append({"instructions": instructions, "data": data, "note": note})
         if self.during_call:
             await self.during_call()
         result = self.results.pop(0) if self.results else OpenAIFailure()
         if isinstance(result, Exception):
             raise result
+        fields = result.model_dump(mode="json")
+        reply = fields.pop("reply")
+        for end in range(1, len(reply) + 1):
+            on_progress({**fields, "reply": reply[:end]})
         return result
 
 

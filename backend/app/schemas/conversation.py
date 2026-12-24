@@ -35,3 +35,21 @@ class ConversationView(BaseModel):
 class Reply(BaseModel):
     status: Status
     message: Message
+
+
+class TextEvent(BaseModel):
+    type: Literal["text"] = "text"
+    text: str
+
+
+class DoneEvent(BaseModel):
+    type: Literal["done"] = "done"
+    reply: Reply
+
+
+class ErrorEvent(BaseModel):
+    type: Literal["error"] = "error"
+    error: str
+
+
+ReplyEvent = TextEvent | DoneEvent | ErrorEvent

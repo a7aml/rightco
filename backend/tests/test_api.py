@@ -1,5 +1,6 @@
 import asyncio
-from uuid import uuid4
+import json
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -18,10 +19,20 @@ async def say(client, url, content="I run a bakery"):
     return await client.post(f"{url}/messages", json={"content": content})
 
 
+def last_event(response) -> dict:
+    return json.loads(response.text.splitlines()[-1])
+
+
+def status_of(response) -> str:
+    return last_event(response)["reply"]["status"]
+
+
 async def test_conversation_is_restored_after_refresh(client, openai, url):
     openai.results = [make_turn(reply="Why a bakery?")]
     response = await say(client, url)
-    assert response.json()["message"]["content"] == "Why a bakery?"
+    assert last_event(response)["reply"]["message"]["content"] == "Why a bakery?"
+    streamed = [json.loads(line) for line in response.text.splitlines()[:-1]]
+    assert "".join(event["text"] for event in streamed) == "Why a bakery?"
     view = (await client.get(url)).json()
     assert [m["role"] for m in view["messages"]] == ["agent", "user", "agent"]
     assert view["status"] == "active"
@@ -52,8 +63,10 @@ async def test_learning_is_saved_as_structured_data(client, openai, url):
 
 
 async def test_message_survives_an_openai_failure_and_can_be_retried(client, openai, url):
-    response = await say(client, url)
-    assert response.status_code == 503
+    assert last_event(await say(client, url)) == {
+        "type": "error",
+        "error": "The agent could not answer just now. Your message is saved.",
+    }
     assert (await client.get(url)).json()["messages"][-1]["content"] == "I run a bakery"
     assert (await say(client, url, "again")).status_code == 409
     openai.results = [make_turn()]
@@ -72,13 +85,13 @@ async def test_stopped_conversation_can_continue(client, openai, url):
     assert (await client.post(f"{url}/stop")).status_code == 204
     assert (await client.get(url)).json()["status"] == "stopped"
     openai.results = [make_turn(), make_turn(user_wants_to_stop=True)]
-    assert (await say(client, url)).json()["status"] == "active"
-    assert (await say(client, url, "let's stop here")).json()["status"] == "stopped"
+    assert status_of(await say(client, url)) == "active"
+    assert status_of(await say(client, url, "let's stop here")) == "stopped"
 
 
 async def test_completed_conversation_is_closed(client, openai, url):
     openai.results = [make_turn(next_move="finish", updated_topics=make_topics())]
-    assert (await say(client, url)).json()["status"] == "completed"
+    assert status_of(await say(client, url)) == "completed"
     assert (await say(client, url)).status_code == 409
 
 
@@ -173,5 +186,19 @@ async def test_no_connection_is_held_while_openai_answers(client, openai, url, p
 async def test_stop_while_the_agent_is_thinking_still_counts(client, openai, url):
     openai.results = [make_turn()]
     openai.during_call = lambda: client.post(f"{url}/stop")
-    assert (await say(client, url)).json()["status"] == "stopped"
+    assert status_of(await say(client, url)) == "stopped"
     assert (await client.get(url)).json()["status"] == "stopped"
+
+
+async def test_reply_is_saved_even_if_the_user_leaves(client, openai, url, pool):
+    openai.results = [make_turn(reply="Why a bakery?")]
+    conversation_id = UUID(url.split("/")[-1])
+    events = await conversation_service.send_message(pool, openai, conversation_id, "Hi")
+    await anext(events)
+    await events.aclose()
+    for _ in range(50):
+        messages = (await client.get(url)).json()["messages"]
+        if len(messages) == 3:
+            break
+        await asyncio.sleep(0.05)
+    assert messages[-1]["content"] == "Why a bakery?"

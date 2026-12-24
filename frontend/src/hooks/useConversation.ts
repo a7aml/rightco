@@ -24,9 +24,12 @@ async function pollForReply(id: string): Promise<Conversation> {
   throw new api.ApiError(0, 'The agent is taking too long. Please try again.')
 }
 
-async function answer(conversation: Conversation): Promise<Conversation> {
+async function answer(
+  conversation: Conversation,
+  onText: (text: string) => void,
+): Promise<Conversation> {
   try {
-    return withReply(conversation, await api.requestReply(conversation.id))
+    return withReply(conversation, await api.requestReply(conversation.id, onText))
   } catch (error) {
     if (error instanceof api.ApiError && error.status === 409) return pollForReply(conversation.id)
     throw error
@@ -38,6 +41,7 @@ export function useConversation() {
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [busy, setBusy] = useState(savedId !== null)
   const [error, setError] = useState<string | null>(null)
+  const [partialReply, setPartialReply] = useState('')
 
   const settle = useCallback(async (action: () => Promise<void>) => {
     try {
@@ -46,8 +50,11 @@ export function useConversation() {
       setError(failure instanceof Error ? failure.message : 'Something went wrong.')
     } finally {
       setBusy(false)
+      setPartialReply('')
     }
   }, [])
+
+  const showText = useCallback((text: string) => setPartialReply((shown) => shown + text), [])
 
   const run = (action: () => Promise<void>) => {
     setBusy(true)
@@ -68,13 +75,13 @@ export function useConversation() {
       try {
         const loaded = await api.getConversation(id)
         setConversation(loaded)
-        if (isWaiting(loaded)) setConversation(await answer(loaded))
+        if (isWaiting(loaded)) setConversation(await answer(loaded, showText))
       } catch (failure) {
         if (failure instanceof api.ApiError && failure.status === 404) return leave()
         throw failure
       }
     },
-    [leave],
+    [leave, showText],
   )
 
   useEffect(() => {
@@ -103,7 +110,8 @@ export function useConversation() {
       }
       setConversation(pending)
       try {
-        setConversation(withReply(pending, await api.sendMessage(conversation.id, content)))
+        const reply = await api.sendMessage(conversation.id, content, showText)
+        setConversation(withReply(pending, reply))
       } catch (failure) {
         const latest = await api.getConversation(conversation.id).catch(() => conversation)
         setConversation(latest)
@@ -137,6 +145,7 @@ export function useConversation() {
     conversation,
     busy,
     error,
+    partialReply,
     waiting: conversation !== null && isWaiting(conversation),
     start,
     send,

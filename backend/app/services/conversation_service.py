@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from functools import partial
 from uuid import UUID
 
 import asyncpg
@@ -5,11 +7,12 @@ import asyncpg
 from app.errors import AppError
 from app.models import conversation_model, knowledge_model, message_model
 from app.schemas.agent import AgentTurn
-from app.schemas.conversation import ConversationView, Message, Reply, Status
+from app.schemas.conversation import ConversationView, Message, Reply, ReplyEvent, Status
 from app.schemas.knowledge import Knowledge
 from app.services import agent_service
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import GREETING
+from app.services.reply_stream import OnText, stream_reply
 
 PAGE_SIZE = 50
 # Older messages reach the agent through what it has already learned.
@@ -46,7 +49,7 @@ async def load_knowledge(pool: asyncpg.Pool, conversation_id: UUID) -> Knowledge
 
 async def send_message(
     pool: asyncpg.Pool, openai: OpenAIService, conversation_id: UUID, content: str
-) -> Reply:
+) -> AsyncIterator[ReplyEvent]:
     """Save the message before calling OpenAI, so a failure never loses it."""
     async with pool.acquire() as conn, conn.transaction():
         status = await _require_status(conn, conversation_id, lock=True)
@@ -58,10 +61,14 @@ async def send_message(
         knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
         message = await message_model.add_user_message(conn, conversation_id, content)
     messages = [*history, message][-CONTEXT_MESSAGES:]
-    return await _generate_reply(pool, openai, conversation_id, knowledge, messages)
+    return stream_reply(
+        partial(_generate_reply, pool, openai, conversation_id, knowledge, messages)
+    )
 
 
-async def retry_reply(pool: asyncpg.Pool, openai: OpenAIService, conversation_id: UUID) -> Reply:
+async def retry_reply(
+    pool: asyncpg.Pool, openai: OpenAIService, conversation_id: UUID
+) -> AsyncIterator[ReplyEvent]:
     """Answer the latest user message, which is already saved."""
     async with pool.acquire() as conn, conn.transaction():
         if not await conversation_model.claim_reply(conn, conversation_id):
@@ -71,7 +78,9 @@ async def retry_reply(pool: asyncpg.Pool, openai: OpenAIService, conversation_id
         if not _is_waiting_for_reply(messages):
             raise AppError(409, "There is no message to answer.")
         knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
-    return await _generate_reply(pool, openai, conversation_id, knowledge, messages)
+    return stream_reply(
+        partial(_generate_reply, pool, openai, conversation_id, knowledge, messages)
+    )
 
 
 async def stop(pool: asyncpg.Pool, conversation_id: UUID) -> None:
@@ -86,10 +95,11 @@ async def _generate_reply(
     conversation_id: UUID,
     knowledge: Knowledge,
     messages: list[Message],
+    on_text: OnText,
 ) -> Reply:
     """Call OpenAI without holding a connection, then save the result in one transaction."""
     try:
-        turn = await agent_service.next_turn(openai, knowledge, messages)
+        turn = await agent_service.next_turn(openai, knowledge, messages, on_text)
         async with pool.acquire() as conn, conn.transaction():
             reply = await message_model.add_reply(
                 conn, conversation_id, turn.reply, _status_after(turn)

@@ -4,23 +4,26 @@ import type { KeyboardEvent, SubmitEvent } from 'react'
 const MAX_LENGTH = 4000
 
 interface Props {
-  disabled: boolean
+  /** Blocks sending, while the user can keep typing. */
+  locked: boolean
   onSend: (content: string) => Promise<boolean>
 }
 
-export function Composer({ disabled, onSend }: Props) {
+export function Composer({ locked, onSend }: Props) {
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    if (!disabled) input.current?.focus()
-  }, [disabled])
+    input.current?.focus()
+  }, [])
 
   async function submit() {
     const content = draft.trim()
-    if (!content || disabled) return
+    if (!content || locked) return
     setDraft('')
-    if (!(await onSend(content))) setDraft(content)
+    input.current?.focus()
+    if (await onSend(content)) return
+    setDraft((typed) => (typed ? `${content}\n${typed}` : content))
   }
 
   function handleSubmit(event: SubmitEvent) {
@@ -43,11 +46,10 @@ export function Composer({ disabled, onSend }: Props) {
         rows={2}
         maxLength={MAX_LENGTH}
         value={draft}
-        disabled={disabled}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={handleKeyDown}
       />
-      <button className="primary" type="submit" disabled={disabled || !draft.trim()}>
+      <button className="primary" type="submit" disabled={locked || !draft.trim()}>
         Send
       </button>
     </form>

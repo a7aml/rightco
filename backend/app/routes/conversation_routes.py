@@ -1,14 +1,22 @@
+from collections.abc import AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
 
 from app.routes.dependencies import OpenAI, Pool, limit_requests
-from app.schemas.conversation import ConversationView, NewMessage, Reply
+from app.schemas.conversation import ConversationView, NewMessage, ReplyEvent
 from app.schemas.knowledge import Knowledge
 from app.services import conversation_service
 
 router = APIRouter(prefix="/conversations")
+
+
+def stream_events(events: AsyncIterator[ReplyEvent]) -> StreamingResponse:
+    """Send one JSON object per line, as each event happens."""
+    lines = (f"{event.model_dump_json()}\n" async for event in events)
+    return StreamingResponse(lines, media_type="application/x-ndjson")
 
 
 @router.post("", status_code=201, dependencies=[Depends(limit_requests)])
@@ -31,13 +39,14 @@ async def get_knowledge(conversation_id: UUID, pool: Pool) -> Knowledge:
 @router.post("/{conversation_id}/messages", dependencies=[Depends(limit_requests)])
 async def send_message(
     conversation_id: UUID, body: NewMessage, pool: Pool, openai: OpenAI
-) -> Reply:
-    return await conversation_service.send_message(pool, openai, conversation_id, body.content)
+) -> StreamingResponse:
+    events = await conversation_service.send_message(pool, openai, conversation_id, body.content)
+    return stream_events(events)
 
 
 @router.post("/{conversation_id}/reply", dependencies=[Depends(limit_requests)])
-async def retry_reply(conversation_id: UUID, pool: Pool, openai: OpenAI) -> Reply:
-    return await conversation_service.retry_reply(pool, openai, conversation_id)
+async def retry_reply(conversation_id: UUID, pool: Pool, openai: OpenAI) -> StreamingResponse:
+    return stream_events(await conversation_service.retry_reply(pool, openai, conversation_id))
 
 
 @router.post("/{conversation_id}/stop", status_code=204)
