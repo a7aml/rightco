@@ -37,7 +37,7 @@ async def send_message(
 
 @router.post("/{conversation_id}/reply", dependencies=[Depends(limit_requests)])
 async def retry_reply(conversation_id: UUID, pool: Pool, openai: OpenAI) -> Reply:
-    return await conversation_service.reply(pool, openai, conversation_id)
+    return await conversation_service.retry_reply(pool, openai, conversation_id)
 
 
 @router.post("/{conversation_id}/stop", status_code=204)

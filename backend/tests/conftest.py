@@ -32,9 +32,12 @@ class FakeOpenAI:
     def __init__(self) -> None:
         self.results: list[AgentTurn | Exception] = []
         self.calls: list[dict] = []
+        self.during_call = None
 
     async def generate(self, instructions, data, output_type, note=None):
         self.calls.append({"instructions": instructions, "data": data, "note": note})
+        if self.during_call:
+            await self.during_call()
         result = self.results.pop(0) if self.results else OpenAIFailure()
         if isinstance(result, Exception):
             raise result

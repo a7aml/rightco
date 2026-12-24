@@ -2,7 +2,7 @@ from uuid import UUID
 
 import asyncpg
 
-from app.schemas.conversation import Message
+from app.schemas.conversation import Message, Reply, Status
 
 
 async def add_message(
@@ -18,6 +18,47 @@ async def add_message(
         content,
     )
     return Message(**row)
+
+
+async def add_user_message(
+    conn: asyncpg.Connection, conversation_id: UUID, content: str
+) -> Message:
+    """Save the message, reopen the conversation and claim the reply."""
+    row = await conn.fetchrow(
+        """
+        with claimed as (
+            update conversations set status = 'active', reply_started_at = now() where id = $1
+        )
+        insert into messages (conversation_id, role, content) values ($1, 'user', $2)
+        returning id, role, content
+        """,
+        conversation_id,
+        content,
+    )
+    return Message(**row)
+
+
+async def add_reply(
+    conn: asyncpg.Connection, conversation_id: UUID, content: str, status: Status
+) -> Reply:
+    """Save the reply, update the status and release the claim."""
+    row = await conn.fetchrow(
+        """
+        with finished as (
+            -- A stop clicked while the agent was thinking still counts.
+            update conversations set reply_started_at = null,
+                status = case when status = 'active' then $3 else status end
+            where id = $1 returning status
+        )
+        insert into messages (conversation_id, role, content)
+        select $1, 'agent', $2 from finished
+        returning id, role, content, (select status from finished) as status
+        """,
+        conversation_id,
+        content,
+        status,
+    )
+    return Reply(status=row["status"], message=Message(**row))
 
 
 async def list_messages(

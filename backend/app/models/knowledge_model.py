@@ -3,7 +3,7 @@ from uuid import UUID
 import asyncpg
 
 from app.schemas.agent import AgentTurn
-from app.schemas.knowledge import Contradiction, Knowledge, Topic, TopicKnowledge
+from app.schemas.knowledge import Knowledge, Topic
 
 
 async def create_topics(conn: asyncpg.Connection, conversation_id: UUID) -> None:
@@ -18,46 +18,54 @@ async def create_topics(conn: asyncpg.Connection, conversation_id: UUID) -> None
 
 
 async def get_knowledge(conn: asyncpg.Connection, conversation_id: UUID) -> Knowledge:
-    topics = await conn.fetch(
+    knowledge = await conn.fetchval(
         """
-        select topic, facts, missing, summary, understanding
-        from topics where conversation_id = $1
+        select json_build_object(
+            'topics', (
+                select coalesce(json_agg(t), '[]') from (
+                    select topic, facts, missing, summary, understanding
+                    from topics where conversation_id = $1
+                ) t
+            ),
+            'contradictions', (
+                select coalesce(json_agg(c order by c.id), '[]') from (
+                    select id, first_statement, second_statement, resolution
+                    from contradictions where conversation_id = $1
+                ) c
+            )
+        )
         """,
         conversation_id,
     )
-    contradictions = await conn.fetch(
-        """
-        select id, first_statement, second_statement, resolution
-        from contradictions where conversation_id = $1 order by id
-        """,
-        conversation_id,
-    )
-    return Knowledge(
-        topics=[TopicKnowledge(**row) for row in topics],
-        contradictions=[Contradiction(**row) for row in contradictions],
-    )
+    return Knowledge.model_validate_json(knowledge)
 
 
 async def save_learning(conn: asyncpg.Connection, conversation_id: UUID, turn: AgentTurn) -> None:
-    await conn.executemany(
-        """
-        update topics set understanding = $3, summary = $4, facts = $5, missing = $6,
-            updated_at = now()
-        where conversation_id = $1 and topic = $2
-        """,
-        [
-            (conversation_id, t.topic, t.understanding, t.summary, t.facts, t.missing)
-            for t in turn.updated_topics
-        ],
-    )
-    await conn.executemany(
-        """
-        insert into contradictions (conversation_id, first_statement, second_statement)
-        values ($1, $2, $3)
-        """,
-        [(conversation_id, c.first_statement, c.second_statement) for c in turn.new_contradictions],
-    )
-    await conn.executemany(
-        "update contradictions set resolution = $3 where conversation_id = $1 and id = $2",
-        [(conversation_id, c.id, c.resolution) for c in turn.resolved_contradictions],
-    )
+    if turn.updated_topics:
+        await conn.executemany(
+            """
+            update topics set understanding = $3, summary = $4, facts = $5, missing = $6,
+                updated_at = now()
+            where conversation_id = $1 and topic = $2
+            """,
+            [
+                (conversation_id, t.topic, t.understanding, t.summary, t.facts, t.missing)
+                for t in turn.updated_topics
+            ],
+        )
+    if turn.new_contradictions:
+        await conn.executemany(
+            """
+            insert into contradictions (conversation_id, first_statement, second_statement)
+            values ($1, $2, $3)
+            """,
+            [
+                (conversation_id, c.first_statement, c.second_statement)
+                for c in turn.new_contradictions
+            ],
+        )
+    if turn.resolved_contradictions:
+        await conn.executemany(
+            "update contradictions set resolution = $3 where conversation_id = $1 and id = $2",
+            [(conversation_id, c.id, c.resolution) for c in turn.resolved_contradictions],
+        )

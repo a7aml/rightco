@@ -139,3 +139,39 @@ async def test_every_table_has_row_level_security_without_policies(pool):
     assert all(table["relrowsecurity"] for table in tables)
     policies = "select count(*) from pg_policies where schemaname = 'rightco_test'"
     assert await pool.fetchval(policies) == 0
+
+
+async def test_retry_after_a_failure_does_not_save_the_message_twice(client, openai, url):
+    await say(client, url)
+    openai.results = [make_turn()]
+    await client.post(f"{url}/reply")
+    view = (await client.get(url)).json()
+    assert [m["role"] for m in view["messages"]] == ["agent", "user", "agent"]
+    assert "I run a bakery" in openai.calls[-1]["data"]
+
+
+async def test_simultaneous_messages_are_saved_once(client, openai, url):
+    openai.results = [make_turn(), make_turn()]
+    openai.during_call = lambda: asyncio.sleep(0.2)
+    responses = await asyncio.gather(*[say(client, url) for _ in range(3)])
+    assert sorted(r.status_code for r in responses) == [200, 409, 409]
+    assert len((await client.get(url)).json()["messages"]) == 3
+
+
+async def test_no_connection_is_held_while_openai_answers(client, openai, url, pool):
+    in_use = []
+
+    async def record_connections():
+        in_use.append(pool.get_size() - pool.get_idle_size())
+
+    openai.results = [make_turn()]
+    openai.during_call = record_connections
+    await say(client, url)
+    assert in_use == [0]
+
+
+async def test_stop_while_the_agent_is_thinking_still_counts(client, openai, url):
+    openai.results = [make_turn()]
+    openai.during_call = lambda: client.post(f"{url}/stop")
+    assert (await say(client, url)).json()["status"] == "stopped"
+    assert (await client.get(url)).json()["status"] == "stopped"
