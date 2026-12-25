@@ -7,11 +7,11 @@ const STEPS = [
 ]
 
 interface Props {
-  hasConversation: boolean
-  onOpenChat: () => void
+  buttonLabel: string
+  onOpen: () => void
 }
 
-export function HomePage({ hasConversation, onOpenChat }: Props) {
+export function HomePage({ buttonLabel, onOpen }: Props) {
   return (
     <div className="home">
       <header>
@@ -23,8 +23,8 @@ export function HomePage({ hasConversation, onOpenChat }: Props) {
           Talk to an AI agent that gets to know you, challenges your thinking, and finds the right
           person.
         </p>
-        <button className="primary" onClick={onOpenChat}>
-          {hasConversation ? 'Continue' : 'Start talking'}
+        <button className="primary" onClick={onOpen}>
+          {buttonLabel}
         </button>
         <ol className="steps">
           {STEPS.map((step) => (

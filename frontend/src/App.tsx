@@ -1,22 +1,32 @@
-import { Composer } from './components/Composer'
-import { EndNotice } from './components/EndNotice'
-import { Headline } from './components/Headline'
+import { useState } from 'react'
+import { ChatPage } from './components/ChatPage'
 import { HomePage } from './components/HomePage'
-import { KnowledgePanel } from './components/KnowledgePanel'
-import { MessageList } from './components/MessageList'
+import { ProfilePage } from './components/ProfilePage'
 import { useConversation } from './hooks/useConversation'
+import { useProfile } from './hooks/useProfile'
 import { useView } from './hooks/useView'
-
-const showKnowledge = new URLSearchParams(location.search).has('dev')
 
 export default function App() {
   const { view, openView } = useView()
-  const chat = useConversation(view === 'chat')
-  const { conversation, savedId, busy, waiting } = chat
+  const chat = useConversation(view !== 'home')
+  const { conversation, savedId, busy } = chat
+  const [reveal, setReveal] = useState(false)
+  const lastReply = conversation?.messages.findLast((message) => message.role === 'agent')
+  const profile = useProfile(
+    view !== 'home' && conversation ? conversation.id : null,
+    `${lastReply?.id} ${conversation?.status}`,
+  )
+  const isFinished = conversation?.status === 'completed'
 
-  function openChat() {
+  function openFromHome() {
     if (!savedId && !busy) void chat.start()
-    openView('chat')
+    setReveal(false)
+    openView(isFinished ? 'profile' : 'chat')
+  }
+
+  function openProfile() {
+    setReveal(true)
+    openView('profile')
   }
 
   function startOver() {
@@ -26,54 +36,18 @@ export default function App() {
 
   const hasChat = savedId !== null || busy || chat.error !== null
   if (view === 'home' || !hasChat) {
-    return <HomePage hasConversation={savedId !== null} onOpenChat={openChat} />
+    const label = savedId ? 'Continue' : 'Start talking'
+    return <HomePage buttonLabel={isFinished ? 'See your profile' : label} onOpen={openFromHome} />
   }
-
+  if (view === 'profile' && isFinished) {
+    return <ProfilePage state={profile} reveal={reveal} onStartOver={startOver} />
+  }
   return (
-    <div className="chat">
-      <main>
-        <header>
-          <Headline />
-          {conversation?.status === 'active' && (
-            <button className="link" onClick={chat.stop} disabled={busy}>
-              Stop here
-            </button>
-          )}
-        </header>
-        {busy && !conversation && <p role="status">Opening your conversation</p>}
-        {conversation && (
-          <MessageList
-            messages={conversation.messages}
-            hasMore={conversation.has_more}
-            busy={busy}
-            thinking={busy && waiting}
-            partialReply={chat.partialReply}
-            onLoadOlder={chat.loadOlder}
-          />
-        )}
-        {chat.error && (
-          <div className="error" role="alert">
-            <p>{chat.error}</p>
-            {(waiting || !conversation) && (
-              <button className="link" onClick={chat.retry}>
-                Try again
-              </button>
-            )}
-          </div>
-        )}
-        {conversation && conversation.status !== 'active' && !busy && (
-          <EndNotice completed={conversation.status === 'completed'} onStartOver={startOver} />
-        )}
-        {conversation && conversation.status !== 'completed' && (
-          <Composer locked={busy || waiting} onSend={chat.send} />
-        )}
-      </main>
-      {showKnowledge && conversation && (
-        <KnowledgePanel
-          conversationId={conversation.id}
-          messageCount={conversation.messages.length}
-        />
-      )}
-    </div>
+    <ChatPage
+      chat={chat}
+      profile={profile}
+      onStartOver={startOver}
+      onOpenProfile={openProfile}
+    />
   )
 }

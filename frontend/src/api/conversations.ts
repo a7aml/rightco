@@ -27,22 +27,6 @@ type ReplyEvent =
   | { type: 'done'; reply: Reply }
   | { type: 'error'; error: string }
 
-export interface Knowledge {
-  topics: {
-    topic: string
-    facts: string[]
-    missing: string[]
-    summary: string
-    understanding: 'none' | 'partial' | 'enough'
-  }[]
-  contradictions: {
-    id: number
-    first_statement: string
-    second_statement: string
-    resolution: string | null
-  }[]
-}
-
 export class ApiError extends Error {
   readonly status: number
 
@@ -74,8 +58,8 @@ async function open(path: string, method: string, body?: unknown): Promise<Respo
 const unreachable = () =>
   new ApiError(0, 'We could not reach Rightco. Check your connection and try again.')
 
-async function request<T>(path: string, method = 'GET'): Promise<T> {
-  const response = await open(path, method)
+export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await open(path, method, body)
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
@@ -108,8 +92,6 @@ export const startConversation = () => request<Conversation>('', 'POST')
 
 export const getConversation = (id: string, before?: number) =>
   request<Conversation>(`/${id}${before ? `?before=${before}` : ''}`)
-
-export const getKnowledge = (id: string) => request<Knowledge>(`/${id}/knowledge`)
 
 export const sendMessage = (id: string, content: string, onText: (text: string) => void) =>
   requestStream(`/${id}/messages`, onText, { content })

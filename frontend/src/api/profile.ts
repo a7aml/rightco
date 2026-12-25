@@ -1,0 +1,47 @@
+import { request } from './conversations'
+import type { Status } from './conversations'
+
+export type TopicName =
+  | 'story'
+  | 'skills_and_experience'
+  | 'project_and_stage'
+  | 'stated_need'
+  | 'real_need'
+  | 'long_term_goals'
+  | 'time_commitment'
+  | 'money_and_equity'
+  | 'working_style'
+
+export interface ProfileTopic {
+  topic: TopicName
+  understanding: 'none' | 'partial' | 'enough'
+  summary: string
+}
+
+export interface Profile {
+  status: Status
+  confirmed: boolean
+  topics: ProfileTopic[]
+}
+
+/** The eight topics the user sees, in order. The stated need appears only on the profile page. */
+export const TOPIC_LABELS: [TopicName, string][] = [
+  ['story', 'Your story'],
+  ['skills_and_experience', 'Skills'],
+  ['project_and_stage', 'Project'],
+  ['real_need', 'Real need'],
+  ['long_term_goals', 'Goals'],
+  ['time_commitment', 'Commitment'],
+  ['money_and_equity', 'Money'],
+  ['working_style', 'Working style'],
+]
+
+export const findTopic = (profile: Profile, name: TopicName) =>
+  profile.topics.find((topic) => topic.topic === name)
+
+export const getProfile = (id: string) => request<Profile>(`/${id}/profile`)
+
+export const saveSummary = (id: string, topic: TopicName, summary: string) =>
+  request<void>(`/${id}/profile/${topic}`, 'PATCH', { summary })
+
+export const confirmProfile = (id: string) => request<void>(`/${id}/profile/confirm`, 'POST')

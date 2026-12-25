@@ -1,0 +1,79 @@
+import type { ConversationState } from '../hooks/useConversation'
+import type { ProfileState } from '../hooks/useProfile'
+import { useWideScreen } from '../hooks/useWideScreen'
+import { Composer } from './Composer'
+import { EndNotice } from './EndNotice'
+import { ErrorNotice } from './ErrorNotice'
+import { Headline } from './Headline'
+import { MessageList } from './MessageList'
+import { PanelDialog } from './PanelDialog'
+import { ThinkingLine } from './ThinkingLine'
+import { UnderstandingPanel } from './UnderstandingPanel'
+
+interface Props {
+  chat: ConversationState
+  profile: ProfileState
+  onStartOver: () => void
+  onOpenProfile: () => void
+}
+
+export function ChatPage({ chat, profile, onStartOver, onOpenProfile }: Props) {
+  const isWide = useWideScreen()
+  const { conversation, busy, waiting, error, partialReply } = chat
+  const status = conversation?.status
+
+  return (
+    <div className="chat">
+      <header>
+        <Headline />
+        {status === 'active' && (
+          <button className="link" onClick={chat.stop} disabled={busy}>
+            Stop here
+          </button>
+        )}
+        {conversation && !isWide && <PanelDialog {...profile} />}
+      </header>
+      <div className="chat-body">
+        <main>
+          {busy && !conversation && <ThinkingLine label="Opening your conversation" />}
+          {conversation && (
+            <MessageList
+              messages={conversation.messages}
+              hasMore={conversation.has_more}
+              busy={busy}
+              thinking={busy && waiting}
+              partialReply={partialReply}
+              onLoadOlder={chat.loadOlder}
+            />
+          )}
+          {error && (
+            <ErrorNotice
+              message={error}
+              onRetry={waiting || !conversation ? chat.retry : undefined}
+            />
+          )}
+          {status === 'stopped' && !busy && <EndNotice onStartOver={onStartOver} />}
+          {status === 'completed' && (
+            <div className="finish">
+              <button className="primary" onClick={onOpenProfile}>
+                See your profile
+              </button>
+            </div>
+          )}
+          {conversation && status !== 'completed' && (
+            <Composer
+              locked={busy || waiting}
+              savingNotes={partialReply !== ''}
+              onSend={chat.send}
+            />
+          )}
+        </main>
+        {conversation && isWide && (
+          <aside aria-label="What I understand about you">
+            <UnderstandingPanel {...profile} />
+          </aside>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,79 +1,68 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import App from './App'
+import { GREETING, controlledStream, conversation, mockServer, resetBrowser } from './testServer'
 
-const GREETING = { id: 1, role: 'agent', content: 'What are you working on?' }
-const UNANSWERED = { id: 2, role: 'user', content: 'A bakery app' }
-const ANSWER = { id: 3, role: 'agent', content: 'Why bakeries?' }
-
-const server = vi.fn<(method: string, path: string) => Response>()
-
-const conversation = (...messages: object[]) =>
-  Response.json({ id: 'abc', status: 'active', messages, has_more: false })
-
-const calls = () => server.mock.calls.map(([method, path]) => `${method} ${path}`)
-
-beforeEach(() => {
-  localStorage.clear()
-  history.replaceState(null, '', '/')
-  server.mockReset()
-  Element.prototype.scrollIntoView = () => {}
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) =>
-    server(init.method!, new URL(url).pathname),
-  )
-})
+const UNANSWERED = { id: 2, role: 'user' as const, content: 'A bakery app' }
+const ANSWER = { id: 3, role: 'agent' as const, content: 'Why bakeries?' }
 
 afterEach(cleanup)
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 test('a new visitor starts a conversation', async () => {
-  server.mockImplementation(() => conversation(GREETING))
+  resetBrowser()
+  const { calls } = mockServer({ 'POST /conversations': () => conversation('active', GREETING) })
   render(<App />)
-  expect(calls()).toEqual([])
+  expect(calls).toEqual([])
   click('Start talking')
   await screen.findByText(GREETING.content)
-  expect(calls()).toEqual(['POST /conversations'])
+  expect(calls[0]).toBe('POST /conversations')
   expect(location.hash).toBe('#chat')
 })
 
-test('a returning visitor continues the same conversation', async () => {
-  localStorage.setItem('rightco-conversation-id', 'abc')
-  server.mockImplementation(() => conversation(GREETING))
-  render(<App />)
-  click('Continue')
-  await screen.findByText(GREETING.content)
-  expect(calls()).toEqual(['GET /conversations/abc'])
-})
-
-test('an unanswered message is only sent to the agent once the chat is open', async () => {
-  localStorage.setItem('rightco-conversation-id', 'abc')
-  const done = JSON.stringify({ type: 'done', reply: { status: 'active', message: ANSWER } })
-  server.mockImplementation((method) =>
-    method === 'GET' ? conversation(GREETING, UNANSWERED) : new Response(`${done}\n`),
-  )
+test('a returning visitor continues, and only an open chat asks the agent to answer', async () => {
+  resetBrowser({ saved: true })
+  const stream = controlledStream()
+  const { calls } = mockServer({
+    'GET /conversations/abc': () => conversation('active', GREETING, UNANSWERED),
+    'POST /conversations/abc/reply': () => stream.response,
+  })
   render(<App />)
   await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(calls()).toEqual(['GET /conversations/abc'])
+  expect(calls).toEqual(['GET /conversations/abc'])
   click('Continue')
+  stream.send({ type: 'done', reply: { status: 'active', message: ANSWER } })
   await screen.findByText(ANSWER.content)
-  expect(calls()).toEqual(['GET /conversations/abc', 'POST /conversations/abc/reply'])
+  expect(calls.filter((call) => call.startsWith('POST'))).toEqual(['POST /conversations/abc/reply'])
 })
 
 test('a failed start can be tried again', async () => {
-  server.mockImplementationOnce(() => Response.json({ error: 'Please wait.' }, { status: 429 }))
-  server.mockImplementation(() => conversation(GREETING))
+  resetBrowser()
+  const server = mockServer({
+    'POST /conversations': () => Response.json({ error: 'Please wait.' }, { status: 429 }),
+  })
   render(<App />)
   click('Start talking')
   await screen.findByText('Please wait.')
+  server.routes['POST /conversations'] = () => conversation('active', GREETING)
   click('Try again')
   await screen.findByText(GREETING.content)
 })
 
 test('a conversation that no longer exists returns to the main page', async () => {
-  localStorage.setItem('rightco-conversation-id', 'abc')
-  history.replaceState(null, '', '/#chat')
-  server.mockImplementation(() => Response.json({ error: 'Not found' }, { status: 404 }))
+  resetBrowser({ saved: true, hash: '#chat' })
+  mockServer({
+    'GET /conversations/abc': () => Response.json({ error: 'Not found' }, { status: 404 }),
+  })
   render(<App />)
   await screen.findByRole('button', { name: 'Start talking' })
+})
+
+test('a finished conversation leads to the profile', async () => {
+  resetBrowser({ saved: true })
+  mockServer({ 'GET /conversations/abc': () => conversation('completed', GREETING) })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'See your profile' }))
+  expect(location.hash).toBe('#profile')
 })

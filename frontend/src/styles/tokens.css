@@ -10,11 +10,13 @@
   --muted: #595959;
   --paper: #ffffff;
   --line: #d9d9d9;
+  --marker: #ffe14d;
 
   --font: 'Bricolage Grotesque', system-ui, sans-serif;
   --text-small: 0.9375rem;
   --text-body: 1.0625rem;
   --text-lead: clamp(1.1875rem, 2vw, 1.5rem);
+  --text-title: clamp(2rem, 5vw, 3.75rem);
   --text-display: clamp(2.75rem, 8.5vw, 6.5rem);
 
   --space-s: 0.75rem;
@@ -23,5 +25,13 @@
   --space-xl: clamp(3rem, 9vh, 6rem);
   --gutter: clamp(1.25rem, 5vw, 4rem);
 
+  --measure: 40rem;
+  --panel-width: clamp(20rem, 30vw, 27rem);
+
   --motion-short: 300ms;
+  --motion-marker: 600ms;
+  --motion-thinking: 1400ms;
+  --reveal-fade: 700ms;
+  --reveal-real: 1000ms;
+  --reveal-marker: 1300ms;
 }

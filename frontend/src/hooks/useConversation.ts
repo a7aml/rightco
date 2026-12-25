@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../api/conversations'
 import type { Conversation, Reply } from '../api/conversations'
+import { messageOf } from '../errors'
 
 const STORAGE_KEY = 'rightco-conversation-id'
 const POLL_MS = 2000
@@ -48,7 +49,7 @@ export function useConversation(chatOpen: boolean) {
     try {
       await action()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Something went wrong.')
+      setError(messageOf(failure))
     } finally {
       setBusy(false)
       setPartialReply('')
@@ -164,3 +165,5 @@ export function useConversation(chatOpen: boolean) {
     retry: () => (savedId ? run(() => restore(savedId)) : start()),
   }
 }
+
+export type ConversationState = ReturnType<typeof useConversation>

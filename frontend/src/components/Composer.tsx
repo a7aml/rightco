@@ -6,10 +6,11 @@ const MAX_LENGTH = 4000
 interface Props {
   /** Blocks sending, while the user can keep typing. */
   locked: boolean
+  savingNotes: boolean
   onSend: (content: string) => Promise<boolean>
 }
 
-export function Composer({ locked, onSend }: Props) {
+export function Composer({ locked, savingNotes, onSend }: Props) {
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
 
@@ -52,6 +53,7 @@ export function Composer({ locked, onSend }: Props) {
       <button className="primary" type="submit" disabled={locked || !draft.trim()}>
         Send
       </button>
+      <p className="muted">{savingNotes && 'Saving notes. You can keep typing.'}</p>
     </form>
   )
 }

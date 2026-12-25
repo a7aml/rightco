@@ -85,38 +85,6 @@ h3 {
   color: var(--muted);
 }
 
-.chat {
-  display: flex;
-  height: 100dvh;
-}
-
-.chat main {
-  flex: 1;
-  min-width: 0;
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 0 var(--gutter);
-  display: flex;
-  flex-direction: column;
-}
-
-.chat header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
-  min-height: 3.75rem;
-}
-
-.chat .headline {
-  font-size: var(--text-body);
-  line-height: 1.2;
-}
-
-.chat .link {
-  flex-shrink: 0;
-}
-
 button,
 textarea {
   font: inherit;
@@ -154,121 +122,254 @@ button:disabled {
   text-underline-offset: 0.2em;
 }
 
-.messages {
-  flex: 1;
-  overflow-y: auto;
-  padding: 1rem 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.muted {
+  color: var(--muted);
 }
 
-.message {
-  max-width: 85%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+mark {
+  color: var(--ink);
+  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 100% 100%;
 }
 
-.message.user {
-  align-self: flex-end;
-  padding: 0.6rem 0.9rem;
-  border-radius: 0.9rem;
-  color: var(--paper);
-  background: var(--ink);
-}
-
-.typing {
-  display: flex;
-  gap: 0.3rem;
-  padding: 0.5rem 0;
-}
-
-.typing i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--muted);
-  animation: pulse 1.2s infinite;
-}
-
-.typing i:nth-of-type(2) {
-  animation-delay: 0.2s;
-}
-
-.typing i:nth-of-type(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-.composer {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.6rem;
-  padding: 0.75rem 0 1rem;
-}
-
-.composer textarea {
-  flex: 1;
-  min-width: 0;
+textarea {
+  width: 100%;
   resize: none;
   max-height: 12rem;
   field-sizing: content;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--ink);
-  background: var(--paper);
+  padding: var(--space-s) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.chat,
+.profile {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat {
+  height: 100dvh;
+}
+
+.chat header,
+.profile header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 var(--space-m);
+  padding: var(--space-s) var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+
+.chat .headline,
+.profile .headline {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+.chat-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.chat main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--gutter);
+}
+
+.chat main > * {
+  width: 100%;
+  max-width: var(--measure);
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-m) 0;
+}
+
+.messages:focus-visible {
+  outline-offset: -2px;
+}
+
+.message {
+  margin-bottom: var(--space-m);
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  white-space: pre-wrap;
+}
+
+.name {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.thinking {
+  height: 1.5em;
+  display: flex;
+  align-items: center;
+}
+
+.thinking::after {
+  content: '';
+  width: 4rem;
+  height: 2px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: draw-line var(--motion-thinking) ease-in-out infinite;
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0 var(--space-s);
+  border-top: 1px solid var(--ink);
+}
+
+.composer .primary {
+  margin-top: var(--space-s);
+}
+
+.composer .muted {
+  grid-column: 1 / -1;
+  min-height: 2em;
+  font-size: var(--text-small);
 }
 
 .error,
 .notice {
-  padding: 0.6rem 0;
+  padding: var(--space-s) 0;
   border-top: 1px solid var(--line);
 }
 
-.notice {
-  color: var(--muted);
+.finish {
+  padding: var(--space-m) 0;
+  display: grid;
+  gap: var(--space-s);
+  justify-items: start;
 }
 
-.error {
-  color: var(--ink);
-}
-
-.knowledge {
-  width: 24rem;
+aside {
+  width: var(--panel-width);
   overflow-y: auto;
-  padding: 1rem;
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-  background: var(--paper);
+  padding: var(--space-m);
   border-left: 1px solid var(--line);
 }
 
-.knowledge h2 {
-  font-size: 1rem;
-}
-
-.knowledge h3 {
-  margin-top: 1rem;
-  font-size: 0.875rem;
-}
-
-.knowledge small,
-.missing {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.knowledge ul {
-  margin: 0;
-  padding-left: 1.1rem;
-}
-
-.contradiction h3 {
+dialog {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: var(--space-s) var(--gutter) var(--space-l);
+  border: 0;
   color: var(--ink);
+  background: var(--paper);
+}
+
+dialog > .link {
+  float: right;
+}
+
+aside h2,
+dialog h2 {
+  font-size: var(--text-lead);
+  line-height: 1.25;
+}
+
+.topics {
+  margin: var(--space-s) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topics li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: var(--space-s) 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.topics h3 {
+  font-size: var(--text-body);
+}
+
+.topics p {
+  grid-column: 1 / -1;
+}
+
+.status {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.profile main {
+  max-width: calc(var(--measure) + 24rem);
+  padding: var(--space-l) var(--gutter);
+  outline: none;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--space-m);
+  padding: var(--space-s) 0;
+  border-top: 1px solid var(--line);
+}
+
+.field h2 {
+  font-size: var(--text-body);
+}
+
+.field p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.field textarea {
+  border-bottom: 1px solid var(--ink);
+}
+
+.field form .primary {
+  margin: var(--space-s) var(--space-m) var(--space-s) 0;
+}
+
+.stated,
+.real {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 0;
+  padding: 0 0 var(--space-l);
+}
+
+.stated h2,
+.real h2 {
+  grid-column: 1 / -1;
+}
+
+.stated > p {
+  font-size: var(--text-lead);
+  color: var(--muted);
+}
+
+.real > p {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .sr-only {
@@ -280,20 +381,68 @@ button:disabled {
 }
 
 @media (max-width: 56rem) {
-  .chat {
-    flex-direction: column;
+  .field:not(.stated, .real) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .chat main {
-    width: 100%;
-    min-height: 0;
+  .field h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Learned: the new line appears, then the marker sweeps across it. */
+.learned {
+  animation: appear var(--motion-short) both;
+}
+
+.learned mark {
+  animation: marker-sweep var(--motion-marker) var(--motion-short) ease-out both;
+}
+
+/* Real need: what they said fades back, then what they really need takes its place. */
+.reveal .stated > p {
+  animation: fade-back var(--motion-short) var(--reveal-fade) both;
+}
+
+.reveal .real {
+  animation: appear var(--motion-short) var(--reveal-real) both;
+}
+
+.reveal .real mark {
+  animation: marker-sweep var(--motion-marker) var(--reveal-marker) ease-out both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes marker-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
+@keyframes fade-back {
+  from {
+    color: var(--ink);
+  }
+}
+
+@keyframes draw-line {
+  from {
+    transform: scaleX(0);
   }
 
-  .knowledge {
-    width: 100%;
-    height: 40%;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  60%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }
 
@@ -309,7 +458,8 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing i,
+  *,
+  ::after,
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
