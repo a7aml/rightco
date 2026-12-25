@@ -16,7 +16,7 @@ def service_returning(text: str, requests: list[dict], effort: str = "") -> Open
             200, text=event_stream(text), headers={"content-type": "text/event-stream"}
         )
 
-    service = OpenAIService("test-key", "test-model", effort)
+    service = OpenAIService("test-key", "test-model", "test-voice-model", effort)
     service._client = AsyncOpenAI(
         api_key="test-key",
         http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handle)),
@@ -85,3 +85,34 @@ async def test_reasoning_effort_is_sent_only_when_set(effort, sent):
     service = service_returning(make_turn().model_dump_json(), requests, effort)
     await service.generate("rules", "data", AgentTurn, print)
     assert requests[0].get("reasoning") == sent
+
+
+def transcriber(handle) -> OpenAIService:
+    service = OpenAIService("test-key", "test-model", "test-voice-model")
+    service._client = AsyncOpenAI(
+        api_key="test-key",
+        max_retries=0,
+        http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handle)),
+    )
+    return service
+
+
+async def test_a_recording_is_sent_to_the_voice_model():
+    requests: list[httpx2.Request] = []
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(200, json={"text": "I run a bakery"})
+
+    text = await transcriber(handle).transcribe(b"sound", "voice.webm", "audio/webm")
+    assert text == "I run a bakery"
+    assert requests[0].url.path == "/v1/audio/transcriptions"
+    for part in (b"test-voice-model", b'filename="voice.webm"', b"sound", b"languages"):
+        assert part in requests[0].content
+
+
+async def test_a_failed_transcription_is_reported():
+    with pytest.raises(OpenAIFailure):
+        await transcriber(lambda _: httpx2.Response(500)).transcribe(
+            b"x", "voice.webm", "audio/webm"
+        )

@@ -20,9 +20,12 @@ class OpenAIFailure(Exception):
 
 
 class OpenAIService:
-    def __init__(self, api_key: str, model: str, reasoning_effort: str = "") -> None:
+    def __init__(
+        self, api_key: str, model: str, transcribe_model: str, reasoning_effort: str = ""
+    ) -> None:
         self._client = AsyncOpenAI(api_key=api_key, timeout=40, max_retries=1)
         self._model = model
+        self._transcribe_model = transcribe_model
         self._reasoning = {"effort": reasoning_effort} if reasoning_effort else omit
 
     async def generate(
@@ -67,6 +70,20 @@ class OpenAIService:
             logger.error("OpenAI returned no structured output")
             raise OpenAIFailure
         return output
+
+    async def transcribe(self, audio: bytes, filename: str, media_type: str) -> str:
+        """Turn recorded English speech into text, which is as untrusted as typed text."""
+        try:
+            async with asyncio.timeout(MAX_SECONDS):
+                result = await self._client.audio.transcriptions.create(
+                    model=self._transcribe_model,
+                    file=(filename, audio, media_type),
+                    languages=["en"],
+                )
+        except (OpenAIError, ValueError, TimeoutError) as error:
+            logger.error("OpenAI transcription failed: %s", type(error).__name__)
+            raise OpenAIFailure from error
+        return result.text
 
     async def close(self) -> None:
         await self._client.close()

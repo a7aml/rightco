@@ -2,12 +2,12 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
-from app.routes.dependencies import OpenAI, Pool, UserId, limit_messages
+from app.routes.dependencies import OpenAI, Pool, UserId, limit_messages, limit_recordings
 from app.schemas.conversation import ConversationView, NewMessage, ReplyEvent
-from app.services import conversation_service
+from app.services import conversation_service, voice_service
 
 router = APIRouter(prefix="/conversations")
 
@@ -54,6 +54,20 @@ async def retry_reply(
 ) -> StreamingResponse:
     events = await conversation_service.retry_reply(pool, openai, conversation_id, user_id)
     return stream_events(events)
+
+
+@router.post("/{conversation_id}/transcription", dependencies=[Depends(limit_recordings)])
+async def transcribe_recording(
+    conversation_id: UUID,
+    request: Request,
+    pool: Pool,
+    openai: OpenAI,
+    user_id: UserId,
+    content_type: Annotated[str, Header()] = "",
+) -> NewMessage:
+    return await voice_service.transcribe(
+        pool, openai, conversation_id, user_id, content_type, request.stream()
+    )
 
 
 @router.post("/{conversation_id}/stop", status_code=204)

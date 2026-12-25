@@ -26,6 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.openai = OpenAIService(
         settings.openai_api_key.get_secret_value(),
         settings.openai_model,
+        settings.openai_transcribe_model,
         settings.openai_reasoning_effort,
     )
     yield

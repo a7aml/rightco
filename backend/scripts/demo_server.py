@@ -15,6 +15,7 @@ from pathlib import Path
 os.environ.update(
     OPENAI_API_KEY="demo",
     OPENAI_MODEL="demo",
+    OPENAI_TRANSCRIBE_MODEL="demo",
     DATABASE_URL="postgresql://postgres:rightco@127.0.0.1:54329/rightco",
     FRONTEND_URLS="http://localhost:5173",
     JWT_SECRET=secrets.token_urlsafe(48),
@@ -103,6 +104,10 @@ class DemoOpenAI:
         # The real agent writes its notes after the reply.
         await asyncio.sleep(1)
         return turn
+
+    async def transcribe(self, *_) -> str:
+        await asyncio.sleep(1)
+        return "This is what the demo heard. It never listens to the recording."
 
     async def close(self) -> None:
         pass

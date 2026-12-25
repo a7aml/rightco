@@ -25,6 +25,7 @@ PRIVATE = [
     ("GET", "/api/conversations/{id}", None),
     ("POST", "/api/conversations/{id}/messages", {"content": "Hi"}),
     ("POST", "/api/conversations/{id}/reply", None),
+    ("POST", "/api/conversations/{id}/transcription", None),
     ("POST", "/api/conversations/{id}/stop", None),
     ("GET", "/api/conversations/{id}/profile", None),
     ("PATCH", "/api/conversations/{id}/profile/story", {"summary": "x"}),

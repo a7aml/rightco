@@ -6,6 +6,7 @@ from pathlib import Path
 os.environ.update(
     OPENAI_API_KEY="test-key",
     OPENAI_MODEL="test-model",
+    OPENAI_TRANSCRIBE_MODEL="test-voice-model",
     DATABASE_URL="postgresql://unused",
     FRONTEND_URLS="http://localhost:5173",
     JWT_SECRET="test-secret-that-is-only-used-in-tests",
@@ -51,6 +52,8 @@ class FakeOpenAI:
         self.results: list[AgentTurn | Exception] = []
         self.calls: list[dict] = []
         self.during_call = None
+        self.transcript: str | Exception = "I run a bakery"
+        self.recordings: list[tuple] = []
 
     async def generate(self, instructions, data, output_type, on_progress, note=None):
         self.calls.append({"instructions": instructions, "data": data, "note": note})
@@ -64,6 +67,12 @@ class FakeOpenAI:
         for end in range(1, len(reply) + 1):
             on_progress({**fields, "reply": reply[:end]})
         return result
+
+    async def transcribe(self, *recording):
+        self.recordings.append(recording)
+        if isinstance(self.transcript, Exception):
+            raise self.transcript
+        return self.transcript
 
 
 def make_turn(**changes) -> AgentTurn:
