@@ -6,24 +6,30 @@
 }
 
 :root {
-  --ink: #141414;
-  --muted: #595959;
-  --paper: #ffffff;
-  --line: #d9d9d9;
-  --marker: #ffe14d;
+  --navy: #043873;
+  /* Figma's #4f9cf9, darkened until white text on it is readable. */
+  --blue: #0871f0;
+  --pale-blue: #c4defd;
+  --yellow: #ffe492;
+  --white: #ffffff;
+  --grey: #595959;
 
   --font: 'Bricolage Grotesque', system-ui, sans-serif;
   --text-small: 0.9375rem;
-  --text-body: 1.0625rem;
+  --text-body: 1.125rem;
   --text-lead: clamp(1.1875rem, 2vw, 1.5rem);
-  --text-title: clamp(2rem, 5vw, 3.75rem);
-  --text-display: clamp(2.75rem, 8.5vw, 6.5rem);
+  --text-title: clamp(2rem, 4vw, 3rem);
+  --text-display: clamp(2.5rem, 5vw, 4rem);
 
   --space-s: 0.75rem;
   --space-m: 1.5rem;
   --space-l: 3rem;
   --space-xl: clamp(3rem, 9vh, 6rem);
   --gutter: clamp(1.25rem, 5vw, 4rem);
+  --hero-gutter: clamp(1.25rem, 11.5vw, 13.75rem);
+  --hero-space: clamp(3rem, 7.3vw, 8.75rem);
+  --hero-gap: clamp(2rem, 3.2vw, 3.75rem);
+  --radius: 0.5rem;
 
   --measure: 40rem;
   --panel-width: clamp(20rem, 30vw, 27rem);

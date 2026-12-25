@@ -18,30 +18,32 @@ interface Props {
 
 export function HomePage({ buttonLabel, loading, onOpen, account, notice }: Props) {
   return (
-    <div className="home">
-      <header>
-        <span className="brand">Rightco</span>
-        {account}
-      </header>
-      <main>
-        <Headline />
-        <p className="lead">
-          Talk to an AI agent that gets to know you, challenges your thinking, and finds the right
-          person.
-        </p>
-        <button className="primary" onClick={onOpen} disabled={loading}>
-          {buttonLabel}
-        </button>
-        {notice}
-        <ol className="steps">
-          {STEPS.map((step) => (
-            <li key={step.title}>
-              <h2>{step.title}</h2>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </main>
-    </div>
+    <>
+      <div className="hero">
+        <header>
+          <span className="brand">Rightco</span>
+          {account}
+        </header>
+        <main>
+          <Headline />
+          <p className="lead">
+            Talk to an AI agent that gets to know you, challenges your thinking, and finds the right
+            person.
+          </p>
+          <button className="primary" onClick={onOpen} disabled={loading}>
+            {buttonLabel}
+          </button>
+          {notice}
+        </main>
+      </div>
+      <ol className="steps">
+        {STEPS.map((step) => (
+          <li key={step.title}>
+            <h2>{step.title}</h2>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </>
   )
 }

@@ -1,8 +1,7 @@
 :root {
   color-scheme: light;
-  font: var(--text-body) / 1.5 var(--font);
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--navy);
+  background: var(--white);
 }
 
 * {
@@ -17,10 +16,15 @@ h3 {
   margin: 0;
 }
 
+/* Not on :root, because that would change the size of every rem. */
+body {
+  font: var(--text-body) / 1.667 var(--font);
+}
+
 .headline {
   view-transition-name: headline;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .nowrap {
@@ -37,6 +41,21 @@ h3 {
   padding: var(--space-m) var(--gutter) var(--space-l);
 }
 
+.hero {
+  padding: var(--space-m) var(--hero-gutter) var(--hero-space);
+  color: var(--white);
+  background: var(--navy);
+}
+
+.hero .link {
+  color: inherit;
+}
+
+.hero :focus-visible {
+  outline-color: var(--white);
+}
+
+.hero header,
 .home header,
 .account {
   display: flex;
@@ -78,26 +97,30 @@ h3 {
   padding-top: var(--space-xl);
 }
 
-.home .headline {
-  max-width: 11em;
+.hero main {
+  max-width: 41rem;
+  padding-top: var(--hero-space);
+}
+
+.hero .headline {
   font-size: var(--text-display);
-  line-height: 0.98;
+  line-height: 1.2;
 }
 
 .lead {
-  max-width: 34em;
-  margin: var(--space-m) 0;
-  font-size: var(--text-lead);
-  line-height: 1.4;
-  color: var(--muted);
+  margin: var(--space-m) 0 var(--hero-gap);
+}
+
+.hero .primary {
+  padding: 1.25rem;
 }
 
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--space-m) var(--space-l);
-  margin: var(--space-xl) 0 0;
-  padding: 0;
+  margin: 0;
+  padding: var(--space-xl) var(--hero-gutter);
   list-style: none;
   counter-reset: step;
 }
@@ -105,7 +128,7 @@ h3 {
 .steps li {
   counter-increment: step;
   padding-top: var(--space-s);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--pale-blue);
 }
 
 .steps h2 {
@@ -119,7 +142,7 @@ h3 {
 }
 
 .steps p {
-  color: var(--muted);
+  color: var(--grey);
 }
 
 button,
@@ -139,41 +162,43 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--navy);
   outline-offset: 2px;
 }
 
 .primary {
   border: 0;
-  padding: 0.85rem 1.6rem;
-  font-weight: 600;
-  color: var(--paper);
-  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 0.75rem 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--white);
+  background: var(--blue);
 }
 
 .link {
   border: 0;
   padding: 0.35rem 0;
   background: none;
-  color: var(--ink);
+  color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--grey);
 }
 
 mark {
-  color: var(--ink);
-  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 100% 100%;
+  color: var(--navy);
+  background: linear-gradient(var(--yellow), var(--yellow)) no-repeat 0 0 / 100% 100%;
 }
 
 input {
   width: 100%;
   padding: var(--space-s) 0;
   border: 0;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--navy);
   border-radius: 0;
   background: none;
 }
@@ -207,7 +232,7 @@ textarea {
   align-items: center;
   gap: 0 var(--space-m);
   padding: var(--space-s) var(--gutter);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--pale-blue);
 }
 
 .chat .headline,
@@ -271,7 +296,7 @@ textarea {
   content: '';
   width: 4rem;
   height: 2px;
-  background: var(--ink);
+  background: var(--navy);
   transform-origin: left;
   animation: draw-line var(--motion-thinking) ease-in-out infinite;
 }
@@ -281,7 +306,7 @@ textarea {
   grid-template-columns: 1fr auto;
   align-items: end;
   gap: 0 var(--space-s);
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--navy);
 }
 
 .composer .primary {
@@ -297,7 +322,7 @@ textarea {
 .error,
 .notice {
   padding: var(--space-s) 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--pale-blue);
 }
 
 .finish {
@@ -311,7 +336,7 @@ aside {
   width: var(--panel-width);
   overflow-y: auto;
   padding: var(--space-m);
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--pale-blue);
 }
 
 dialog {
@@ -321,8 +346,8 @@ dialog {
   max-height: none;
   padding: var(--space-s) var(--gutter) var(--space-l);
   border: 0;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--navy);
+  background: var(--white);
 }
 
 dialog > .link {
@@ -346,7 +371,7 @@ dialog h2 {
   grid-template-columns: 1fr auto;
   align-items: baseline;
   padding: var(--space-s) 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--pale-blue);
   overflow-wrap: anywhere;
 }
 
@@ -360,7 +385,7 @@ dialog h2 {
 
 .status {
   font-size: var(--text-small);
-  color: var(--muted);
+  color: var(--grey);
 }
 
 .profile main {
@@ -375,7 +400,7 @@ dialog h2 {
   align-items: baseline;
   gap: 0 var(--space-m);
   padding: var(--space-s) 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--pale-blue);
 }
 
 .field h2 {
@@ -388,7 +413,7 @@ dialog h2 {
 }
 
 .field textarea {
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--navy);
 }
 
 .field form .primary {
@@ -409,7 +434,7 @@ dialog h2 {
 
 .stated > p {
   font-size: var(--text-lead);
-  color: var(--muted);
+  color: var(--grey);
 }
 
 .real > p {
@@ -473,7 +498,7 @@ dialog h2 {
 
 @keyframes fade-back {
   from {
-    color: var(--ink);
+    color: var(--navy);
   }
 }
 
