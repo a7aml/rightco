@@ -23,8 +23,9 @@ export function useView() {
     history.pushState(null, '', next === 'home' ? location.pathname : `#${next}`)
     // The browser needs the new page drawn before the callback ends to animate towards it.
     const update = () => flushSync(() => setView(next))
-    if ('startViewTransition' in document) document.startViewTransition(update)
-    else update()
+    if (!('startViewTransition' in document)) return update()
+    // Rejects when the tab is hidden. The view has still changed, only without the motion.
+    document.startViewTransition(update).ready.catch(() => {})
   }, [])
 
   return { view, openView }

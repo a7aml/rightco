@@ -29,13 +29,15 @@ export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: P
     <div className="chat">
       <header>
         <Headline />
-        {status === 'active' && (
-          <button className="link" onClick={chat.stop} disabled={busy}>
-            Stop here
-          </button>
-        )}
         {conversation && !isWide && <PanelDialog {...profile} />}
-        <AccountLinks />
+        <div className="account">
+          {status === 'active' && (
+            <button className="link" onClick={chat.stop} disabled={busy}>
+              Stop here
+            </button>
+          )}
+          <AccountLinks />
+        </div>
       </header>
       <div className="chat-body">
         <main>

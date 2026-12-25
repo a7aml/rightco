@@ -1,4 +1,3 @@
-import secrets
 from typing import Annotated
 from uuid import UUID
 
@@ -43,11 +42,8 @@ def get_user_id(request: Request) -> UUID:
 
 def require_our_frontend(request: Request) -> None:
     """Protect the endpoints that use the cookie from requests made by other websites."""
-    origin = request.headers.get("origin", "")
-    header = request.headers.get(CSRF_HEADER, "")
-    if origin not in get_settings().allowed_origins or not secrets.compare_digest(
-        header.encode(), CSRF_VALUE.encode()
-    ):
+    is_our_origin = request.headers.get("origin") in get_settings().allowed_origins
+    if not is_our_origin or request.headers.get(CSRF_HEADER) != CSRF_VALUE:
         raise AppError(403, "This request is not allowed.")
 
 
