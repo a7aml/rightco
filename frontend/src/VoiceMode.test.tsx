@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { GREETING, conversation, failure, mockServer, resetBrowser } from './testServer'
@@ -11,9 +11,13 @@ const stopTrack = vi.fn()
 const speak = vi.fn()
 
 class FakeRecorder {
+  static latest: FakeRecorder
   static isTypeSupported = () => true
   state = 'inactive'
   mimeType = 'audio/webm;codecs=opus'
+  constructor() {
+    FakeRecorder.latest = this
+  }
   ondataavailable?: (event: { data: Blob }) => void
   onstop = () => {}
   start() {
@@ -70,8 +74,14 @@ async function openVoice(routes: Parameters<typeof mockServer>[0] = {}) {
   return server
 }
 
-const finishSpeaking = async () =>
-  fireEvent.click(await screen.findByRole('button', { name: 'Listening. Tap when you finish' }))
+const LISTENING = { name: 'Listening. Press Submit when you finish' }
+const findListeningOrb = () => screen.findByRole<HTMLButtonElement>('button', LISTENING)
+const submitButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Submit' })
+
+async function finishSpeaking() {
+  await findListeningOrb()
+  fireEvent.click(submitButton())
+}
 
 const done = () =>
   new Response(
@@ -96,11 +106,12 @@ test('a spoken answer is sent to the agent and the reply is read aloud once', as
   expect(speak.mock.calls.map(([utterance]) => utterance.text)).toEqual(['Why bakeries?'])
   expect(stopTrack).toHaveBeenCalled()
   screen.getByRole('button', { name: 'Tap to interrupt' })
+  expect(submitButton().disabled).toBe(true)
 })
 
 test('closing turns the microphone off and sends nothing', async () => {
   const server = await openVoice()
-  await screen.findByRole('button', { name: 'Listening. Tap when you finish' })
+  await findListeningOrb()
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(stopTrack).toHaveBeenCalled()
@@ -112,7 +123,7 @@ test('a failed transcription is explained and the user can speak again', async (
   await finishSpeaking()
   await screen.findByText('We did not catch that.')
   fireEvent.click(screen.getByRole('button', { name: 'Tap to speak' }))
-  await screen.findByRole('button', { name: 'Listening. Tap when you finish' })
+  await findListeningOrb()
   expect(screen.queryByText('We did not catch that.')).toBeNull()
 })
 
@@ -131,4 +142,17 @@ test('words that could not be sent are kept in the chat box', async () => {
   await finishSpeaking()
   await waitFor(() => expect(screen.getAllByText('Too many messages.').length).toBeGreaterThan(0))
   expect((screen.getByLabelText('Your message') as HTMLTextAreaElement).value).toBe('A bakery app')
+})
+
+test('only Submit sends, even when the time limit ends the recording', async () => {
+  const server = await openVoice({
+    [TRANSCRIBE]: () => Response.json({ content: 'A bakery app' }),
+    [SEND]: done,
+  })
+  expect((await findListeningOrb()).disabled).toBe(true)
+  act(() => FakeRecorder.latest.stop())
+  await screen.findByRole('button', { name: 'Time is up. Press Submit to send' })
+  expect(server.calls).not.toContain(TRANSCRIBE)
+  fireEvent.click(submitButton())
+  await waitFor(() => expect(server.calls).toContain(SEND))
 })

@@ -1,6 +1,6 @@
 .voice[open] {
   display: grid;
-  grid-template-rows: auto 1fr auto auto auto auto;
+  grid-template-rows: auto 1fr auto auto auto auto auto;
   justify-items: center;
   gap: var(--space-s);
   text-align: center;
@@ -54,6 +54,17 @@
 
 .voice-label {
   font-weight: 500;
+}
+
+.voice > .primary {
+  padding-inline: 2.5rem;
+  color: var(--navy);
+  background: var(--yellow);
+}
+
+/* Hidden rather than removed, so the orb does not jump. */
+.voice > .primary:disabled {
+  visibility: hidden;
 }
 
 .voice-note {
