@@ -8,6 +8,7 @@ import type { Draft } from './Composer'
 import { ErrorNotice } from './ErrorNotice'
 import { VoiceOrb } from './VoiceOrb'
 import type { VoicePhase } from './VoiceOrb'
+import { VoiceReview } from './VoiceReview'
 
 const LABELS: Record<VoicePhase, string> = {
   ready: 'Tap to speak',
@@ -29,20 +30,37 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
   const [transcribing, setTranscribing] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const submitted = useRef(false)
-  // A recording that reached the time limit waits here, because only Submit may send it.
+  // A recording that reached the time limit waits here until the user presses Submit.
   const [unsent, setUnsent] = useState<Blob | null>(null)
+  /** What the user said, while they check it. */
+  const [words, setWords] = useState<string | null>(null)
+  const latestWords = useRef(words)
 
   const { conversation, busy, waiting, partialReply } = chat
   const messages = conversation?.messages ?? []
   const reply = waiting
     ? partialReply
     : (messages.findLast((message) => message.role === 'agent')?.content ?? '')
-  const speech = useSpeech(reply)
-  const recorder = useRecorder((audio) => (submitted.current ? void send(audio) : setUnsent(audio)))
+  // After a failed send the previous question returns, and must not be read out again.
+  const speech = useSpeech(chat.error ? '' : reply)
+  const recorder = useRecorder((audio) => (submitted.current ? void showWords(audio) : setUnsent(audio)))
   const { start, cancel } = recorder
   const isCompleted = conversation?.status === 'completed'
   const phase = findPhase()
   const canSubmit = phase === 'listening' || unsent !== null
+
+  useEffect(() => {
+    latestWords.current = words
+  })
+
+  useEffect(() => {
+    // Runs however the screen goes away, including the browser's back button.
+    return () => {
+      if (latestWords.current?.trim()) keepInChatBox(latestWords.current.trim())
+    }
+    // Only when leaving. The draft's updater works from any render.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     isOpen.current = true
@@ -62,20 +80,17 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
   }
 
   function findLabel() {
-    if (unsent) return 'Time is up. Press Submit to send'
+    if (words !== null) return 'Check your words, then press Send'
+    if (unsent) return 'Time is up. Press Submit to see your words'
     return isCompleted && phase === 'ready' ? 'We are done. Close to continue' : LABELS[phase]
   }
 
-  async function send(audio: Blob) {
+  async function showWords(audio: Blob) {
     if (!conversation) return
     setTranscribing(true)
     try {
       const { content } = await transcribe(conversation.id, audio)
-      if (!isOpen.current) return
-      setTranscribing(false)
-      if (!(await chat.send(content))) {
-        draft.setText((typed) => (typed ? `${typed}\n${content}` : content))
-      }
+      if (isOpen.current) setWords(content)
     } catch (error) {
       setFailure(messageOf(error))
     } finally {
@@ -83,20 +98,37 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
     }
   }
 
+  function keepInChatBox(text: string) {
+    draft.setText((typed) => (typed ? `${typed}\n${text}` : text))
+  }
+
+  function record() {
+    setFailure(null)
+    setWords(null)
+    submitted.current = false
+    void start()
+  }
+
   function handleTap() {
     speech.stop()
     // An interrupted reply may still be saving its notes, and nothing can be sent until then.
-    if (busy) return
-    setFailure(null)
-    submitted.current = false
-    void start()
+    if (!busy) record()
   }
 
   function handleSubmit() {
     submitted.current = true
     if (!unsent) return recorder.finish()
     setUnsent(null)
-    void send(unsent)
+    void showWords(unsent)
+  }
+
+  async function handleSend() {
+    const text = words?.trim()
+    if (!text) return
+    setWords(null)
+    if (await chat.send(text)) return
+    if (isOpen.current) setWords(text)
+    else keepInChatBox(text)
   }
 
   const error = failure ?? recorder.error ?? chat.error
@@ -111,21 +143,32 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
       <p className="voice-reply" aria-live="polite" aria-busy={busy}>
         {reply}
       </p>
-      <VoiceOrb
-        phase={phase}
-        label={label}
-        stream={recorder.stream}
-        disabled={
-          canSubmit || phase === 'thinking' || (phase === 'ready' && (isCompleted || waiting))
-        }
-        onClick={handleTap}
-      />
+      {words === null && (
+        <VoiceOrb
+          phase={phase}
+          label={label}
+          stream={recorder.stream}
+          disabled={
+            canSubmit || phase === 'thinking' || (phase === 'ready' && (isCompleted || waiting))
+          }
+          onClick={handleTap}
+        />
+      )}
       <p className="voice-label" role="status">
         {label}
       </p>
-      <button className="primary" type="button" disabled={!canSubmit} onClick={handleSubmit}>
-        Submit
-      </button>
+      {words === null ? (
+        <button className="primary" type="button" disabled={!canSubmit} onClick={handleSubmit}>
+          Submit
+        </button>
+      ) : (
+        <VoiceReview
+          text={words}
+          onChange={setWords}
+          onSend={() => void handleSend()}
+          onRecordAgain={record}
+        />
+      )}
       {error && <ErrorNotice message={error} onRetry={canRetry ? chat.retry : undefined} />}
       <p className="voice-note">
         Your speech is turned into text by OpenAI, and we do not keep the recording. The voice you

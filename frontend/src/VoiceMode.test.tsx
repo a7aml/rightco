@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { GREETING, conversation, failure, mockServer, resetBrowser } from './testServer'
@@ -83,17 +83,24 @@ async function finishSpeaking() {
   fireEvent.click(submitButton())
 }
 
+const findWords = () => screen.findByLabelText<HTMLTextAreaElement>('What you said')
+const click = (name: string) => {
+  const voice = within(screen.getByRole('dialog', { name: 'Voice chat' }))
+  fireEvent.click(voice.getByRole('button', { name }))
+}
+const chatBox = () => screen.getByLabelText<HTMLTextAreaElement>('Your message')
+
 const done = () =>
   new Response(
     `${JSON.stringify({ type: 'done', reply: { status: 'active', message: REPLY } })}\n`,
   )
 
-test('a spoken answer is sent to the agent and the reply is read aloud once', async () => {
+test('a spoken answer is checked, corrected and sent, and the reply is read aloud once', async () => {
   const sent: unknown[] = []
   await openVoice({
     [TRANSCRIBE]: (body, headers) => {
       sent.push(body instanceof Blob, headers['Content-Type'])
-      return Response.json({ content: 'A bakery app' })
+      return Response.json({ content: 'A bakery nap' })
     },
     [SEND]: (body) => {
       sent.push(body)
@@ -101,6 +108,11 @@ test('a spoken answer is sent to the agent and the reply is read aloud once', as
     },
   })
   await finishSpeaking()
+  const words = await findWords()
+  expect(words.value).toBe('A bakery nap')
+  expect(sent).toHaveLength(2)
+  fireEvent.change(words, { target: { value: 'A bakery app' } })
+  click('Send')
   await waitFor(() => expect(speak).toHaveBeenCalled())
   expect(sent).toEqual([true, 'audio/webm;codecs=opus', { content: 'A bakery app' }])
   expect(speak.mock.calls.map(([utterance]) => utterance.text)).toEqual(['Why bakeries?'])
@@ -133,26 +145,53 @@ test('a blocked microphone is explained', async () => {
   await screen.findByText(/could not use your microphone/)
 })
 
-test('words that could not be sent are kept in the chat box', async () => {
+test('words that could not be sent can be sent again', async () => {
   await openVoice({
     [TRANSCRIBE]: () => Response.json({ content: 'A bakery app' }),
     [SEND]: () => failure(429, 'Too many messages.'),
     'GET /conversations/abc': () => conversation('active', GREETING),
   })
   await finishSpeaking()
+  await findWords()
+  click('Send')
   await waitFor(() => expect(screen.getAllByText('Too many messages.').length).toBeGreaterThan(0))
-  expect((screen.getByLabelText('Your message') as HTMLTextAreaElement).value).toBe('A bakery app')
+  expect((await findWords()).value).toBe('A bakery app')
+  // Longer than the pause before a reply is read aloud.
+  await new Promise((resolve) => setTimeout(resolve, 700))
+  expect(speak).not.toHaveBeenCalled()
 })
 
-test('only Submit sends, even when the time limit ends the recording', async () => {
+test('unsent words move to the chat box when the screen closes', async () => {
   const server = await openVoice({
     [TRANSCRIBE]: () => Response.json({ content: 'A bakery app' }),
-    [SEND]: done,
+  })
+  await finishSpeaking()
+  await findWords()
+  click('Close')
+  await waitFor(() => expect(chatBox().value).toBe('A bakery app'))
+  expect(server.calls).not.toContain(SEND)
+})
+
+test('recording again drops the old words', async () => {
+  await openVoice({ [TRANSCRIBE]: () => Response.json({ content: 'A bakery app' }) })
+  await finishSpeaking()
+  await findWords()
+  click('Record again')
+  await findListeningOrb()
+  expect(screen.queryByLabelText('What you said')).toBeNull()
+  click('Close')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(chatBox().value).toBe('')
+})
+
+test('the time limit ends the recording but waits for Submit', async () => {
+  const server = await openVoice({
+    [TRANSCRIBE]: () => Response.json({ content: 'A bakery app' }),
   })
   expect((await findListeningOrb()).disabled).toBe(true)
   act(() => FakeRecorder.latest.stop())
-  await screen.findByRole('button', { name: 'Time is up. Press Submit to send' })
+  await screen.findByRole('button', { name: 'Time is up. Press Submit to see your words' })
   expect(server.calls).not.toContain(TRANSCRIBE)
   fireEvent.click(submitButton())
-  await waitFor(() => expect(server.calls).toContain(SEND))
+  await findWords()
 })

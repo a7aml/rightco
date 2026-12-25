@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, SubmitEvent } from 'react'
 
-const MAX_LENGTH = 4000
+export const MAX_LENGTH = 4000
 
 export interface Draft {
   text: string
