@@ -1,68 +1,86 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import App from './App'
-import { GREETING, controlledStream, conversation, mockServer, resetBrowser } from './testServer'
+import {
+  GREETING,
+  controlledStream,
+  conversation,
+  failure,
+  mockServer,
+  resetBrowser,
+} from './testServer'
 
+const CURRENT = 'GET /conversations/current'
+const START = 'POST /conversations'
 const UNANSWERED = { id: 2, role: 'user' as const, content: 'A bakery app' }
 const ANSWER = { id: 3, role: 'agent' as const, content: 'Why bakeries?' }
+const nothing = () => Response.json(null)
 
 afterEach(cleanup)
 
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const find = (name: string) => screen.findByRole('button', { name })
+const click = async (name: string) => fireEvent.click(await find(name))
 
-test('a new visitor starts a conversation', async () => {
+test('a logged-in user without a conversation starts exactly one', async () => {
   resetBrowser()
-  const { calls } = mockServer({ 'POST /conversations': () => conversation('active', GREETING) })
-  render(<App />)
-  expect(calls).toEqual([])
-  click('Start talking')
+  const { calls } = mockServer({
+    [CURRENT]: nothing,
+    [START]: () => conversation('active', GREETING),
+  })
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+  await screen.findByText('Log out')
+  await waitFor(() =>
+    expect(screen.getByText<HTMLButtonElement>('Start talking').disabled).toBe(false),
+  )
+  expect(calls).not.toContain(START)
+  await click('Start talking')
   await screen.findByText(GREETING.content)
-  expect(calls[0]).toBe('POST /conversations')
+  expect(calls.filter((call) => call === START)).toHaveLength(1)
   expect(location.hash).toBe('#chat')
 })
 
-test('a returning visitor continues, and only an open chat asks the agent to answer', async () => {
-  resetBrowser({ saved: true })
+test('a returning user continues, and only an open chat asks the agent to answer', async () => {
+  resetBrowser()
   const stream = controlledStream()
   const { calls } = mockServer({
-    'GET /conversations/abc': () => conversation('active', GREETING, UNANSWERED),
+    [CURRENT]: () => conversation('active', GREETING, UNANSWERED),
     'POST /conversations/abc/reply': () => stream.response,
   })
   render(<App />)
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(calls).toEqual(['GET /conversations/abc'])
-  click('Continue')
+  await find('Continue')
+  expect(calls).toEqual(['POST /auth/refresh', CURRENT])
+  await click('Continue')
   stream.send({ type: 'done', reply: { status: 'active', message: ANSWER } })
   await screen.findByText(ANSWER.content)
-  expect(calls.filter((call) => call.startsWith('POST'))).toEqual(['POST /conversations/abc/reply'])
+  expect(calls.filter((call) => call.endsWith('/reply'))).toHaveLength(1)
 })
 
 test('a failed start can be tried again', async () => {
-  resetBrowser()
-  const server = mockServer({
-    'POST /conversations': () => Response.json({ error: 'Please wait.' }, { status: 429 }),
-  })
+  resetBrowser({ hash: '#chat' })
+  const server = mockServer({ [CURRENT]: nothing, [START]: () => failure(429, 'Please wait.') })
   render(<App />)
-  click('Start talking')
   await screen.findByText('Please wait.')
-  server.routes['POST /conversations'] = () => conversation('active', GREETING)
-  click('Try again')
+  server.routes[START] = () => conversation('active', GREETING)
+  await click('Try again')
   await screen.findByText(GREETING.content)
 })
 
-test('a conversation that no longer exists returns to the main page', async () => {
-  resetBrowser({ saved: true, hash: '#chat' })
+test('a finished conversation leads to the profile, and can be started over', async () => {
+  resetBrowser()
   mockServer({
-    'GET /conversations/abc': () => Response.json({ error: 'Not found' }, { status: 404 }),
+    [CURRENT]: () => conversation('completed', UNANSWERED, ANSWER),
+    [START]: () => conversation('active', GREETING),
   })
   render(<App />)
-  await screen.findByRole('button', { name: 'Start talking' })
-})
-
-test('a finished conversation leads to the profile', async () => {
-  resetBrowser({ saved: true })
-  mockServer({ 'GET /conversations/abc': () => conversation('completed', GREETING) })
-  render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'See your profile' }))
+  await click('See your profile')
   expect(location.hash).toBe('#profile')
+  await click('Start a new conversation')
+  await screen.findByText(GREETING.content)
+  expect(location.hash).toBe('#chat')
+  expect(screen.queryByText(ANSWER.content)).toBeNull()
 })

@@ -21,9 +21,9 @@ const finished = () =>
 afterEach(cleanup)
 
 function openProfile(routes: Parameters<typeof mockServer>[0] = {}, hash = '#profile') {
-  resetBrowser({ saved: true, hash })
+  resetBrowser({ hash })
   const server = mockServer({
-    'GET /conversations/abc': () => conversation('completed', GREETING),
+    'GET /conversations/current': () => conversation('completed', GREETING),
     [PROFILE]: finished,
     ...routes,
   })

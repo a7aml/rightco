@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-type View = 'home' | 'chat' | 'profile'
+const VIEWS = ['home', 'signup', 'login', 'chat', 'profile'] as const
+
+export type View = (typeof VIEWS)[number]
 
 function readView(): View {
-  const name = location.hash.slice(1)
-  return name === 'chat' || name === 'profile' ? name : 'home'
+  return VIEWS.find((view) => view === location.hash.slice(1)) ?? 'home'
 }
 
 /** Keeps the current view in the URL, so refresh and the Back button work. */

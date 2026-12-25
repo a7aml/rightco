@@ -7,7 +7,7 @@ export function EndNotice({ onStartOver }: Props) {
     <div className="notice">
       <p>You stopped here, and everything is saved. Send a message to continue.</p>
       <button className="link" onClick={onStartOver}>
-        Leave this conversation and start a new one
+        Start a new conversation
       </button>
     </div>
   )

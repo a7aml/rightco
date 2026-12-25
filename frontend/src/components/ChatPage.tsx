@@ -1,7 +1,9 @@
 import type { ConversationState } from '../hooks/useConversation'
 import type { ProfileState } from '../hooks/useProfile'
 import { useWideScreen } from '../hooks/useWideScreen'
+import { AccountLinks } from './AccountLinks'
 import { Composer } from './Composer'
+import type { Draft } from './Composer'
 import { EndNotice } from './EndNotice'
 import { ErrorNotice } from './ErrorNotice'
 import { Headline } from './Headline'
@@ -13,11 +15,12 @@ import { UnderstandingPanel } from './UnderstandingPanel'
 interface Props {
   chat: ConversationState
   profile: ProfileState
+  draft: Draft
   onStartOver: () => void
   onOpenProfile: () => void
 }
 
-export function ChatPage({ chat, profile, onStartOver, onOpenProfile }: Props) {
+export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: Props) {
   const isWide = useWideScreen()
   const { conversation, busy, waiting, error, partialReply } = chat
   const status = conversation?.status
@@ -32,6 +35,7 @@ export function ChatPage({ chat, profile, onStartOver, onOpenProfile }: Props) {
           </button>
         )}
         {conversation && !isWide && <PanelDialog {...profile} />}
+        <AccountLinks />
       </header>
       <div className="chat-body">
         <main>
@@ -62,6 +66,7 @@ export function ChatPage({ chat, profile, onStartOver, onOpenProfile }: Props) {
           )}
           {conversation && status !== 'completed' && (
             <Composer
+              draft={draft}
               locked={busy || waiting}
               savingNotes={partialReply !== ''}
               onSend={chat.send}

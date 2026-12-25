@@ -37,6 +37,43 @@ h3 {
   padding: var(--space-m) var(--gutter) var(--space-l);
 }
 
+.home header,
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--space-m);
+}
+
+.auth h1 {
+  font-size: var(--text-title);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.auth form {
+  max-width: 28rem;
+  margin: var(--space-m) 0;
+  display: grid;
+  gap: var(--space-m);
+  justify-items: start;
+}
+
+.form-field {
+  width: 100%;
+}
+
+.form-field label {
+  font-weight: 700;
+}
+
+.password {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-s);
+}
+
 .home main {
   padding-top: var(--space-xl);
 }
@@ -86,6 +123,7 @@ h3 {
 }
 
 button,
+input,
 textarea {
   font: inherit;
   color: inherit;
@@ -129,6 +167,15 @@ button:disabled {
 mark {
   color: var(--ink);
   background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 100% 100%;
+}
+
+input {
+  width: 100%;
+  padding: var(--space-s) 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
 }
 
 textarea {

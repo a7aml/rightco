@@ -15,9 +15,9 @@ const PROFILE = 'GET /conversations/abc/profile'
 afterEach(cleanup)
 
 async function openChat(routes: Parameters<typeof mockServer>[0] = {}, wide = true) {
-  resetBrowser({ saved: true, hash: '#chat', wide })
+  resetBrowser({ hash: '#chat', wide })
   const server = mockServer({
-    'GET /conversations/abc': () => conversation('active', GREETING),
+    'GET /conversations/current': () => conversation('active', GREETING),
     ...routes,
   })
   render(<App />)
@@ -107,7 +107,7 @@ test('on phones the panel is behind a button', async () => {
 test('messages are shown as text, never as HTML', async () => {
   const attack = '<img src=x onerror=alert(1)>'
   await openChat({
-    'GET /conversations/abc': () =>
+    'GET /conversations/current': () =>
       conversation('active', GREETING, { id: 2, role: 'agent', content: attack }),
   })
   expect(screen.getByText(attack)).toBeTruthy()

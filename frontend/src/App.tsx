@@ -1,53 +1,52 @@
 import { useState } from 'react'
-import { ChatPage } from './components/ChatPage'
+import { AuthPage } from './components/AuthPage'
+import { ErrorNotice } from './components/ErrorNotice'
 import { HomePage } from './components/HomePage'
-import { ProfilePage } from './components/ProfilePage'
-import { useConversation } from './hooks/useConversation'
-import { useProfile } from './hooks/useProfile'
+import { ThinkingLine } from './components/ThinkingLine'
+import { Workspace } from './components/Workspace'
+import { useAuth } from './hooks/useAuth'
 import { useView } from './hooks/useView'
 
 export default function App() {
   const { view, openView } = useView()
-  const chat = useConversation(view !== 'home')
-  const { conversation, savedId, busy } = chat
-  const [reveal, setReveal] = useState(false)
-  const lastReply = conversation?.messages.findLast((message) => message.role === 'agent')
-  const profile = useProfile(
-    view !== 'home' && conversation ? conversation.id : null,
-    `${lastReply?.id} ${conversation?.status}`,
-  )
-  const isFinished = conversation?.status === 'completed'
+  const { user, loading, error, retry } = useAuth()
+  // Kept here, so an unsent message survives when a login ends and the user logs in again.
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
 
-  function openFromHome() {
-    if (!savedId && !busy) void chat.start()
-    setReveal(false)
-    openView(isFinished ? 'profile' : 'chat')
+  if (user) {
+    const setDraft = (update: (text: string) => string) =>
+      setDrafts((all) => ({ ...all, [user.id]: update(all[user.id] ?? '') }))
+    const draft = { text: drafts[user.id] ?? '', setText: setDraft }
+    return <Workspace key={user.id} view={view} openView={openView} draft={draft} />
   }
-
-  function openProfile() {
-    setReveal(true)
-    openView('profile')
+  const notice = error && <ErrorNotice message={error} onRetry={retry} />
+  if (view === 'home') {
+    return (
+      <HomePage
+        buttonLabel="Start talking"
+        loading={loading || error !== null}
+        onOpen={() => openView('signup')}
+        account={
+          !loading && (
+            <button className="link" onClick={() => openView('login')}>
+              Log in
+            </button>
+          )
+        }
+        notice={notice}
+      />
+    )
   }
-
-  function startOver() {
-    chat.leave()
-    openView('home')
+  if (loading || error) {
+    return <main className="home">{notice || <ThinkingLine label="Loading" />}</main>
   }
-
-  const hasChat = savedId !== null || busy || chat.error !== null
-  if (view === 'home' || !hasChat) {
-    const label = savedId ? 'Continue' : 'Start talking'
-    return <HomePage buttonLabel={isFinished ? 'See your profile' : label} onOpen={openFromHome} />
-  }
-  if (view === 'profile' && isFinished) {
-    return <ProfilePage state={profile} reveal={reveal} onStartOver={startOver} />
-  }
+  const mode = view === 'signup' ? 'signup' : 'login'
   return (
-    <ChatPage
-      chat={chat}
-      profile={profile}
-      onStartOver={startOver}
-      onOpenProfile={openProfile}
+    <AuthPage
+      key={mode}
+      mode={mode}
+      onSwitch={() => openView(mode === 'signup' ? 'login' : 'signup')}
+      onDone={() => openView('chat')}
     />
   )
 }

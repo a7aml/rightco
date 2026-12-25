@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Headline } from './Headline'
 
 const STEPS = [
@@ -8,14 +9,19 @@ const STEPS = [
 
 interface Props {
   buttonLabel: string
+  /** True until we know whether to say "Start talking" or "Continue". */
+  loading: boolean
   onOpen: () => void
+  account: ReactNode
+  notice?: ReactNode
 }
 
-export function HomePage({ buttonLabel, onOpen }: Props) {
+export function HomePage({ buttonLabel, loading, onOpen, account, notice }: Props) {
   return (
     <div className="home">
       <header>
         <span className="brand">Rightco</span>
+        {account}
       </header>
       <main>
         <Headline />
@@ -23,9 +29,10 @@ export function HomePage({ buttonLabel, onOpen }: Props) {
           Talk to an AI agent that gets to know you, challenges your thinking, and finds the right
           person.
         </p>
-        <button className="primary" onClick={onOpen}>
+        <button className="primary" onClick={onOpen} disabled={loading}>
           {buttonLabel}
         </button>
+        {notice}
         <ol className="steps">
           {STEPS.map((step) => (
             <li key={step.title}>

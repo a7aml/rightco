@@ -1,17 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, SubmitEvent } from 'react'
 
 const MAX_LENGTH = 4000
 
+export interface Draft {
+  text: string
+  setText: (update: (text: string) => string) => void
+}
+
 interface Props {
+  draft: Draft
   /** Blocks sending, while the user can keep typing. */
   locked: boolean
   savingNotes: boolean
   onSend: (content: string) => Promise<boolean>
 }
 
-export function Composer({ locked, savingNotes, onSend }: Props) {
-  const [draft, setDraft] = useState('')
+export function Composer({ draft, locked, savingNotes, onSend }: Props) {
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -19,12 +24,12 @@ export function Composer({ locked, savingNotes, onSend }: Props) {
   }, [])
 
   async function submit() {
-    const content = draft.trim()
+    const content = draft.text.trim()
     if (!content || locked) return
-    setDraft('')
+    draft.setText(() => '')
     input.current?.focus()
     if (await onSend(content)) return
-    setDraft((typed) => (typed ? `${content}\n${typed}` : content))
+    draft.setText((typed) => (typed ? `${content}\n${typed}` : content))
   }
 
   function handleSubmit(event: SubmitEvent) {
@@ -46,11 +51,11 @@ export function Composer({ locked, savingNotes, onSend }: Props) {
         placeholder="Write your answer"
         rows={2}
         maxLength={MAX_LENGTH}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        value={draft.text}
+        onChange={({ target }) => draft.setText(() => target.value)}
         onKeyDown={handleKeyDown}
       />
-      <button className="primary" type="submit" disabled={locked || !draft.trim()}>
+      <button className="primary" type="submit" disabled={locked || !draft.text.trim()}>
         Send
       </button>
       <p className="muted">{savingNotes && 'Saving notes. You can keep typing.'}</p>

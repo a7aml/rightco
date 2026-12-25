@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError } from '../api/client'
 import * as api from '../api/conversations'
 import type { Conversation, Reply } from '../api/conversations'
 import { messageOf } from '../errors'
 
-const STORAGE_KEY = 'rightco-conversation-id'
 const POLL_MS = 2000
 const MAX_POLLS = 60
 
@@ -22,7 +22,7 @@ async function pollForReply(id: string): Promise<Conversation> {
     const conversation = await api.getConversation(id)
     if (!isWaiting(conversation)) return conversation
   }
-  throw new api.ApiError(0, 'The agent is taking too long. Please try again.')
+  throw new ApiError(0, 'The agent is taking too long. Please try again.')
 }
 
 async function answer(
@@ -32,18 +32,19 @@ async function answer(
   try {
     return withReply(conversation, await api.requestReply(conversation.id, onText))
   } catch (error) {
-    if (error instanceof api.ApiError && error.status === 409) return pollForReply(conversation.id)
+    if (error instanceof ApiError && error.status === 409) return pollForReply(conversation.id)
     throw error
   }
 }
 
-/** Restores the saved conversation, and answers a waiting message once the chat is open. */
+/** The user's latest conversation. It starts or gets its waiting answer once the chat is open. */
 export function useConversation(chatOpen: boolean) {
-  const [savedId, setSavedId] = useState(() => localStorage.getItem(STORAGE_KEY))
   const [conversation, setConversation] = useState<Conversation | null>(null)
-  const [busy, setBusy] = useState(savedId !== null)
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [partialReply, setPartialReply] = useState('')
+  const hasLoaded = useRef(false)
 
   const settle = useCallback(async (action: () => Promise<void>) => {
     try {
@@ -67,33 +68,30 @@ export function useConversation(chatOpen: boolean) {
     [settle],
   )
 
-  const leave = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY)
-    setSavedId(null)
-    setConversation(null)
-    setError(null)
+  const load = useCallback(async () => {
+    setConversation(await api.getCurrentConversation())
+    setLoaded(true)
   }, [])
 
-  const restore = useCallback(
-    async (id: string) => {
-      try {
-        setConversation(await api.getConversation(id))
-      } catch (failure) {
-        if (failure instanceof api.ApiError && failure.status === 404) return leave()
-        throw failure
-      }
-    },
-    [leave],
-  )
+  const start = useCallback(async () => setConversation(await api.startConversation()), [])
 
   useEffect(() => {
-    const id = localStorage.getItem(STORAGE_KEY)
+    // React repeats effects in development, and a second load could start a second conversation.
+    if (hasLoaded.current) return
+    hasLoaded.current = true
     // State only changes after the request returns, which the linter cannot see.
     // oxlint-disable-next-line react/set-state-in-effect
-    if (id) void settle(() => restore(id))
-  }, [restore, settle])
+    void settle(load)
+  }, [load, settle])
 
-  const needsAnswer = chatOpen && !busy && !error && conversation !== null && isWaiting(conversation)
+  const isReady = chatOpen && !busy && !error
+  const needsStart = isReady && loaded && conversation === null
+  const needsAnswer = isReady && conversation !== null && isWaiting(conversation)
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (needsStart) void run(start)
+  }, [needsStart, run, start])
 
   useEffect(() => {
     // This calls OpenAI, so it must not run while the user is only on the main page.
@@ -101,13 +99,11 @@ export function useConversation(chatOpen: boolean) {
     if (needsAnswer) void run(async () => setConversation(await answer(conversation, showText)))
   }, [needsAnswer, conversation, run, showText])
 
-  const start = () =>
-    run(async () => {
-      const created = await api.startConversation()
-      localStorage.setItem(STORAGE_KEY, created.id)
-      setSavedId(created.id)
-      setConversation(created)
-    })
+  /** Begin again. The old conversation stays saved, but is no longer shown. */
+  const startOver = () => {
+    setConversation(null)
+    return run(start)
+  }
 
   /** Returns false when the message was not saved, so the composer can restore the draft. */
   const send = async (content: string): Promise<boolean> => {
@@ -151,18 +147,16 @@ export function useConversation(chatOpen: boolean) {
     })
 
   return {
-    savedId,
     conversation,
     busy,
     error,
     partialReply,
     waiting: conversation !== null && isWaiting(conversation),
-    start,
+    startOver,
     send,
     stop,
     loadOlder,
-    leave,
-    retry: () => (savedId ? run(() => restore(savedId)) : start()),
+    retry: () => run(load),
   }
 }
 

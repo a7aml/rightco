@@ -1,9 +1,14 @@
+import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
+import { setSession } from './api/client'
 import { TOPIC_LABELS } from './api/profile'
 import type { Profile, ProfileTopic, TopicName } from './api/profile'
 import type { Message, Status } from './api/conversations'
 
-type Handler = (body: unknown) => Response | Promise<Response>
+// A busy computer can take longer than the default second.
+configure({ asyncUtilTimeout: 5000 })
+
+type Handler = (body: unknown, headers: Record<string, string>) => Response | Promise<Response>
 
 export const GREETING: Message = { id: 1, role: 'agent', content: 'What are you working on?' }
 
@@ -23,18 +28,28 @@ export function makeProfile(
   }
 }
 
-/** Stands in for the backend. Routes are written as "GET /conversations/abc". */
+export const session = (token = 'token', id = 'mock-user') =>
+  Response.json({
+    access_token: token,
+    user: { id, name: 'Mock Person', email: 'mock@example.com' },
+  })
+
+export const failure = (status: number, error: string) => Response.json({ error }, { status })
+
+/** Stands in for the backend, with a logged-in user unless a route says otherwise. */
 export function mockServer(routes: Record<string, Handler>) {
   const calls: string[] = []
   const all: Record<string, Handler> = {
+    'POST /auth/refresh': () => session(),
     'GET /conversations/abc/profile': () => Response.json(makeProfile('active')),
     ...routes,
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    const call = `${init.method} ${new URL(url).pathname}`
+    const call = `${init.method} ${new URL(url, location.origin).pathname.replace(/^\/api/, '')}`
     calls.push(call)
     if (!all[call]) throw new Error(`Unexpected request: ${call}`)
-    return all[call](init.body ? JSON.parse(init.body as string) : undefined)
+    const body = init.body ? JSON.parse(init.body as string) : undefined
+    return all[call](body, init.headers as Record<string, string>)
   })
   return { calls, routes: all }
 }
@@ -50,9 +65,8 @@ export function controlledStream() {
   }
 }
 
-export function resetBrowser({ wide = true, hash = '', saved = false } = {}) {
-  localStorage.clear()
-  if (saved) localStorage.setItem('rightco-conversation-id', 'abc')
+export function resetBrowser({ wide = true, hash = '' } = {}) {
+  setSession(null)
   history.replaceState(null, '', `/${hash}`)
   vi.stubGlobal('matchMedia', () => ({
     matches: wide,

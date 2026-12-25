@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TOPIC_LABELS, findTopic } from '../api/profile'
 import type { Profile, TopicName } from '../api/profile'
 import type { ProfileState } from '../hooks/useProfile'
+import { AccountLinks } from './AccountLinks'
 import { ConfirmProfile } from './ConfirmProfile'
 import { ErrorNotice } from './ErrorNotice'
 import { Headline } from './Headline'
@@ -35,6 +36,7 @@ export function ProfilePage({ state, reveal, onStartOver }: Props) {
     <div className="profile">
       <header>
         <Headline />
+        <AccountLinks />
       </header>
       <main ref={main} tabIndex={-1} aria-label="Your profile" className={reveal ? 'reveal' : ''}>
         {error && <ErrorNotice message={error} onRetry={retry} />}
@@ -68,7 +70,7 @@ export function ProfilePage({ state, reveal, onStartOver }: Props) {
           </>
         )}
         <button className="link" onClick={onStartOver}>
-          Leave this profile and start a new conversation
+          Start a new conversation
         </button>
       </main>
     </div>

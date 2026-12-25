@@ -1,4 +1,4 @@
-import { request } from './conversations'
+import { request } from './client'
 import type { Status } from './conversations'
 
 export type TopicName =
@@ -39,9 +39,9 @@ export const TOPIC_LABELS: [TopicName, string][] = [
 export const findTopic = (profile: Profile, name: TopicName) =>
   profile.topics.find((topic) => topic.topic === name)
 
-export const getProfile = (id: string) => request<Profile>(`/${id}/profile`)
+export const getProfile = (id: string) => request<Profile>(`/conversations/${id}/profile`)
 
 export const saveSummary = (id: string, topic: TopicName, summary: string) =>
-  request<void>(`/${id}/profile/${topic}`, 'PATCH', { summary })
+  request<void>(`/conversations/${id}/profile/${topic}`, 'PATCH', { summary })
 
-export const confirmProfile = (id: string) => request<void>(`/${id}/profile/confirm`, 'POST')
+export const confirmProfile = (id: string) => request<void>(`/conversations/${id}/profile/confirm`, 'POST')

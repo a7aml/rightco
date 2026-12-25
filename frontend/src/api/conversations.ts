@@ -1,6 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-// Slightly longer than the backend's slowest possible reply.
-const TIMEOUT_MS = 170_000
+import { ApiError, open, request, unreachable } from './client'
 
 export type Status = 'active' | 'stopped' | 'completed'
 
@@ -27,49 +25,13 @@ type ReplyEvent =
   | { type: 'done'; reply: Reply }
   | { type: 'error'; error: string }
 
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-async function open(path: string, method: string, body?: unknown): Promise<Response> {
-  let response: Response
-  try {
-    response = await fetch(`${API_URL}/conversations${path}`, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-  } catch {
-    throw unreachable()
-  }
-  if (!response.ok) {
-    const data = await response.json().catch(() => null)
-    throw new ApiError(response.status, data?.error ?? 'Something went wrong. Please try again.')
-  }
-  return response
-}
-
-const unreachable = () =>
-  new ApiError(0, 'We could not reach Rightco. Check your connection and try again.')
-
-export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await open(path, method, body)
-  return response.status === 204 ? (undefined as T) : response.json()
-}
-
 /** Read a reply that arrives as one JSON event per line. */
 async function requestStream(
   path: string,
   onText: (text: string) => void,
   body?: unknown,
 ): Promise<Reply> {
-  const response = await open(path, 'POST', body)
+  const response = await open(`/conversations${path}`, 'POST', body)
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   while (true) {
@@ -88,10 +50,14 @@ async function requestStream(
   }
 }
 
-export const startConversation = () => request<Conversation>('', 'POST')
+export const startConversation = () => request<Conversation>('/conversations', 'POST')
+
+/** The user's latest conversation, or null if they never started one. */
+export const getCurrentConversation = () =>
+  request<Conversation | null>('/conversations/current')
 
 export const getConversation = (id: string, before?: number) =>
-  request<Conversation>(`/${id}${before ? `?before=${before}` : ''}`)
+  request<Conversation>(`/conversations/${id}${before ? `?before=${before}` : ''}`)
 
 export const sendMessage = (id: string, content: string, onText: (text: string) => void) =>
   requestStream(`/${id}/messages`, onText, { content })
@@ -99,4 +65,4 @@ export const sendMessage = (id: string, content: string, onText: (text: string) 
 export const requestReply = (id: string, onText: (text: string) => void) =>
   requestStream(`/${id}/reply`, onText)
 
-export const stopConversation = (id: string) => request<void>(`/${id}/stop`, 'POST')
+export const stopConversation = (id: string) => request<void>(`/conversations/${id}/stop`, 'POST')
