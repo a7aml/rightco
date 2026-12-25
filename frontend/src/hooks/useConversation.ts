@@ -36,7 +36,8 @@ async function answer(
   }
 }
 
-export function useConversation() {
+/** Restores the saved conversation, and answers a waiting message once the chat is open. */
+export function useConversation(chatOpen: boolean) {
   const [savedId, setSavedId] = useState(() => localStorage.getItem(STORAGE_KEY))
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [busy, setBusy] = useState(savedId !== null)
@@ -56,11 +57,14 @@ export function useConversation() {
 
   const showText = useCallback((text: string) => setPartialReply((shown) => shown + text), [])
 
-  const run = (action: () => Promise<void>) => {
-    setBusy(true)
-    setError(null)
-    return settle(action)
-  }
+  const run = useCallback(
+    (action: () => Promise<void>) => {
+      setBusy(true)
+      setError(null)
+      return settle(action)
+    },
+    [settle],
+  )
 
   const leave = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY)
@@ -69,19 +73,16 @@ export function useConversation() {
     setError(null)
   }, [])
 
-  /** Restore the conversation, and get the answer if the last message never received one. */
   const restore = useCallback(
     async (id: string) => {
       try {
-        const loaded = await api.getConversation(id)
-        setConversation(loaded)
-        if (isWaiting(loaded)) setConversation(await answer(loaded, showText))
+        setConversation(await api.getConversation(id))
       } catch (failure) {
         if (failure instanceof api.ApiError && failure.status === 404) return leave()
         throw failure
       }
     },
-    [leave, showText],
+    [leave],
   )
 
   useEffect(() => {
@@ -90,6 +91,14 @@ export function useConversation() {
     // oxlint-disable-next-line react/set-state-in-effect
     if (id) void settle(() => restore(id))
   }, [restore, settle])
+
+  const needsAnswer = chatOpen && !busy && !error && conversation !== null && isWaiting(conversation)
+
+  useEffect(() => {
+    // This calls OpenAI, so it must not run while the user is only on the main page.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (needsAnswer) void run(async () => setConversation(await answer(conversation, showText)))
+  }, [needsAnswer, conversation, run, showText])
 
   const start = () =>
     run(async () => {

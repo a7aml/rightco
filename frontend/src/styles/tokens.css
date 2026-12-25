@@ -1,0 +1,27 @@
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #141414;
+  --muted: #595959;
+  --paper: #ffffff;
+  --line: #d9d9d9;
+
+  --font: 'Bricolage Grotesque', system-ui, sans-serif;
+  --text-small: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lead: clamp(1.1875rem, 2vw, 1.5rem);
+  --text-display: clamp(2.75rem, 8.5vw, 6.5rem);
+
+  --space-s: 0.75rem;
+  --space-m: 1.5rem;
+  --space-l: 3rem;
+  --space-xl: clamp(3rem, 9vh, 6rem);
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+
+  --motion-short: 300ms;
+}

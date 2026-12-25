@@ -1,28 +1,46 @@
 import { Composer } from './components/Composer'
 import { EndNotice } from './components/EndNotice'
+import { Headline } from './components/Headline'
+import { HomePage } from './components/HomePage'
 import { KnowledgePanel } from './components/KnowledgePanel'
 import { MessageList } from './components/MessageList'
-import { Welcome } from './components/Welcome'
 import { useConversation } from './hooks/useConversation'
+import { useView } from './hooks/useView'
 
 const showKnowledge = new URLSearchParams(location.search).has('dev')
 
 export default function App() {
-  const chat = useConversation()
-  const { conversation, busy, waiting } = chat
+  const { view, openView } = useView()
+  const chat = useConversation(view === 'chat')
+  const { conversation, savedId, busy, waiting } = chat
+
+  function openChat() {
+    if (!savedId && !busy) void chat.start()
+    openView('chat')
+  }
+
+  function startOver() {
+    chat.leave()
+    openView('home')
+  }
+
+  const hasChat = savedId !== null || busy || chat.error !== null
+  if (view === 'home' || !hasChat) {
+    return <HomePage hasConversation={savedId !== null} onOpenChat={openChat} />
+  }
 
   return (
-    <div className="app">
+    <div className="chat">
       <main>
         <header>
-          <span className="brand">Rightco</span>
+          <Headline />
           {conversation?.status === 'active' && (
             <button className="link" onClick={chat.stop} disabled={busy}>
               Stop here
             </button>
           )}
         </header>
-        {!chat.savedId && <Welcome busy={busy} onStart={chat.start} />}
+        {busy && !conversation && <p role="status">Opening your conversation</p>}
         {conversation && (
           <MessageList
             messages={conversation.messages}
@@ -44,7 +62,7 @@ export default function App() {
           </div>
         )}
         {conversation && conversation.status !== 'active' && !busy && (
-          <EndNotice completed={conversation.status === 'completed'} onStartOver={chat.leave} />
+          <EndNotice completed={conversation.status === 'completed'} onStartOver={startOver} />
         )}
         {conversation && conversation.status !== 'completed' && (
           <Composer locked={busy || waiting} onSend={chat.send} />
