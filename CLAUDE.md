@@ -11,6 +11,11 @@
 5. Check and correct: run the app, tests and linter, then fix what fails.
 6. Finish: tell me what changed, how to test it, and anything not working. Never say it works if you did not run it.
 
+## OpenAI calls
+- Never call the real OpenAI API, not even for one small test. I do all real tests manually.
+- Use mocked OpenAI for tests and `backend/scripts/demo_server.py` to check the app.
+- When something needs the real model, give me short manual test steps instead.
+
 ## Security
 - Keep secrets in `.env` only. Never commit, log, or print them. Keep `.env.example` with empty values.
 - Only the backend calls OpenAI and the database. No secret keys in the frontend.
