@@ -48,7 +48,7 @@ export function mockServer(routes: Record<string, Handler>) {
     const call = `${init.method} ${new URL(url, location.origin).pathname.replace(/^\/api/, '')}`
     calls.push(call)
     if (!all[call]) throw new Error(`Unexpected request: ${call}`)
-    const body = init.body ? JSON.parse(init.body as string) : undefined
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body
     return all[call](body, init.headers as Record<string, string>)
   })
   return { calls, routes: all }

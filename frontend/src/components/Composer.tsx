@@ -14,9 +14,10 @@ interface Props {
   locked: boolean
   savingNotes: boolean
   onSend: (content: string) => Promise<boolean>
+  onOpenVoice: () => void
 }
 
-export function Composer({ draft, locked, savingNotes, onSend }: Props) {
+export function Composer({ draft, locked, savingNotes, onSend, onOpenVoice }: Props) {
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -56,11 +57,38 @@ export function Composer({ draft, locked, savingNotes, onSend }: Props) {
           onChange={({ target }) => draft.setText(() => target.value)}
           onKeyDown={handleKeyDown}
         />
+        <button
+          className="voice-button"
+          type="button"
+          aria-label="Talk instead of typing"
+          disabled={locked}
+          onClick={onOpenVoice}
+        >
+          <MicrophoneIcon />
+        </button>
         <button className="primary" type="submit" disabled={locked || !draft.text.trim()}>
           Send
         </button>
       </div>
       <p className="muted">{savingNotes && 'Saving notes. You can keep typing.'}</p>
     </form>
+  )
+}
+
+function MicrophoneIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
   )
 }

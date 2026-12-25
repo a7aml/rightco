@@ -1,0 +1,93 @@
+.voice[open] {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto auto auto;
+  justify-items: center;
+  gap: var(--space-s);
+  text-align: center;
+  background: radial-gradient(circle at 50% 60%, #0a55a8, var(--navy) 65%);
+}
+
+.voice > .link {
+  justify-self: end;
+}
+
+.voice-reply {
+  align-self: center;
+  max-width: var(--measure);
+  font-size: var(--text-lead);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.orb {
+  --level: 0;
+  --glow: var(--pale-blue);
+  width: clamp(9rem, 28vmin, 14rem);
+  aspect-ratio: 1;
+  margin: var(--space-m);
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--white), var(--glow) 35%, var(--blue) 100%);
+  box-shadow:
+    0 0 0 calc(0.75rem + var(--level) * 3rem) rgb(196 222 253 / 0.18),
+    0 0 calc(3rem + var(--level) * 6rem) var(--glow);
+  transform: scale(calc(1 + var(--level) * 0.2));
+}
+
+.orb:disabled {
+  opacity: 1;
+}
+
+.orb.ready {
+  box-shadow: 0 0 2rem rgb(196 222 253 / 0.4);
+}
+
+.orb.thinking {
+  animation: breathe var(--motion-thinking) ease-in-out infinite alternate;
+}
+
+.orb.speaking {
+  --glow: var(--yellow);
+  animation: breathe var(--motion-marker) ease-in-out infinite alternate;
+}
+
+.voice-label {
+  font-weight: 500;
+}
+
+.voice-note {
+  max-width: 34rem;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--pale-blue);
+}
+
+.voice-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--navy);
+  background: var(--pale-blue);
+}
+
+@keyframes breathe {
+  from {
+    transform: scale(0.94);
+  }
+
+  to {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    transform: none;
+  }
+}

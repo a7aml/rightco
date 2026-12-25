@@ -66,3 +66,7 @@ export const requestReply = (id: string, onText: (text: string) => void) =>
   requestStream(`/${id}/reply`, onText)
 
 export const stopConversation = (id: string) => request<void>(`/conversations/${id}/stop`, 'POST')
+
+/** Turn a recording into text. Nothing is sent to the agent yet. */
+export const transcribe = (id: string, audio: Blob) =>
+  request<{ content: string }>(`/conversations/${id}/transcription`, 'POST', audio)

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ConversationState } from '../hooks/useConversation'
 import type { ProfileState } from '../hooks/useProfile'
 import { useWideScreen } from '../hooks/useWideScreen'
@@ -11,6 +12,7 @@ import { MessageList } from './MessageList'
 import { PanelDialog } from './PanelDialog'
 import { ThinkingLine } from './ThinkingLine'
 import { UnderstandingPanel } from './UnderstandingPanel'
+import { VoiceMode } from './VoiceMode'
 
 interface Props {
   chat: ConversationState
@@ -22,6 +24,7 @@ interface Props {
 
 export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: Props) {
   const isWide = useWideScreen()
+  const [voiceOpen, setVoiceOpen] = useState(false)
   const { conversation, busy, waiting, error, partialReply } = chat
   const status = conversation?.status
 
@@ -72,6 +75,7 @@ export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: P
               locked={busy || waiting}
               savingNotes={partialReply !== ''}
               onSend={chat.send}
+              onOpenVoice={() => setVoiceOpen(true)}
             />
           )}
         </main>
@@ -81,6 +85,7 @@ export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: P
           </aside>
         )}
       </div>
+      {voiceOpen && <VoiceMode chat={chat} draft={draft} onClose={() => setVoiceOpen(false)} />}
     </div>
   )
 }

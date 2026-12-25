@@ -39,13 +39,14 @@ export function subscribeToSession(listener: () => void) {
 async function send(path: string, method: string, body?: unknown): Promise<Response> {
   // The backend requires the first header, which other websites cannot send.
   const headers: Record<string, string> = { 'X-Requested-With': 'rightco' }
-  if (body) headers['Content-Type'] = 'application/json'
+  const isFile = body instanceof Blob
+  if (body) headers['Content-Type'] = isFile ? body.type : 'application/json'
   if (session) headers.Authorization = `Bearer ${session.access_token}`
   try {
     return await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: isFile || !body ? (body as Blob | undefined) : JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch {

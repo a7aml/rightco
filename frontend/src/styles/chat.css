@@ -112,7 +112,7 @@
 
 .writing-box {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: end;
   padding: var(--space-s);
   border: 1px solid var(--grey);
