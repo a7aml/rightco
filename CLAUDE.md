@@ -11,8 +11,13 @@
 5. Check and correct: run the app, tests and linter, then fix what fails.
 6. Finish: tell me what changed, how to test it, and anything not working. Never say it works if you did not run it.
 
+## Spending
+- I do all real OpenAI testing myself. Never call the real OpenAI API unless I approve that exact call and its estimated cost.
+- All automated tests use mocked OpenAI and must fail if they try to reach the real API.
+- Never run simulated users, model comparisons or repeated paid tests.
+- Never retry a failed paid call more than once.
+
 ## OpenAI calls
-- Never call the real OpenAI API, not even for one small test. I do all real tests manually.
 - Use mocked OpenAI for tests and `backend/scripts/demo_server.py` to check the app.
 - When something needs the real model, give me short manual test steps instead.
 
