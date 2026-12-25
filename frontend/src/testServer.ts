@@ -28,10 +28,11 @@ export function makeProfile(
   }
 }
 
-export const session = (token = 'token', id = 'mock-user') =>
+export const session = (token = 'token', id = 'mock-user', testMode = false) =>
   Response.json({
     access_token: token,
     user: { id, name: 'Mock Person', email: 'mock@example.com' },
+    test_mode: testMode,
   })
 
 export const failure = (status: number, error: string) => Response.json({ error }, { status })

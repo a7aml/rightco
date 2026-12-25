@@ -9,7 +9,7 @@ import { useView } from './hooks/useView'
 
 export default function App() {
   const { view, openView } = useView()
-  const { user, loading, error, retry } = useAuth()
+  const { user, testMode, loading, error, retry } = useAuth()
   // Kept here, so an unsent message survives when a login ends and the user logs in again.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
 
@@ -17,7 +17,12 @@ export default function App() {
     const setDraft = (update: (text: string) => string) =>
       setDrafts((all) => ({ ...all, [user.id]: update(all[user.id] ?? '') }))
     const draft = { text: drafts[user.id] ?? '', setText: setDraft }
-    return <Workspace key={user.id} view={view} openView={openView} draft={draft} />
+    return (
+      <>
+        <Workspace key={user.id} view={view} openView={openView} draft={draft} />
+        {testMode && <p className="test-mode">Test mode</p>}
+      </>
+    )
   }
   const notice = error && <ErrorNotice message={error} onRetry={retry} />
   if (view === 'home') {

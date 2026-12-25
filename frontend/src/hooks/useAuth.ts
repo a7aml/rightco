@@ -32,5 +32,5 @@ export function useAuth() {
     void restore()
   }
 
-  return { user: session?.user ?? null, loading, error, retry }
+  return { user: session?.user ?? null, testMode: session?.test_mode ?? false, loading, error, retry }
 }

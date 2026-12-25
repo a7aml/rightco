@@ -8,6 +8,7 @@ import {
   makeProfile,
   mockServer,
   resetBrowser,
+  session,
 } from './testServer'
 
 const PROFILE = 'GET /conversations/abc/profile'
@@ -113,4 +114,9 @@ test('messages are shown as text, never as HTML', async () => {
   })
   expect(screen.getByText(attack)).toBeTruthy()
   expect(document.querySelector('img')).toBeNull()
+})
+
+test.each([true, false])('the test mode label follows the backend: %s', async (testMode) => {
+  await openChat({ 'POST /auth/refresh': () => session('token', 'mock-user', testMode) })
+  expect(screen.queryByText('Test mode') !== null).toBe(testMode)
 })

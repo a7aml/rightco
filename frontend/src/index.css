@@ -158,6 +158,18 @@ textarea {
   justify-items: start;
 }
 
+.test-mode {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  padding: 0 var(--space-s);
+  border-radius: var(--radius) 0 0;
+  font-size: var(--text-small);
+  color: var(--navy);
+  background: var(--yellow);
+  pointer-events: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
