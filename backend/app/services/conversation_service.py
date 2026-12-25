@@ -17,6 +17,7 @@ from app.services.reply_stream import OnText, stream_reply
 PAGE_SIZE = 50
 # Older messages reach the agent through what it has already learned.
 CONTEXT_MESSAGES = 60
+NOT_FOUND = "We could not find this conversation."
 
 
 async def start(pool: asyncpg.Pool) -> ConversationView:
@@ -31,7 +32,7 @@ async def start(pool: asyncpg.Pool) -> ConversationView:
 
 async def load(pool: asyncpg.Pool, conversation_id: UUID, before: int | None) -> ConversationView:
     async with pool.acquire() as conn:
-        status = await _require_status(conn, conversation_id)
+        status = await require_status(conn, conversation_id)
         messages = await message_model.list_messages(conn, conversation_id, PAGE_SIZE + 1, before)
     return ConversationView(
         id=str(conversation_id),
@@ -41,18 +42,12 @@ async def load(pool: asyncpg.Pool, conversation_id: UUID, before: int | None) ->
     )
 
 
-async def load_knowledge(pool: asyncpg.Pool, conversation_id: UUID) -> Knowledge:
-    async with pool.acquire() as conn:
-        await _require_status(conn, conversation_id)
-        return await knowledge_model.get_knowledge(conn, conversation_id)
-
-
 async def send_message(
     pool: asyncpg.Pool, openai: OpenAIService, conversation_id: UUID, content: str
 ) -> AsyncIterator[ReplyEvent]:
     """Save the message before calling OpenAI, so a failure never loses it."""
     async with pool.acquire() as conn, conn.transaction():
-        status = await _require_status(conn, conversation_id, lock=True)
+        status = await require_status(conn, conversation_id, lock=True)
         if status == "completed":
             raise AppError(409, "This conversation is finished.")
         history = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
@@ -72,7 +67,7 @@ async def retry_reply(
     """Answer the latest user message, which is already saved."""
     async with pool.acquire() as conn, conn.transaction():
         if not await conversation_model.claim_reply(conn, conversation_id):
-            await _require_status(conn, conversation_id)
+            await require_status(conn, conversation_id)
             raise AppError(409, "The agent is still answering.")
         messages = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if not _is_waiting_for_reply(messages):
@@ -85,7 +80,7 @@ async def retry_reply(
 
 async def stop(pool: asyncpg.Pool, conversation_id: UUID) -> None:
     async with pool.acquire() as conn, conn.transaction():
-        if await _require_status(conn, conversation_id, lock=True) == "active":
+        if await require_status(conn, conversation_id, lock=True) == "active":
             await conversation_model.set_status(conn, conversation_id, "stopped")
 
 
@@ -123,12 +118,12 @@ def _status_after(turn: AgentTurn) -> Status:
     return "completed" if turn.next_move == "finish" else "active"
 
 
-async def _require_status(
+async def require_status(
     conn: asyncpg.Connection, conversation_id: UUID, lock: bool = False
 ) -> Status:
     status = await conversation_model.get_status(conn, conversation_id, lock)
     if status is None:
-        raise AppError(404, "We could not find this conversation.")
+        raise AppError(404, NOT_FOUND)
     return status
 
 

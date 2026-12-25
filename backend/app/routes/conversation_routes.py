@@ -7,7 +7,6 @@ from fastapi.responses import StreamingResponse
 
 from app.routes.dependencies import OpenAI, Pool, limit_requests
 from app.schemas.conversation import ConversationView, NewMessage, ReplyEvent
-from app.schemas.knowledge import Knowledge
 from app.services import conversation_service
 
 router = APIRouter(prefix="/conversations")
@@ -29,11 +28,6 @@ async def get_conversation(
     conversation_id: UUID, pool: Pool, before: Annotated[int | None, Query(ge=1, lt=2**63)] = None
 ) -> ConversationView:
     return await conversation_service.load(pool, conversation_id, before)
-
-
-@router.get("/{conversation_id}/knowledge")
-async def get_knowledge(conversation_id: UUID, pool: Pool) -> Knowledge:
-    return await conversation_service.load_knowledge(pool, conversation_id)
 
 
 @router.post("/{conversation_id}/messages", dependencies=[Depends(limit_requests)])

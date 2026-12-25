@@ -1,6 +1,8 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel
+
+from app.schemas.text import user_text
 
 MAX_MESSAGE_LENGTH = 4000
 
@@ -14,15 +16,7 @@ class Message(BaseModel):
 
 
 class NewMessage(BaseModel):
-    content: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True,
-            min_length=1,
-            max_length=MAX_MESSAGE_LENGTH,
-            pattern=r"^[^\x00]*$",
-        ),
-    ]
+    content: Annotated[str, user_text(MAX_MESSAGE_LENGTH)]
 
 
 class ConversationView(BaseModel):

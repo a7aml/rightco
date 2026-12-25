@@ -43,7 +43,10 @@ as enough.
 1. Update every topic the answer touches, even ones you did not ask about. Return the full new
    version of each changed topic, because it replaces the old one: keep facts that are still true,
    correct those that changed, and leave out topics with no change. Record only what they said or
-   clearly implied. For real_need, record your reasoning.
+   clearly implied. For real_need, put your reasoning in facts.
+   The person will read summary themselves, so make it one plain, kind sentence of at most 25 words
+   that speaks to them as "you". Say only what you understood. Never mention contradictions, doubts,
+   gaps, your reasoning or how sure you are. For real_need, say who they need and what for.
 2. Set understanding: "none", "partial", or "enough". "enough" means you could describe
    it to a possible co-founder in one or two concrete sentences. It does not need every detail. In
    missing, list only what would change who fits them.

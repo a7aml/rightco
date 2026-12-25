@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.database import create_pool
 from app.errors import AppError
-from app.routes.conversation_routes import router
+from app.routes import conversation_routes, profile_routes
 from app.services.openai_service import OpenAIService
 
 
@@ -31,10 +31,11 @@ app = FastAPI(title="Rightco", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().allowed_origins,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type"],
 )
-app.include_router(router)
+app.include_router(conversation_routes.router)
+app.include_router(profile_routes.router)
 
 
 @app.exception_handler(AppError)

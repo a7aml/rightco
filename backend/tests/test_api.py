@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.models import knowledge_model
 from app.services import conversation_service, rate_limit_service
 from tests.conftest import make_topics, make_turn
 
@@ -39,7 +40,8 @@ async def test_conversation_is_restored_after_refresh(client, openai, url):
     assert view["has_more"] is False
 
 
-async def test_learning_is_saved_as_structured_data(client, openai, url):
+async def test_learning_is_saved_as_structured_data(client, openai, url, pool):
+    conversation_id = UUID(url.split("/")[-1])
     new = [{"first_statement": "full-time", "second_statement": "5 hours a week"}]
     openai.results = [
         make_turn(
@@ -49,17 +51,17 @@ async def test_learning_is_saved_as_structured_data(client, openai, url):
         )
     ]
     await say(client, url)
-    knowledge = (await client.get(f"{url}/knowledge")).json()
-    assert len(knowledge["topics"]) == 9
-    assert sum(t["understanding"] == "partial" for t in knowledge["topics"]) == 2
-    contradiction = knowledge["contradictions"][0]
-    assert contradiction["resolution"] is None
+    knowledge = await knowledge_model.get_knowledge(pool, conversation_id)
+    assert len(knowledge.topics) == 9
+    assert sum(t.understanding == "partial" for t in knowledge.topics) == 2
+    contradiction = knowledge.contradictions[0]
+    assert contradiction.resolution is None
 
-    resolved = [{"id": contradiction["id"], "resolution": "5 hours"}]
+    resolved = [{"id": contradiction.id, "resolution": "5 hours"}]
     openai.results = [make_turn(resolved_contradictions=resolved)]
     await say(client, url, "5 hours is right")
-    knowledge = (await client.get(f"{url}/knowledge")).json()
-    assert knowledge["contradictions"][0]["resolution"] == "5 hours"
+    knowledge = await knowledge_model.get_knowledge(pool, conversation_id)
+    assert knowledge.contradictions[0].resolution == "5 hours"
 
 
 async def test_message_survives_an_openai_failure_and_can_be_retried(client, openai, url):

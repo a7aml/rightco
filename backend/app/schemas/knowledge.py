@@ -5,6 +5,8 @@ from pydantic import BaseModel
 
 from app.schemas.text import RequiredText, ShortText, TextList
 
+Understanding = Literal["none", "partial", "enough"]
+
 
 class Topic(StrEnum):
     STORY = "story"
@@ -23,7 +25,7 @@ class TopicKnowledge(BaseModel):
     facts: TextList
     missing: TextList
     summary: ShortText
-    understanding: Literal["none", "partial", "enough"]
+    understanding: Understanding
 
 
 class NewContradiction(BaseModel):

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, StringConstraints
 
 
 def limited(max_length: int, min_length: int = 0) -> AfterValidator:
@@ -13,6 +13,13 @@ def limited(max_length: int, min_length: int = 0) -> AfterValidator:
         return value
 
     return AfterValidator(check)
+
+
+def user_text(max_length: int) -> StringConstraints:
+    # Postgres cannot store null characters.
+    return StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=max_length, pattern=r"^[^\x00]*$"
+    )
 
 
 ShortText = Annotated[str, limited(1000)]

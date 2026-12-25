@@ -1,0 +1,43 @@
+from uuid import UUID
+
+import asyncpg
+
+from app.errors import AppError
+from app.models import profile_model
+from app.schemas.knowledge import Topic
+from app.schemas.profile import Profile
+from app.services.conversation_service import NOT_FOUND, require_status
+
+
+async def load(pool: asyncpg.Pool, conversation_id: UUID) -> Profile:
+    async with pool.acquire() as conn:
+        profile = await profile_model.get_profile(conn, conversation_id)
+    if profile is None:
+        raise AppError(404, NOT_FOUND)
+    if profile.status != "completed":
+        _hide_real_need(profile)
+    return profile
+
+
+async def edit(pool: asyncpg.Pool, conversation_id: UUID, topic: Topic, summary: str) -> None:
+    async with pool.acquire() as conn, conn.transaction():
+        await _require_completed(conn, conversation_id)
+        await profile_model.save_summary(conn, conversation_id, topic, summary)
+
+
+async def confirm(pool: asyncpg.Pool, conversation_id: UUID) -> None:
+    async with pool.acquire() as conn, conn.transaction():
+        await _require_completed(conn, conversation_id)
+        await profile_model.confirm(conn, conversation_id)
+
+
+def _hide_real_need(profile: Profile) -> None:
+    """The agent's conclusion is still changing, and is revealed when the conversation ends."""
+    for topic in profile.topics:
+        if topic.topic == Topic.REAL_NEED:
+            topic.summary = ""
+
+
+async def _require_completed(conn: asyncpg.Connection, conversation_id: UUID) -> None:
+    if await require_status(conn, conversation_id, lock=True) != "completed":
+        raise AppError(409, "Finish the conversation before changing your profile.")
