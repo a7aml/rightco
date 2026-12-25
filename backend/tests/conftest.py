@@ -8,6 +8,7 @@ os.environ.update(
     OPENAI_MODEL="test-model",
     DATABASE_URL="postgresql://unused",
     FRONTEND_URLS="http://localhost:5173",
+    JWT_SECRET="test-secret-that-is-only-used-in-tests",
 )
 
 import asyncpg
@@ -23,7 +24,24 @@ from app.schemas.knowledge import Topic, TopicKnowledge
 from app.services.openai_service import OpenAIFailure
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+FRONTEND_HEADERS = {"Origin": "http://localhost:5173", "X-Requested-With": "rightco"}
+PASSWORD = "mock horse battery staple"
 ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
+
+
+def new_browser() -> httpx2.AsyncClient:
+    # The refresh cookie is Secure, so it is only sent back over HTTPS.
+    return httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="https://test", headers=FRONTEND_HEADERS
+    )
+
+
+async def sign_up(browser: httpx2.AsyncClient, email: str = "mock@example.com") -> httpx2.Response:
+    body = {"name": "Mock Person", "email": email, "password": PASSWORD}
+    response = await browser.post("/api/auth/signup", json=body)
+    if response.status_code == 201:
+        browser.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
+    return response
 
 
 class FakeOpenAI:
@@ -90,9 +108,16 @@ async def pool() -> AsyncIterator[asyncpg.Pool]:
 
 
 @pytest.fixture
-async def client(pool: asyncpg.Pool, openai: FakeOpenAI) -> AsyncIterator[httpx2.AsyncClient]:
+async def visitor(pool: asyncpg.Pool, openai: FakeOpenAI) -> AsyncIterator[httpx2.AsyncClient]:
+    """Our frontend, before logging in."""
     app.state.pool = pool
     app.state.openai = openai
-    transport = httpx2.ASGITransport(app=app)
-    async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
-        yield client
+    async with new_browser() as browser:
+        yield browser
+
+
+@pytest.fixture
+async def client(visitor: httpx2.AsyncClient) -> httpx2.AsyncClient:
+    """Our frontend, logged in."""
+    await sign_up(visitor)
+    return visitor

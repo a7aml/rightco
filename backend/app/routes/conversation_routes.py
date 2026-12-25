@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 
-from app.routes.dependencies import OpenAI, Pool, limit_requests
+from app.routes.dependencies import OpenAI, Pool, UserId, limit_messages
 from app.schemas.conversation import ConversationView, NewMessage, ReplyEvent
 from app.services import conversation_service
 
@@ -18,31 +18,44 @@ def stream_events(events: AsyncIterator[ReplyEvent]) -> StreamingResponse:
     return StreamingResponse(lines, media_type="application/x-ndjson")
 
 
-@router.post("", status_code=201, dependencies=[Depends(limit_requests)])
-async def start_conversation(pool: Pool) -> ConversationView:
-    return await conversation_service.start(pool)
+@router.post("", status_code=201, dependencies=[Depends(limit_messages)])
+async def start_conversation(pool: Pool, user_id: UserId) -> ConversationView:
+    return await conversation_service.start(pool, user_id)
+
+
+@router.get("/current")
+async def get_current_conversation(pool: Pool, user_id: UserId) -> ConversationView | None:
+    return await conversation_service.load_latest(pool, user_id)
 
 
 @router.get("/{conversation_id}")
 async def get_conversation(
-    conversation_id: UUID, pool: Pool, before: Annotated[int | None, Query(ge=1, lt=2**63)] = None
+    conversation_id: UUID,
+    pool: Pool,
+    user_id: UserId,
+    before: Annotated[int | None, Query(ge=1, lt=2**63)] = None,
 ) -> ConversationView:
-    return await conversation_service.load(pool, conversation_id, before)
+    return await conversation_service.load(pool, conversation_id, user_id, before)
 
 
-@router.post("/{conversation_id}/messages", dependencies=[Depends(limit_requests)])
+@router.post("/{conversation_id}/messages", dependencies=[Depends(limit_messages)])
 async def send_message(
-    conversation_id: UUID, body: NewMessage, pool: Pool, openai: OpenAI
+    conversation_id: UUID, body: NewMessage, pool: Pool, openai: OpenAI, user_id: UserId
 ) -> StreamingResponse:
-    events = await conversation_service.send_message(pool, openai, conversation_id, body.content)
+    events = await conversation_service.send_message(
+        pool, openai, conversation_id, user_id, body.content
+    )
     return stream_events(events)
 
 
-@router.post("/{conversation_id}/reply", dependencies=[Depends(limit_requests)])
-async def retry_reply(conversation_id: UUID, pool: Pool, openai: OpenAI) -> StreamingResponse:
-    return stream_events(await conversation_service.retry_reply(pool, openai, conversation_id))
+@router.post("/{conversation_id}/reply", dependencies=[Depends(limit_messages)])
+async def retry_reply(
+    conversation_id: UUID, pool: Pool, openai: OpenAI, user_id: UserId
+) -> StreamingResponse:
+    events = await conversation_service.retry_reply(pool, openai, conversation_id, user_id)
+    return stream_events(events)
 
 
 @router.post("/{conversation_id}/stop", status_code=204)
-async def stop_conversation(conversation_id: UUID, pool: Pool) -> None:
-    await conversation_service.stop(pool, conversation_id)
+async def stop_conversation(conversation_id: UUID, pool: Pool, user_id: UserId) -> None:
+    await conversation_service.stop(pool, conversation_id, user_id)

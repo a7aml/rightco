@@ -8,6 +8,7 @@ python -m scripts.demo_server
 import asyncio
 import json
 import os
+import secrets
 from pathlib import Path
 
 # Set before the app is imported, so the real keys and database in .env are never used.
@@ -16,6 +17,8 @@ os.environ.update(
     OPENAI_MODEL="demo",
     DATABASE_URL="postgresql://postgres:rightco@127.0.0.1:54329/rightco",
     FRONTEND_URLS="http://localhost:5173",
+    JWT_SECRET=secrets.token_urlsafe(48),
+    COOKIE_SECURE="false",
 )
 
 import uvicorn

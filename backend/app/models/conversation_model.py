@@ -8,15 +8,23 @@ from app.schemas.conversation import Status
 STALE_REPLY_SECONDS = 180
 
 
-async def create_conversation(conn: asyncpg.Connection) -> UUID:
-    return await conn.fetchval("insert into conversations default values returning id")
+async def create_conversation(conn: asyncpg.Connection, user_id: UUID) -> UUID:
+    return await conn.fetchval(
+        "insert into conversations (user_id) values ($1) returning id", user_id
+    )
+
+
+async def find_latest(conn: asyncpg.Connection, user_id: UUID) -> UUID | None:
+    return await conn.fetchval(
+        "select id from conversations where user_id = $1 order by created_at desc limit 1", user_id
+    )
 
 
 async def get_status(
-    conn: asyncpg.Connection, conversation_id: UUID, lock: bool = False
+    conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID, lock: bool = False
 ) -> Status | None:
-    query = "select status from conversations where id = $1"
-    return await conn.fetchval(query + (" for update" if lock else ""), conversation_id)
+    query = "select status from conversations where id = $1 and user_id = $2"
+    return await conn.fetchval(query + (" for update" if lock else ""), conversation_id, user_id)
 
 
 async def set_status(conn: asyncpg.Connection, conversation_id: UUID, status: Status) -> None:
@@ -25,12 +33,12 @@ async def set_status(conn: asyncpg.Connection, conversation_id: UUID, status: St
     )
 
 
-async def claim_reply(conn: asyncpg.Connection, conversation_id: UUID) -> bool:
+async def claim_reply(conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID) -> bool:
     """Reserve the right to answer, so two requests never answer the same message."""
     claimed = await conn.fetchval(
         """
         update conversations set reply_started_at = now()
-        where id = $1 and (
+        where id = $1 and user_id = $3 and (
             reply_started_at is null
             or reply_started_at < now() - make_interval(secs => $2)
         )
@@ -38,6 +46,7 @@ async def claim_reply(conn: asyncpg.Connection, conversation_id: UUID) -> bool:
         """,
         conversation_id,
         float(STALE_REPLY_SECONDS),
+        user_id,
     )
     return bool(claimed)
 

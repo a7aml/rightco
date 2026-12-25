@@ -1,11 +1,18 @@
+import secrets
 from typing import Annotated
+from uuid import UUID
 
 import asyncpg
 from fastapi import Depends, Request
 
 from app.config import get_settings
+from app.errors import AppError
+from app.services import rate_limit_service, token_service
 from app.services.openai_service import OpenAIService
-from app.services.rate_limit_service import check_rate_limit
+
+# Browsers only let our own pages add this header, so a forged form cannot send it.
+CSRF_HEADER = "x-requested-with"
+CSRF_VALUE = "rightco"
 
 
 def get_pool(request: Request) -> asyncpg.Pool:
@@ -16,13 +23,39 @@ def get_openai(request: Request) -> OpenAIService:
     return request.app.state.openai
 
 
-Pool = Annotated[asyncpg.Pool, Depends(get_pool)]
-OpenAI = Annotated[OpenAIService, Depends(get_openai)]
-
-
-async def limit_requests(request: Request, pool: Pool) -> None:
+def get_client_ip(request: Request) -> str:
     client = request.client.host if request.client else "unknown"
     # Only Vercel's proxy sets this header reliably. Anywhere else, a caller could fake it.
     if get_settings().vercel:
-        client = request.headers.get("x-real-ip", client)
-    await check_rate_limit(pool, client)
+        return request.headers.get("x-real-ip", client)
+    return client
+
+
+def get_user_id(request: Request) -> UUID:
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    try:
+        if scheme.lower() != "bearer":
+            raise token_service.InvalidToken
+        return token_service.read_access_token(token)
+    except token_service.InvalidToken as error:
+        raise AppError(401, "Please log in to continue.") from error
+
+
+def require_our_frontend(request: Request) -> None:
+    """Protect the endpoints that use the cookie from requests made by other websites."""
+    origin = request.headers.get("origin", "")
+    header = request.headers.get(CSRF_HEADER, "")
+    if origin not in get_settings().allowed_origins or not secrets.compare_digest(
+        header.encode(), CSRF_VALUE.encode()
+    ):
+        raise AppError(403, "This request is not allowed.")
+
+
+Pool = Annotated[asyncpg.Pool, Depends(get_pool)]
+OpenAI = Annotated[OpenAIService, Depends(get_openai)]
+ClientIp = Annotated[str, Depends(get_client_ip)]
+UserId = Annotated[UUID, Depends(get_user_id)]
+
+
+async def limit_messages(user_id: UserId, pool: Pool) -> None:
+    await rate_limit_service.check_messages(pool, user_id)

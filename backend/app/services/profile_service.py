@@ -9,9 +9,9 @@ from app.schemas.profile import Profile
 from app.services.conversation_service import NOT_FOUND, require_status
 
 
-async def load(pool: asyncpg.Pool, conversation_id: UUID) -> Profile:
+async def load(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> Profile:
     async with pool.acquire() as conn:
-        profile = await profile_model.get_profile(conn, conversation_id)
+        profile = await profile_model.get_profile(conn, conversation_id, user_id)
     if profile is None:
         raise AppError(404, NOT_FOUND)
     if profile.status != "completed":
@@ -19,15 +19,17 @@ async def load(pool: asyncpg.Pool, conversation_id: UUID) -> Profile:
     return profile
 
 
-async def edit(pool: asyncpg.Pool, conversation_id: UUID, topic: Topic, summary: str) -> None:
+async def edit(
+    pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID, topic: Topic, summary: str
+) -> None:
     async with pool.acquire() as conn, conn.transaction():
-        await _require_completed(conn, conversation_id)
+        await _require_completed(conn, conversation_id, user_id)
         await profile_model.save_summary(conn, conversation_id, topic, summary)
 
 
-async def confirm(pool: asyncpg.Pool, conversation_id: UUID) -> None:
+async def confirm(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None:
     async with pool.acquire() as conn, conn.transaction():
-        await _require_completed(conn, conversation_id)
+        await _require_completed(conn, conversation_id, user_id)
         await profile_model.confirm(conn, conversation_id)
 
 
@@ -38,6 +40,8 @@ def _hide_real_need(profile: Profile) -> None:
             topic.summary = ""
 
 
-async def _require_completed(conn: asyncpg.Connection, conversation_id: UUID) -> None:
-    if await require_status(conn, conversation_id, lock=True) != "completed":
+async def _require_completed(
+    conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID
+) -> None:
+    if await require_status(conn, conversation_id, user_id, lock=True) != "completed":
         raise AppError(409, "Finish the conversation before changing your profile.")

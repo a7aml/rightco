@@ -6,7 +6,9 @@ from app.schemas.knowledge import Topic
 from app.schemas.profile import Profile
 
 
-async def get_profile(conn: asyncpg.Connection, conversation_id: UUID) -> Profile | None:
+async def get_profile(
+    conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID
+) -> Profile | None:
     profile = await conn.fetchval(
         """
         select json_build_object(
@@ -19,9 +21,10 @@ async def get_profile(conn: asyncpg.Connection, conversation_id: UUID) -> Profil
                 ) t
             )
         )
-        from conversations where id = $1
+        from conversations where id = $1 and user_id = $2
         """,
         conversation_id,
+        user_id,
     )
     return Profile.model_validate_json(profile) if profile else None
 

@@ -11,9 +11,9 @@ from tests.conftest import make_topics, make_turn
 
 @pytest.fixture
 async def url(client) -> str:
-    response = await client.post("/conversations")
+    response = await client.post("/api/conversations")
     assert response.status_code == 201
-    return f"/conversations/{response.json()['id']}"
+    return f"/api/conversations/{response.json()['id']}"
 
 
 async def say(client, url, content="I run a bakery"):
@@ -116,8 +116,8 @@ async def test_invalid_messages_are_rejected(client, url, content):
 
 
 async def test_unknown_conversation(client):
-    assert (await client.get(f"/conversations/{uuid4()}")).status_code == 404
-    assert (await say(client, f"/conversations/{uuid4()}")).status_code == 404
+    assert (await client.get(f"/api/conversations/{uuid4()}")).status_code == 404
+    assert (await say(client, f"/api/conversations/{uuid4()}")).status_code == 404
 
 
 async def test_sql_in_a_message_is_only_text(client, openai, url):
@@ -128,19 +128,12 @@ async def test_sql_in_a_message_is_only_text(client, openai, url):
 
 
 async def test_rate_limit_applies_and_resets(client, openai, url, pool, monkeypatch):
-    monkeypatch.setattr(rate_limit_service, "LIMITS", {60: 2})
+    monkeypatch.setitem(rate_limit_service.LIMITS, "messages-user", {60: 2})
     openai.results = [make_turn(), make_turn()]
     assert (await say(client, url)).status_code == 200
     assert (await say(client, url)).status_code == 429
     await pool.execute("update rate_limits set started_at = now() - interval '2 minutes'")
     assert (await say(client, url)).status_code == 200
-
-
-async def test_cors_allows_only_our_frontend(client, url):
-    allowed = await client.get(url, headers={"Origin": "http://localhost:5173"})
-    assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
-    blocked = await client.get(url, headers={"Origin": "https://evil.example"})
-    assert "access-control-allow-origin" not in blocked.headers
 
 
 async def test_every_table_has_row_level_security_without_policies(pool):
@@ -150,7 +143,7 @@ async def test_every_table_has_row_level_security_without_policies(pool):
         where relnamespace = 'rightco_test'::regnamespace and relkind = 'r'
         """
     )
-    assert len(tables) == 6
+    assert len(tables) == 9
     assert all(table["relrowsecurity"] for table in tables)
     policies = "select count(*) from pg_policies where schemaname = 'rightco_test'"
     assert await pool.fetchval(policies) == 0
@@ -193,9 +186,10 @@ async def test_stop_while_the_agent_is_thinking_still_counts(client, openai, url
 
 
 async def test_reply_is_saved_even_if_the_user_leaves(client, openai, url, pool):
+    user_id = await pool.fetchval("select id from users")
     openai.results = [make_turn(reply="Why a bakery?")]
     conversation_id = UUID(url.split("/")[-1])
-    events = await conversation_service.send_message(pool, openai, conversation_id, "Hi")
+    events = await conversation_service.send_message(pool, openai, conversation_id, user_id, "Hi")
     await anext(events)
     await events.aclose()
     for _ in range(50):

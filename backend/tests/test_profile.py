@@ -10,7 +10,7 @@ INTERNAL = "internal note"
 
 @pytest.fixture
 async def url(client) -> str:
-    return f"/conversations/{(await client.post('/conversations')).json()['id']}"
+    return f"/api/conversations/{(await client.post('/api/conversations')).json()['id']}"
 
 
 @pytest.fixture
@@ -89,7 +89,7 @@ async def test_invalid_edits_are_rejected(client, finished, summary):
 async def test_unknown_topic_or_conversation(client, finished):
     body = {"summary": "x"}
     assert (await client.patch(f"{finished}/profile/secrets", json=body)).status_code == 422
-    unknown = f"/conversations/{uuid4()}/profile"
+    unknown = f"/api/conversations/{uuid4()}/profile"
     assert (await client.get(unknown)).status_code == 404
     assert (await client.patch(f"{unknown}/story", json=body)).status_code == 404
     assert (await client.post(f"{unknown}/confirm")).status_code == 404
@@ -106,16 +106,6 @@ async def test_an_edit_is_only_ever_text(client, openai, finished, attack):
 
 
 async def test_edits_do_not_touch_another_conversation(client, openai, finished):
-    other = f"/conversations/{(await client.post('/conversations')).json()['id']}"
+    other = f"/api/conversations/{(await client.post('/api/conversations')).json()['id']}"
     await client.patch(f"{finished}/profile/story", json={"summary": "Mine"})
     assert summary_of(await get_profile(client, other), "story") == ""
-
-
-async def test_cors_allows_edits_from_our_frontend(client):
-    preflight = {
-        "Origin": "http://localhost:5173",
-        "Access-Control-Request-Method": "PATCH",
-        "Access-Control-Request-Headers": "content-type",
-    }
-    url = f"/conversations/{uuid4()}/profile/story"
-    assert (await client.options(url, headers=preflight)).status_code == 200

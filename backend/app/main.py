@@ -3,14 +3,20 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.database import create_pool
 from app.errors import AppError
-from app.routes import conversation_routes, profile_routes
+from app.routes import auth_routes, conversation_routes, profile_routes
 from app.services.openai_service import OpenAIService
+
+INVALID_REQUEST = "That request is not valid."
+FIELD_ERRORS = {
+    "name": "Please enter your name, up to 100 characters.",
+    "email": "Please enter a valid email address.",
+    "password": "Please use a password of 12 to 128 characters.",
+}
 
 
 @asynccontextmanager
@@ -27,15 +33,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.pool.close()
 
 
-app = FastAPI(title="Rightco", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=get_settings().allowed_origins,
-    allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Content-Type"],
-)
-app.include_router(conversation_routes.router)
-app.include_router(profile_routes.router)
+# Without an openapi_url there are no public API docs either.
+app = FastAPI(title="Rightco", lifespan=lifespan, openapi_url=None)
+for routes in (auth_routes, conversation_routes, profile_routes):
+    app.include_router(routes.router, prefix="/api")
 
 
 @app.exception_handler(AppError)
@@ -44,5 +45,7 @@ async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
 
 
 @app.exception_handler(RequestValidationError)
-async def handle_invalid_request(_: Request, __: RequestValidationError) -> JSONResponse:
-    return JSONResponse({"error": "That request is not valid."}, status_code=422)
+async def handle_invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:
+    fields = [detail["loc"][-1] for detail in error.errors()]
+    message = next((FIELD_ERRORS[f] for f in fields if f in FIELD_ERRORS), INVALID_REQUEST)
+    return JSONResponse({"error": message}, status_code=422)

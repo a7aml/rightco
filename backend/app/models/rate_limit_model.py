@@ -1,7 +1,9 @@
 import asyncpg
 
 
-async def count_request(conn: asyncpg.Connection, client: str, window_seconds: int) -> int:
+async def count_request(
+    conn: asyncpg.Pool | asyncpg.Connection, client: str, window_seconds: int
+) -> int:
     """Count this request and return the total for the client's current window."""
     return await conn.fetchval(
         """
