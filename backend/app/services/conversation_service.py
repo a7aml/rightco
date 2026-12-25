@@ -16,7 +16,7 @@ from app.services.reply_stream import OnText, stream_reply
 
 PAGE_SIZE = 50
 # Older messages reach the agent through what it has already learned.
-CONTEXT_MESSAGES = 60
+CONTEXT_MESSAGES = 20
 NOT_FOUND = "We could not find this conversation."
 
 

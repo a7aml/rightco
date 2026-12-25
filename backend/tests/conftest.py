@@ -5,8 +5,11 @@ from pathlib import Path
 
 os.environ.update(
     OPENAI_API_KEY="test-key",
-    OPENAI_MODEL="test-model",
-    OPENAI_TRANSCRIBE_MODEL="test-voice-model",
+    OPENAI_MODEL="gpt-6-luna",
+    OPENAI_REASONING_EFFORT="low",
+    OPENAI_TRANSCRIBE_MODEL="gpt-transcribe",
+    MOCK_AI="false",
+    DAILY_SPEND_LIMIT_USD="0.30",
     DATABASE_URL="postgresql://unused",
     FRONTEND_URLS="http://localhost:5173",
     JWT_SECRET="test-secret-that-is-only-used-in-tests",
@@ -94,6 +97,16 @@ def make_topics(understanding: str = "enough") -> list[TopicKnowledge]:
         )
         for topic in Topic
     ]
+
+
+@pytest.fixture(autouse=True)
+def no_real_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test that would reach OpenAI fails, instead of costing money."""
+
+    async def refuse(_, request: httpx2.Request) -> None:
+        pytest.fail(f"A test tried to reach {request.url.host}")
+
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", refuse)
 
 
 @pytest.fixture

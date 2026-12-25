@@ -1,8 +1,11 @@
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.services.prices import AUDIO_PRICES_PER_MINUTE, TOKEN_PRICES
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
@@ -14,10 +17,13 @@ class Settings(BaseSettings):
     )
 
     openai_api_key: SecretStr = Field(min_length=1)
-    openai_model: str = Field(min_length=1)
-    openai_transcribe_model: str = Field(min_length=1)
-    # Empty means the model's own default, because models accept different values.
-    openai_reasoning_effort: str = ""
+    openai_model: str = "gpt-6-luna"
+    openai_reasoning_effort: str = "low"
+    openai_transcribe_model: str = "gpt-transcribe"
+    # Free scripted answers instead of OpenAI, for testing by hand.
+    mock_ai: bool = False
+    # For all users together. A new day starts at midnight UTC.
+    daily_spend_limit_usd: Decimal = Field(default=Decimal("0.30"), ge=0)
     database_url: SecretStr = Field(min_length=1)
     frontend_urls: str = Field(min_length=1)
     # At least 32 characters, because a short secret can be guessed from any token.
@@ -30,6 +36,21 @@ class Settings(BaseSettings):
     def require_secure_cookie_online(self) -> "Settings":
         if self.vercel and not self.cookie_secure:
             raise ValueError("COOKIE_SECURE cannot be off on Vercel")
+        return self
+
+    @model_validator(mode="after")
+    def forbid_mock_ai_online(self) -> "Settings":
+        if self.vercel and self.mock_ai:
+            raise ValueError("MOCK_AI cannot be on on Vercel")
+        return self
+
+    @model_validator(mode="after")
+    def require_known_prices(self) -> "Settings":
+        """Without a price, the daily limit could not work."""
+        if self.openai_model not in TOKEN_PRICES:
+            raise ValueError("OPENAI_MODEL has no price in app/services/prices.py")
+        if self.openai_transcribe_model not in AUDIO_PRICES_PER_MINUTE:
+            raise ValueError("OPENAI_TRANSCRIBE_MODEL has no price in app/services/prices.py")
         return self
 
     @property

@@ -1,15 +1,18 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import asyncpg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.database import create_pool
 from app.errors import AppError
 from app.routes import auth_routes, conversation_routes, profile_routes
+from app.services.mock_openai_service import MockOpenAIService
 from app.services.openai_service import OpenAIService
+from app.services.spending_service import SpendingService
 
 INVALID_REQUEST = "That request is not valid."
 FIELD_ERRORS = {
@@ -19,16 +22,23 @@ FIELD_ERRORS = {
 }
 
 
+def create_openai(settings: Settings, pool: asyncpg.Pool) -> OpenAIService | MockOpenAIService:
+    if settings.mock_ai:
+        return MockOpenAIService()
+    return OpenAIService(
+        settings.openai_api_key.get_secret_value(),
+        settings.openai_model,
+        settings.openai_transcribe_model,
+        SpendingService(pool, settings.daily_spend_limit_usd),
+        settings.openai_reasoning_effort,
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     app.state.pool = await create_pool(settings.database_url.get_secret_value())
-    app.state.openai = OpenAIService(
-        settings.openai_api_key.get_secret_value(),
-        settings.openai_model,
-        settings.openai_transcribe_model,
-        settings.openai_reasoning_effort,
-    )
+    app.state.openai = create_openai(settings, app.state.pool)
     yield
     await app.state.openai.close()
     await app.state.pool.close()

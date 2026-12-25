@@ -4,6 +4,7 @@ from uuid import UUID
 
 import asyncpg
 
+from app.config import get_settings
 from app.errors import AppError
 from app.models import login_model, user_model
 from app.schemas.auth import LoginRequest, Session, SignupRequest, User
@@ -109,4 +110,8 @@ async def _issue_tokens(conn: asyncpg.Connection, login_id: UUID, user: User) ->
 
 
 def _create_session(user: User) -> Session:
-    return Session(access_token=token_service.create_access_token(user.id), user=user)
+    return Session(
+        access_token=token_service.create_access_token(user.id),
+        user=user,
+        test_mode=get_settings().mock_ai,
+    )

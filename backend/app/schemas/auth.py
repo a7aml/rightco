@@ -29,3 +29,4 @@ class User(BaseModel):
 class Session(BaseModel):
     access_token: str
     user: User
+    test_mode: bool
