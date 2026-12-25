@@ -27,7 +27,7 @@ export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: P
 
   return (
     <div className="chat">
-      <header>
+      <header className="on-navy">
         <Headline />
         {conversation && !isWide && <PanelDialog {...profile} />}
         <div className="account">
@@ -76,7 +76,7 @@ export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: P
           )}
         </main>
         {conversation && isWide && (
-          <aside aria-label="What I understand about you">
+          <aside className="on-pale" aria-label="What I understand about you">
             <UnderstandingPanel {...profile} />
           </aside>
         )}

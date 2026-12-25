@@ -39,6 +39,9 @@ export const TOPIC_LABELS: [TopicName, string][] = [
 export const findTopic = (profile: Profile, name: TopicName) =>
   profile.topics.find((topic) => topic.topic === name)
 
+export const countUnderstood = (profile: Profile) =>
+  TOPIC_LABELS.filter(([name]) => findTopic(profile, name)?.understanding === 'enough').length
+
 export const getProfile = (id: string) => request<Profile>(`/conversations/${id}/profile`)
 
 export const saveSummary = (id: string, topic: TopicName, summary: string) =>

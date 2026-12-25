@@ -82,6 +82,7 @@ test('the panel shows eight topics and marks only what is new', async () => {
   expect((await panel.findByText('You have savings.')).closest('.learned')).not.toBeNull()
   expect(panel.getByText('You decide fast.').tagName).toBe('P')
   expect(panel.getByText('You bake.').closest('.learned')).toBeNull()
+  expect(panel.getByText('2 of 8 understood')).toBeTruthy()
   expect(panel.getByText('You will see this when we finish.')).toBeTruthy()
 })
 

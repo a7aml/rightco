@@ -12,13 +12,39 @@ body,
 p,
 h1,
 h2,
-h3 {
+h3,
+dl,
+dd,
+figure {
   margin: 0;
 }
 
 /* Not on :root, because that would change the size of every rem. */
 body {
   font: var(--text-body) / 1.667 var(--font);
+}
+
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.on-navy {
+  --link: var(--white);
+  --line: var(--blue);
+  --focus: var(--white);
+  color: var(--white);
+  background: var(--navy);
+}
+
+.on-pale {
+  --link: var(--navy);
+  --line: var(--white);
+  --focus: var(--navy);
+  color: var(--navy);
+  background: var(--pale-blue);
 }
 
 .headline {
@@ -35,114 +61,15 @@ body {
   font-weight: 700;
 }
 
-.home {
-  max-width: 88rem;
-  margin: 0 auto;
-  padding: var(--space-m) var(--gutter) var(--space-l);
-}
-
-.hero {
-  padding: var(--space-m) var(--hero-gutter) var(--hero-space);
-  color: var(--white);
-  background: var(--navy);
-}
-
-.hero .link {
-  color: inherit;
-}
-
-.hero :focus-visible {
-  outline-color: var(--white);
-}
-
-.hero header,
-.home header,
 .account {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: baseline;
   gap: 0 var(--space-m);
 }
 
-.auth h1 {
-  font-size: var(--text-title);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-
-.auth form {
-  max-width: 28rem;
-  margin: var(--space-m) 0;
-  display: grid;
-  gap: var(--space-m);
-  justify-items: start;
-}
-
-.form-field {
-  width: 100%;
-}
-
-.form-field label {
-  font-weight: 700;
-}
-
-.password {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-s);
-}
-
-.home main {
-  padding-top: var(--space-xl);
-}
-
-.hero main {
-  max-width: 41rem;
-  padding-top: var(--hero-space);
-}
-
-.hero .headline {
-  font-size: var(--text-display);
-  line-height: 1.2;
-}
-
-.lead {
-  margin: var(--space-m) 0 var(--hero-gap);
-}
-
-.hero .primary {
-  padding: 1.25rem;
-}
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-m) var(--space-l);
-  margin: 0;
-  padding: var(--space-xl) var(--hero-gutter);
-  list-style: none;
-  counter-reset: step;
-}
-
-.steps li {
-  counter-increment: step;
-  padding-top: var(--space-s);
-  border-top: 1px solid var(--pale-blue);
-}
-
-.steps h2 {
-  font-size: var(--text-lead);
-}
-
-.steps h2::before {
-  content: counter(step) ' ';
-  margin-right: 0.35em;
-  font-weight: 400;
-}
-
-.steps p {
-  color: var(--grey);
+.loading {
+  padding: var(--space-l) var(--gutter);
 }
 
 button,
@@ -162,7 +89,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--navy);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -180,7 +107,7 @@ button:disabled {
   border: 0;
   padding: 0.35rem 0;
   background: none;
-  color: var(--blue);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -192,137 +119,36 @@ button:disabled {
 mark {
   color: var(--navy);
   background: linear-gradient(var(--yellow), var(--yellow)) no-repeat 0 0 / 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-input {
+input,
+textarea {
   width: 100%;
-  padding: var(--space-s) 0;
-  border: 0;
-  border-bottom: 1px solid var(--navy);
-  border-radius: 0;
-  background: none;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--grey);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  border-color: var(--focus);
+  outline-offset: -1px;
 }
 
 textarea {
-  width: 100%;
+  display: block;
   resize: none;
   max-height: 12rem;
   field-sizing: content;
-  padding: var(--space-s) 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-
-.chat,
-.profile {
-  display: flex;
-  flex-direction: column;
-}
-
-.chat {
-  height: 100dvh;
-}
-
-.chat header,
-.profile header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0 var(--space-m);
-  padding: var(--space-s) var(--gutter);
-  border-bottom: 1px solid var(--pale-blue);
-}
-
-.chat .headline,
-.profile .headline {
-  font-size: var(--text-body);
-  line-height: 1.6;
-  letter-spacing: -0.01em;
-}
-
-.chat-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-
-.chat main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--gutter);
-}
-
-.chat main > * {
-  width: 100%;
-  max-width: var(--measure);
-}
-
-.messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-m) 0;
-}
-
-.messages:focus-visible {
-  outline-offset: -2px;
-}
-
-.message {
-  margin-bottom: var(--space-m);
-  overflow-wrap: anywhere;
-}
-
-.message p {
-  white-space: pre-wrap;
-}
-
-.name {
-  font-size: var(--text-small);
-  font-weight: 700;
-}
-
-.thinking {
-  height: 1.5em;
-  display: flex;
-  align-items: center;
-}
-
-.thinking::after {
-  content: '';
-  width: 4rem;
-  height: 2px;
-  background: var(--navy);
-  transform-origin: left;
-  animation: draw-line var(--motion-thinking) ease-in-out infinite;
-}
-
-.composer {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 0 var(--space-s);
-  border-top: 1px solid var(--navy);
-}
-
-.composer .primary {
-  margin-top: var(--space-s);
-}
-
-.composer .muted {
-  grid-column: 1 / -1;
-  min-height: 2em;
-  font-size: var(--text-small);
 }
 
 .error,
 .notice {
   padding: var(--space-s) 0;
-  border-top: 1px solid var(--pale-blue);
+  border-top: 1px solid var(--line);
 }
 
 .finish {
@@ -332,209 +158,10 @@ textarea {
   justify-items: start;
 }
 
-aside {
-  width: var(--panel-width);
-  overflow-y: auto;
-  padding: var(--space-m);
-  border-left: 1px solid var(--pale-blue);
-}
-
-dialog {
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  padding: var(--space-s) var(--gutter) var(--space-l);
-  border: 0;
-  color: var(--navy);
-  background: var(--white);
-}
-
-dialog > .link {
-  float: right;
-}
-
-aside h2,
-dialog h2 {
-  font-size: var(--text-lead);
-  line-height: 1.25;
-}
-
-.topics {
-  margin: var(--space-s) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.topics li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  padding: var(--space-s) 0;
-  border-top: 1px solid var(--pale-blue);
-  overflow-wrap: anywhere;
-}
-
-.topics h3 {
-  font-size: var(--text-body);
-}
-
-.topics p {
-  grid-column: 1 / -1;
-}
-
-.status {
-  font-size: var(--text-small);
-  color: var(--grey);
-}
-
-.profile main {
-  max-width: calc(var(--measure) + 24rem);
-  padding: var(--space-l) var(--gutter);
-  outline: none;
-}
-
-.field {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0 var(--space-m);
-  padding: var(--space-s) 0;
-  border-top: 1px solid var(--pale-blue);
-}
-
-.field h2 {
-  font-size: var(--text-body);
-}
-
-.field p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.field textarea {
-  border-bottom: 1px solid var(--navy);
-}
-
-.field form .primary {
-  margin: var(--space-s) var(--space-m) var(--space-s) 0;
-}
-
-.stated,
-.real {
-  grid-template-columns: minmax(0, 1fr) auto;
-  border: 0;
-  padding: 0 0 var(--space-l);
-}
-
-.stated h2,
-.real h2 {
-  grid-column: 1 / -1;
-}
-
-.stated > p {
-  font-size: var(--text-lead);
-  color: var(--grey);
-}
-
-.real > p {
-  font-size: var(--text-title);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-@media (max-width: 56rem) {
-  .field:not(.stated, .real) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .field h2 {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Learned: the new line appears, then the marker sweeps across it. */
-.learned {
-  animation: appear var(--motion-short) both;
-}
-
-.learned mark {
-  animation: marker-sweep var(--motion-marker) var(--motion-short) ease-out both;
-}
-
-/* Real need: what they said fades back, then what they really need takes its place. */
-.reveal .stated > p {
-  animation: fade-back var(--motion-short) var(--reveal-fade) both;
-}
-
-.reveal .real {
-  animation: appear var(--motion-short) var(--reveal-real) both;
-}
-
-.reveal .real mark {
-  animation: marker-sweep var(--motion-marker) var(--reveal-marker) ease-out both;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes marker-sweep {
-  from {
-    background-size: 0% 100%;
-  }
-}
-
-@keyframes fade-back {
-  from {
-    color: var(--navy);
-  }
-}
-
-@keyframes draw-line {
-  from {
-    transform: scaleX(0);
-  }
-
-  60%,
-  80% {
-    transform: none;
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-/* The headline moves while the rest changes, and nothing blocks clicks meanwhile. */
-::view-transition {
-  pointer-events: none;
-}
-
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: var(--motion-short);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::after,
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
 }

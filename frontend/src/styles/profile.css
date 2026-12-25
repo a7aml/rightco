@@ -1,0 +1,63 @@
+.profile main {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-l) var(--gutter);
+  outline: none;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--space-m);
+  padding: var(--space-s) 0;
+  border-top: 1px solid var(--line);
+}
+
+.field h2 {
+  font-size: var(--text-body);
+}
+
+.field p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.field form .primary {
+  margin: var(--space-s) var(--space-m) var(--space-s) 0;
+}
+
+.stated,
+.real {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 0;
+  padding: 0 0 var(--space-l);
+}
+
+.stated h2,
+.real h2 {
+  grid-column: 1 / -1;
+}
+
+.stated > p {
+  font-size: var(--text-lead);
+  color: var(--grey);
+}
+
+.real > p {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 56rem) {
+  .field:not(.stated, .real) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .field h2 {
+    grid-column: 1 / -1;
+  }
+}

@@ -19,7 +19,9 @@ const nothing = () => Response.json(null)
 
 afterEach(cleanup)
 
-const find = (name: string) => screen.findByRole('button', { name })
+/** The main page repeats its main button at the bottom, so this takes the first. */
+const find = async (name: string) =>
+  (await screen.findAllByRole<HTMLButtonElement>('button', { name }))[0]
 const click = async (name: string) => fireEvent.click(await find(name))
 
 test('a logged-in user without a conversation starts exactly one', async () => {
@@ -34,9 +36,7 @@ test('a logged-in user without a conversation starts exactly one', async () => {
     </StrictMode>,
   )
   await screen.findByText('Log out')
-  await waitFor(() =>
-    expect(screen.getByText<HTMLButtonElement>('Start talking').disabled).toBe(false),
-  )
+  await waitFor(async () => expect((await find('Start talking')).disabled).toBe(false))
   expect(calls).not.toContain(START)
   await click('Start talking')
   await screen.findByText(GREETING.content)

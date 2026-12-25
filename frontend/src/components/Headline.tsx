@@ -1,8 +1,8 @@
-/** Shared by the main page and the chat, so it can move from one to the other. */
-export function Headline() {
+/** Shared by every page, so it can move from one to the next. */
+export function Headline({ as: Tag = 'h1' }: { as?: 'h1' | 'p' }) {
   return (
-    <h1 className="headline">
+    <Tag className="headline">
       Find the <span className="nowrap">co-founder</span> you actually need.
-    </h1>
+    </Tag>
   )
 }

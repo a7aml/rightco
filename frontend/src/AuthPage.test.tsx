@@ -12,7 +12,8 @@ const chat = () => conversation('active', GREETING)
 afterEach(cleanup)
 
 const button = (name: string) => screen.getByRole('button', { name })
-const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
+const click = async (name: string) =>
+  fireEvent.click((await screen.findAllByRole('button', { name }))[0])
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
 const type = (name: string, value: string) =>
   fireEvent.change(field(name), { target: { value } })

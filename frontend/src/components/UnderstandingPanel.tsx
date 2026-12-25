@@ -1,4 +1,4 @@
-import { TOPIC_LABELS, findTopic } from '../api/profile'
+import { TOPIC_LABELS, countUnderstood, findTopic } from '../api/profile'
 import type { ProfileState } from '../hooks/useProfile'
 import { ErrorNotice } from './ErrorNotice'
 import { ThinkingLine } from './ThinkingLine'
@@ -7,11 +7,20 @@ import { TopicSummary } from './TopicSummary'
 const STATUS = { none: 'not started', partial: 'learning', enough: 'understood' }
 
 export function UnderstandingPanel({ profile, fresh, error, retry }: ProfileState) {
+  const understood = profile ? countUnderstood(profile) : 0
   const isEmpty = profile?.topics.every((topic) => topic.understanding === 'none')
 
   return (
     <>
       <h2>What I understand about you</h2>
+      {profile && (
+        <div className="progress">
+          <p>
+            {understood} of {TOPIC_LABELS.length} understood
+          </p>
+          <progress value={understood} max={TOPIC_LABELS.length} aria-label="Topics understood" />
+        </div>
+      )}
       {error && <ErrorNotice message={error} onRetry={retry} />}
       {!profile && !error && <ThinkingLine label="Loading what I understand" />}
       {isEmpty && <p className="muted">This fills in as you talk.</p>}

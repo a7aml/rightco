@@ -1,0 +1,210 @@
+/* The header is the same on the profile page. */
+.chat,
+.profile {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat {
+  height: 100dvh;
+}
+
+.chat > header,
+.profile > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 var(--space-m);
+  padding: var(--space-s) var(--gutter);
+}
+
+.chat .headline,
+.profile .headline {
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.chat-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.chat main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Padding instead of a narrow box, so the conversation scrolls from anywhere in the column. */
+.chat main > * {
+  padding-inline: max(var(--gutter), (100% - var(--measure)) / 2);
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-block: var(--space-l) var(--space-m);
+}
+
+.messages:focus-visible {
+  outline-offset: -2px;
+}
+
+.message {
+  margin-bottom: var(--space-l);
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  white-space: pre-wrap;
+}
+
+.message.agent {
+  max-width: 36rem;
+}
+
+.message.agent p {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.message.user {
+  width: fit-content;
+  max-width: 85%;
+  margin-left: auto;
+  padding: var(--space-s) 1.25rem;
+  border-radius: var(--radius);
+  background: var(--pale-blue);
+}
+
+.on-pale .message.user {
+  background: var(--white);
+}
+
+.sample .message,
+.steps .message {
+  margin-bottom: var(--space-m);
+}
+
+.name {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.thinking {
+  height: 1.5em;
+  display: flex;
+  align-items: center;
+}
+
+.thinking::after {
+  content: '';
+  width: 4rem;
+  height: 2px;
+  background: var(--navy);
+  transform-origin: left;
+  animation: draw-line var(--motion-thinking) ease-in-out infinite;
+}
+
+.writing-box {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  padding: var(--space-s);
+  border: 1px solid var(--grey);
+  border-radius: var(--radius);
+}
+
+.writing-box:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.writing-box textarea {
+  padding: 0.25rem var(--space-s) 0.25rem 0.25rem;
+  border: 0;
+  outline: 0;
+}
+
+.composer .muted {
+  min-height: 2em;
+  font-size: var(--text-small);
+}
+
+aside {
+  width: var(--panel-width);
+  overflow-y: auto;
+  padding: var(--space-l) var(--space-m);
+}
+
+dialog {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: var(--space-m) var(--gutter) var(--space-l);
+  border: 0;
+}
+
+dialog > .link {
+  float: right;
+}
+
+aside h2,
+dialog h2 {
+  font-size: var(--text-lead);
+  line-height: 1.25;
+}
+
+.progress {
+  clear: both;
+  margin: var(--space-s) 0;
+  font-size: var(--text-small);
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  border: 0;
+  appearance: none;
+  background: var(--white);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--white);
+}
+
+progress::-webkit-progress-value {
+  background: var(--navy);
+}
+
+progress::-moz-progress-bar {
+  background: var(--navy);
+}
+
+.topics li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: var(--space-s) 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.topics h3 {
+  font-size: var(--text-body);
+}
+
+.topics p {
+  grid-column: 1 / -1;
+}
+
+.status {
+  font-size: var(--text-small);
+  color: var(--grey);
+}

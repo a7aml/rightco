@@ -45,19 +45,21 @@ export function Composer({ draft, locked, savingNotes, onSend }: Props) {
 
   return (
     <form className="composer" onSubmit={handleSubmit}>
-      <textarea
-        ref={input}
-        aria-label="Your message"
-        placeholder="Write your answer"
-        rows={2}
-        maxLength={MAX_LENGTH}
-        value={draft.text}
-        onChange={({ target }) => draft.setText(() => target.value)}
-        onKeyDown={handleKeyDown}
-      />
-      <button className="primary" type="submit" disabled={locked || !draft.text.trim()}>
-        Send
-      </button>
+      <div className="writing-box">
+        <textarea
+          ref={input}
+          aria-label="Your message"
+          placeholder="Write your answer"
+          rows={2}
+          maxLength={MAX_LENGTH}
+          value={draft.text}
+          onChange={({ target }) => draft.setText(() => target.value)}
+          onKeyDown={handleKeyDown}
+        />
+        <button className="primary" type="submit" disabled={locked || !draft.text.trim()}>
+          Send
+        </button>
+      </div>
       <p className="muted">{savingNotes && 'Saving notes. You can keep typing.'}</p>
     </form>
   )

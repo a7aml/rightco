@@ -1,9 +1,25 @@
 import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import type { Message } from '../api/conversations'
 import { ThinkingLine } from './ThinkingLine'
 
 const NAMES = { user: 'You', agent: 'Rightco' }
 const NEAR_END_PX = 80
+
+interface BubbleProps {
+  role: Message['role']
+  children: ReactNode
+  hidden?: boolean
+}
+
+export function MessageBubble({ role, children, hidden }: BubbleProps) {
+  return (
+    <div className={`message ${role}`} aria-hidden={hidden}>
+      <span className={role === 'user' ? 'sr-only' : 'name'}>{NAMES[role]}</span>
+      {children}
+    </div>
+  )
+}
 
 interface Props {
   messages: Message[]
@@ -51,17 +67,15 @@ export function MessageList(props: Props) {
         </button>
       )}
       {messages.map((message) => (
-        <div key={message.id} className="message">
-          <span className="name">{NAMES[message.role]}</span>
+        <MessageBubble key={message.id} role={message.role}>
           <p>{message.content}</p>
-        </div>
+        </MessageBubble>
       ))}
       {thinking && (
         // Screen readers get the finished message instead of every piece of it.
-        <div className="message" aria-hidden={partialReply !== ''}>
-          <span className="name">{NAMES.agent}</span>
+        <MessageBubble role="agent" hidden={partialReply !== ''}>
           {partialReply ? <p>{partialReply}</p> : <ThinkingLine label="is thinking" />}
-        </div>
+        </MessageBubble>
       )}
     </div>
   )

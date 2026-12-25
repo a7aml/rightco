@@ -34,7 +34,7 @@ export function ProfilePage({ state, reveal, onStartOver }: Props) {
 
   return (
     <div className="profile">
-      <header>
+      <header className="on-navy">
         <Headline />
         <AccountLinks />
       </header>

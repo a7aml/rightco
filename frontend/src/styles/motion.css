@@ -1,0 +1,102 @@
+/* Main page: the sample conversation appears one message at a time, then gets highlighted. */
+.sample > .message,
+.sample-note {
+  animation: appear var(--motion-short) both;
+}
+
+.sample > :nth-child(3) {
+  animation-delay: var(--sample-beat);
+}
+
+.sample > :nth-child(4) {
+  animation-delay: calc(2 * var(--sample-beat));
+}
+
+.sample > :nth-child(5) {
+  animation-delay: calc(3 * var(--sample-beat));
+}
+
+.sample > :nth-child(6) {
+  animation-delay: calc(4 * var(--sample-beat));
+}
+
+.sample-note mark {
+  animation: marker-sweep var(--motion-marker) calc(4.5 * var(--sample-beat)) ease-out both;
+}
+
+/* Learned: the new line appears, then the marker sweeps across it. */
+.learned {
+  animation: appear var(--motion-short) both;
+}
+
+.learned mark {
+  animation: marker-sweep var(--motion-marker) var(--motion-short) ease-out both;
+}
+
+/* Real need: what they said fades back, then what they really need takes its place. */
+.reveal .stated > p {
+  animation: fade-back var(--motion-short) var(--reveal-fade) both;
+}
+
+.reveal .real {
+  animation: appear var(--motion-short) var(--reveal-real) both;
+}
+
+.reveal .real mark {
+  animation: marker-sweep var(--motion-marker) var(--reveal-marker) ease-out both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes marker-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
+@keyframes fade-back {
+  from {
+    color: var(--navy);
+  }
+}
+
+@keyframes draw-line {
+  from {
+    transform: scaleX(0);
+  }
+
+  60%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* The headline moves while the rest changes, and nothing blocks clicks meanwhile. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion-short);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

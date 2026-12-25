@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { logIn, signUp } from '../api/auth'
 import { messageOf } from '../errors'
 import { ErrorNotice } from './ErrorNotice'
+import { Headline } from './Headline'
 import { PasswordField } from './PasswordField'
 
 interface Props {
@@ -34,11 +35,18 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
   }
 
   return (
-    <div className="home">
-      <header>
+    <div className="auth">
+      <header className="on-navy">
         <span className="brand">Rightco</span>
+        <Headline as="p" />
+        <div className="auth-example">
+          <p>What Rightco understood about a mock founder</p>
+          <p>
+            <mark>You need someone who can sell, so you can keep building.</mark>
+          </p>
+        </div>
       </header>
-      <main className="auth">
+      <main>
         <h1>{isSignup ? 'Create your account' : 'Log in'}</h1>
         <form method="post" onSubmit={submit}>
           {isSignup && (

@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react'
 import { Headline } from './Headline'
-
-const STEPS = [
-  { title: 'Talk', text: 'Answer one question at a time, in your own words.' },
-  { title: 'See your real need', text: 'Find out who you actually need, and why.' },
-  { title: 'Meet your match', text: 'Get introduced to the right person.' },
-]
+import { LandingSections } from './LandingSections'
+import { SampleConversation } from './SampleConversation'
 
 interface Props {
   buttonLabel: string
@@ -17,33 +13,33 @@ interface Props {
 }
 
 export function HomePage({ buttonLabel, loading, onOpen, account, notice }: Props) {
+  const action = (
+    <button className="primary" onClick={onOpen} disabled={loading}>
+      {buttonLabel}
+    </button>
+  )
+
   return (
-    <>
-      <div className="hero">
-        <header>
-          <span className="brand">Rightco</span>
-          {account}
-        </header>
-        <main>
-          <Headline />
-          <p className="lead">
-            Talk to an AI agent that gets to know you, challenges your thinking, and finds the right
-            person.
-          </p>
-          <button className="primary" onClick={onOpen} disabled={loading}>
-            {buttonLabel}
-          </button>
-          {notice}
-        </main>
-      </div>
-      <ol className="steps">
-        {STEPS.map((step) => (
-          <li key={step.title}>
-            <h2>{step.title}</h2>
-            <p>{step.text}</p>
-          </li>
-        ))}
-      </ol>
-    </>
+    <div className="landing">
+      <header className="on-navy">
+        <span className="brand">Rightco</span>
+        {account}
+      </header>
+      <main>
+        <section className="hero on-navy">
+          <div>
+            <Headline />
+            <p className="lead">
+              Talk to an AI agent that gets to know you, challenges your thinking, and shows you who
+              you really need.
+            </p>
+            {action}
+            {notice}
+          </div>
+          <SampleConversation />
+        </section>
+        <LandingSections action={action} />
+      </main>
+    </div>
   )
 }

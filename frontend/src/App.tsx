@@ -38,7 +38,7 @@ export default function App() {
     )
   }
   if (loading || error) {
-    return <main className="home">{notice || <ThinkingLine label="Loading" />}</main>
+    return <main className="loading">{notice || <ThinkingLine label="Loading" />}</main>
   }
   const mode = view === 'signup' ? 'signup' : 'login'
   return (
