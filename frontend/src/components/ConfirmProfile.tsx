@@ -6,10 +6,9 @@ interface Props {
   confirmed: boolean
   editing: boolean
   onConfirm: () => Promise<void>
-  onSearch: () => void
 }
 
-export function ConfirmProfile({ confirmed, editing, onConfirm, onSearch }: Props) {
+export function ConfirmProfile({ confirmed, editing, onConfirm }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,14 +27,14 @@ export function ConfirmProfile({ confirmed, editing, onConfirm, onSearch }: Prop
   return (
     <div className="finish">
       <div role="status">
-        {confirmed && <p>Your profile is confirmed. You can now find a co-founder and see your requests.</p>}
+        {confirmed && <p>Your profile is confirmed. You can now find a co-founder.</p>}
         {!confirmed && editing && <p>Save or cancel your edit before you confirm.</p>}
       </div>
       {error && <ErrorNotice message={error} />}
       {confirmed && (
-        <button className="primary" onClick={onSearch}>
+        <a className="primary" href="#find">
           Find a co-founder
-        </button>
+        </a>
       )}
       {!confirmed && (
         <button className="primary" onClick={confirm} disabled={saving || editing}>

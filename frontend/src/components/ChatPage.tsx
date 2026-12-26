@@ -1,11 +1,9 @@
 import type { ConversationState } from '../hooks/useConversation'
 import type { ProfileState } from '../hooks/useProfile'
-import { useWideScreen } from '../hooks/useWideScreen'
-import { AccountLinks } from './AccountLinks'
+import { WIDE, useMedia } from '../hooks/useMedia'
 import { ChatThread } from './ChatThread'
 import type { Draft } from './Composer'
 import { EndNotice } from './EndNotice'
-import { Headline } from './Headline'
 import { PanelDialog } from './PanelDialog'
 import { UnderstandingPanel } from './UnderstandingPanel'
 
@@ -18,24 +16,21 @@ interface Props {
 }
 
 export function ChatPage({ chat, profile, draft, onStartOver, onOpenProfile }: Props) {
-  const isWide = useWideScreen()
+  const isWide = useMedia(WIDE)
   const { conversation, busy } = chat
   const status = conversation?.status
 
   return (
     <div className="chat">
-      <header className="on-navy">
-        <Headline />
+      <h1 className="sr-only">Chat</h1>
+      <div className="toolbar">
         {conversation && !isWide && <PanelDialog {...profile} />}
-        <div className="account">
-          {status === 'active' && (
-            <button className="link" onClick={chat.stop} disabled={busy}>
-              Stop here
-            </button>
-          )}
-          <AccountLinks />
-        </div>
-      </header>
+        {status === 'active' && (
+          <button className="link" onClick={chat.stop} disabled={busy}>
+            Stop here
+          </button>
+        )}
+      </div>
       <div className="chat-body">
         <ChatThread chat={chat} draft={draft}>
           {status === 'stopped' && !busy && <EndNotice onStartOver={onStartOver} />}

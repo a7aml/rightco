@@ -25,16 +25,14 @@ const RECEIVED: Record<Connection['status'], string> = {
 }
 
 export function ConnectionList({ connections, onOpen }: Props) {
-  if (connections.length === 0) return null
   return (
     <section className="people">
-      <h2>Your connections</h2>
       <ul>
         {connections.map(({ id, person, sent_by_me, status }) => (
           <li key={id}>
-            <h3>
+            <h2>
               <PersonName person={person} />
-            </h3>
+            </h2>
             <p>{(sent_by_me ? SENT : RECEIVED)[status]}</p>
             <button
               className="link"

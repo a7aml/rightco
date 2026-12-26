@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-const VIEWS = ['home', 'signup', 'login', 'chat', 'profile', 'cofounders'] as const
+/** The pages of a logged-in user. */
+const PAGES = ['chat', 'profile', 'find', 'connections'] as const
+const VIEWS = ['home', 'signup', 'login', ...PAGES] as const
 
+export type Page = (typeof PAGES)[number]
 export type View = (typeof VIEWS)[number]
+
+export const findPage = (view: View) => PAGES.find((page) => page === view)
 
 function readView(): View {
   return VIEWS.find((view) => view === location.hash.slice(1)) ?? 'home'
@@ -20,6 +25,7 @@ export function useView() {
   }, [])
 
   const openView = useCallback((next: View) => {
+    if (next === readView()) return
     history.pushState(null, '', next === 'home' ? location.pathname : `#${next}`)
     // The browser needs the new page drawn before the callback ends to animate towards it.
     const update = () => flushSync(() => setView(next))
@@ -28,5 +34,11 @@ export function useView() {
     document.startViewTransition(update).ready.catch(() => {})
   }, [])
 
-  return { view, openView }
+  /** For a logged-in user on a public page. Back must not return them there. */
+  const openChatInstead = useCallback(() => {
+    history.replaceState(null, '', '#chat')
+    setView('chat')
+  }, [])
+
+  return { view, openView, openChatInstead }
 }

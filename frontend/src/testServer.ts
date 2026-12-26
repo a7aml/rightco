@@ -1,4 +1,4 @@
-import { configure } from '@testing-library/react'
+import { configure, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import { setSession } from './api/client'
 import { TOPIC_LABELS } from './api/profile'
@@ -43,6 +43,7 @@ export function mockServer(routes: Record<string, Handler>) {
   const all: Record<string, Handler> = {
     'POST /auth/refresh': () => session(),
     'GET /conversations/abc/profile': () => Response.json(makeProfile('active')),
+    'GET /cofounders': () => Response.json({ suggestions: [], connections: [] }),
     ...routes,
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -66,8 +67,20 @@ export function controlledStream() {
   }
 }
 
+/** Typing in the same instant as the messages appear is lost in jsdom, so wait for the chat. */
+export async function chatIsReady() {
+  const voice = await screen.findByRole<HTMLButtonElement>('button', {
+    name: 'Talk instead of typing',
+  })
+  await waitFor(() => {
+    if (voice.disabled) throw new Error('The chat is still loading')
+  })
+}
+
 export function resetBrowser({ wide = true, hash = '' } = {}) {
   setSession(null)
+  localStorage.clear()
+  vi.stubGlobal('scrollTo', () => {})
   history.replaceState(null, '', `/${hash}`)
   vi.stubGlobal('matchMedia', () => ({
     matches: wide,

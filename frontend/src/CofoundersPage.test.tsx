@@ -1,8 +1,18 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test } from 'vitest'
 import App from './App'
 import type { Cofounders, Connection, Suggestion } from './api/cofounders'
-import { GREETING, controlledStream, conversation, failure, mockServer, resetBrowser } from './testServer'
+import type { Profile } from './api/profile'
+import {
+  GREETING,
+  chatIsReady,
+  controlledStream,
+  conversation,
+  failure,
+  makeProfile,
+  mockServer,
+  resetBrowser,
+} from './testServer'
 
 const LIST = 'GET /cofounders'
 const SEARCH = 'POST /cofounders/search'
@@ -31,15 +41,20 @@ const overview = (summaries: object = { story: 'You sold ovens.' }) =>
   Response.json({ person, summaries })
 const done = () => new Response(null, { status: 204 })
 
-beforeEach(() => vi.stubGlobal('scrollTo', () => {}))
 afterEach(cleanup)
 
-function openPage(routes: Parameters<typeof mockServer>[0] = {}) {
-  resetBrowser({ hash: '#cofounders' })
+const profileRoute = (profile: Partial<Profile>) => ({
+  'GET /conversations/abc/profile': () =>
+    Response.json({ ...makeProfile('completed'), confirmed: true, ...profile }),
+})
+
+function openPage(routes: Parameters<typeof mockServer>[0] = {}, hash = '#find') {
+  resetBrowser({ hash })
   const server = mockServer({
     'GET /conversations/current': () => conversation('completed', GREETING),
     [LIST]: () => list(),
     [PERSON]: () => overview(),
+    ...profileRoute({}),
     ...routes,
   })
   render(<App />)
@@ -95,7 +110,7 @@ test('agreeing opens the interview, and finishing it shows the summary', async (
     [LIST]: () => list({ connections: [received] }),
     'GET /conversations/i1': () =>
       Response.json({ id: 'i1', status: 'active', messages: [question], has_more: false }),
-  })
+  }, '#connections')
   server.routes['POST /connections/c1/accept'] = () => {
     server.routes[LIST] = () => list({ connections: [interviewing] })
     return done()
@@ -111,7 +126,7 @@ test('agreeing opens the interview, and finishing it shows the summary', async (
   await click('Open Sara Mock')
   await click('Agree and start interview')
   await screen.findByText('How many hours can you give?')
-  screen.getByRole('button', { name: 'Talk instead of typing' })
+  await chatIsReady()
   fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Ten hours' } })
   await click('Send')
   await click('See the summary')
@@ -126,7 +141,7 @@ test('an interview can be left and continued', async () => {
   openPage({
     [LIST]: () => list({ connections: [interviewing] }),
     'GET /conversations/i1': () => conversation('active', GREETING),
-  })
+  }, '#connections')
   await screen.findByText('Their agent has questions for you')
   await click('Open Sara Mock')
   await click('Continue the interview')
@@ -137,7 +152,7 @@ test('an interview can be left and continued', async () => {
 
 test('the sender reads the summary and makes them co-founders', async () => {
   const interviewed = connection({ status: 'interviewed', result })
-  const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) })
+  const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) }, '#connections')
   server.routes['POST /connections/c1/confirm'] = () => {
     server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'accepted' }] })
     server.routes[PERSON] = () => overview({ money_and_equity: 'You have savings.' })
@@ -149,13 +164,15 @@ test('the sender reads the summary and makes them co-founders', async () => {
   await click('Become co-founders')
   await screen.findByText('You have savings.')
   await click('Back to all people')
-  await screen.findByText('You and Sara Mock are co-founders.')
+  await screen.findByText('Your co-founder')
+  fireEvent.click(screen.getByRole('link', { name: 'Find a co-founder' }))
+  await screen.findByText(/You and Sara Mock are co-founders/)
   expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
 })
 
 test('the sender can decide it is not a fit', async () => {
   const interviewed = connection({ status: 'interviewed', result })
-  const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) })
+  const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) }, '#connections')
   server.routes['POST /connections/c1/reject'] = () => {
     server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'rejected' }] })
     return done()
@@ -166,15 +183,14 @@ test('the sender can decide it is not a fit', async () => {
 })
 
 test('declining a request returns to the list without it', async () => {
-  const server = openPage({ [LIST]: () => list({ connections: [connection({ sent_by_me: false })] }) })
+  const server = openPage({ [LIST]: () => list({ connections: [connection({ sent_by_me: false })] }) }, '#connections')
   server.routes['POST /connections/c1/decline'] = () => {
     server.routes[LIST] = () => list()
     return done()
   }
   await click('Open Sara Mock')
   await click('Decline')
-  await waitFor(() => expect(screen.queryByText('Your connections')).toBeNull())
-  screen.getByText('Find the right person')
+  await screen.findByText(/You have no connections yet/)
 })
 
 test('text from another person is never treated as HTML', async () => {
@@ -186,4 +202,26 @@ test('text from another person is never treated as HTML', async () => {
   await click("See Sara Mock's profile")
   expect(await screen.findAllByText(attack)).toHaveLength(2)
   expect(document.querySelector('img[src="x"]')).toBeNull()
+})
+
+test.each([
+  [
+    'unfinished',
+    { ...makeProfile('active', { story: { understanding: 'enough' } }) },
+    /still has to learn more about: skills, project, goals, commitment, money, and working style/,
+    'Continue the chat',
+    '#chat',
+  ],
+  [
+    'unconfirmed',
+    { confirmed: false },
+    /you have not confirmed it yet/,
+    'Check your profile',
+    '#profile',
+  ],
+])('an %s profile says what is missing instead of searching', async (_, profile, text, name, href) => {
+  openPage(profileRoute(profile))
+  await screen.findByText(text)
+  expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href)
+  expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
 })

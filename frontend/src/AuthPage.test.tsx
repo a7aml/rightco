@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import App from './App'
-import { GREETING, conversation, failure, mockServer, resetBrowser, session } from './testServer'
+import { GREETING, chatIsReady, conversation, failure, mockServer, resetBrowser, session } from './testServer'
 
 const CURRENT = 'GET /conversations/current'
 const REFRESH = 'POST /auth/refresh'
@@ -118,6 +118,7 @@ test('an unsent message survives when the login ends, but only for the same user
   render(<App />)
   await screen.findByText(GREETING.content)
   server.routes[REFRESH] = loggedOut
+  await chatIsReady()
   type('Your message', 'A long answer')
   await click('Send')
   await screen.findByRole('heading', { name: 'Log in' })

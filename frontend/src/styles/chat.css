@@ -1,28 +1,22 @@
-/* The header is the same on the profile page. */
-.chat,
-.profile {
+.chat {
   display: flex;
   flex-direction: column;
+  height: calc(100dvh - var(--bar));
 }
 
-.chat {
-  height: 100dvh;
-}
-
-.chat > header,
-.profile > header {
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0 var(--space-m);
-  padding: var(--space-s) var(--gutter);
+  min-height: 3.5rem;
+  padding: 0.25rem var(--gutter);
+  border-bottom: 1px solid var(--line);
 }
 
-.chat .headline,
-.profile .headline {
+.toolbar h1 {
   font-size: var(--text-body);
-  line-height: 1.6;
 }
 
 .chat-body {

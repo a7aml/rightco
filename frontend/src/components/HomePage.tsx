@@ -4,18 +4,17 @@ import { LandingSections } from './LandingSections'
 import { SampleConversation } from './SampleConversation'
 
 interface Props {
-  buttonLabel: string
-  /** True until we know whether to say "Start talking" or "Continue". */
+  /** True until we know whether somebody is logged in. */
   loading: boolean
   onOpen: () => void
   account: ReactNode
   notice?: ReactNode
 }
 
-export function HomePage({ buttonLabel, loading, onOpen, account, notice }: Props) {
+export function HomePage({ loading, onOpen, account, notice }: Props) {
   const action = (
     <button className="primary" onClick={onOpen} disabled={loading}>
-      {buttonLabel}
+      Start talking
     </button>
   )
 

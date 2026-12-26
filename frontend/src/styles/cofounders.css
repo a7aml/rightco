@@ -1,5 +1,5 @@
 .people {
-  padding-bottom: var(--space-l);
+  padding: var(--space-l) 0;
 }
 
 .people li {
@@ -18,15 +18,10 @@
   overflow-wrap: anywhere;
 }
 
-.together,
 .person {
   font-size: var(--text-title);
   line-height: 1.15;
   letter-spacing: -0.02em;
-}
-
-.together {
-  padding-bottom: var(--space-l);
 }
 
 .person {
@@ -50,7 +45,7 @@
 .cofounders blockquote {
   margin: 0;
   padding-left: var(--space-m);
-  border-left: 4px solid var(--yellow);
+  border-left: 1px solid var(--navy);
 }
 
 .choices {
@@ -69,7 +64,7 @@
   letter-spacing: 0;
   vertical-align: middle;
   color: var(--navy);
-  background: var(--yellow);
+  background: var(--pale-blue);
 }
 
 @media (max-width: 56rem) {

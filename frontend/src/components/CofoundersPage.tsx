@@ -1,17 +1,22 @@
 import { useState } from 'react'
-import { useCofounders } from '../hooks/useCofounders'
-import { AccountLinks } from './AccountLinks'
-import { ConnectionList } from './ConnectionList'
+import type { ReactNode } from 'react'
+import type { Cofounders } from '../api/cofounders'
+import type { CofoundersState } from '../hooks/useCofounders'
 import { ErrorNotice } from './ErrorNotice'
-import { Headline } from './Headline'
 import { InterviewPage } from './InterviewPage'
 import { PersonOverview } from './PersonOverview'
-import { SuggestionList } from './SuggestionList'
 import { ThinkingLine } from './ThinkingLine'
 
-export function CofoundersPage({ onOpenProfile }: { onOpenProfile: () => void }) {
-  const state = useCofounders()
-  const { data, busy, error } = state
+interface Props {
+  title: string
+  state: CofoundersState
+  /** The list of people. `open` shows one of them. */
+  children: (data: Cofounders, open: (personId: string) => void) => ReactNode
+}
+
+/** A page with a list of people, where one person or their interview can be opened. */
+export function CofoundersPage({ title, state, children }: Props) {
+  const { data, error } = state
   const [openId, setOpenId] = useState<string | null>(null)
   const [inInterview, setInInterview] = useState(false)
   const interview = data?.connections.find((c) => c.person.id === openId && c.interview_id)
@@ -38,47 +43,21 @@ export function CofoundersPage({ onOpenProfile }: { onOpenProfile: () => void })
     )
   }
   return (
-    <div className="profile cofounders">
-      <header className="on-navy">
-        <Headline />
-        <AccountLinks />
-      </header>
-      <main aria-label="Co-founders">
-        {error && <ErrorNotice message={error} onRetry={data ? undefined : state.reload} />}
-        {!data && !error && <ThinkingLine label="Loading co-founders" />}
-        {data && openId && (
-          <PersonOverview
-            // A connection that was just accepted opens more of the profile.
-            key={`${openId} ${cofounder?.id}`}
-            personId={openId}
-            state={state}
-            onClose={() => open(null)}
-            onOpenInterview={() => setInInterview(true)}
-          />
-        )}
-        {data && !openId && (
-          <>
-            {cofounder && (
-              <h2 className="together">
-                <mark>You and {cofounder.person.name} are co-founders.</mark>
-              </h2>
-            )}
-            <ConnectionList connections={data.connections} onOpen={open} />
-            {!cofounder && (
-              <SuggestionList
-                suggestions={data.suggestions}
-                searching={busy === 'search'}
-                disabled={busy !== null}
-                onSearch={state.search}
-                onOpen={open}
-              />
-            )}
-            <button className="link" onClick={onOpenProfile}>
-              Back to your profile
-            </button>
-          </>
-        )}
-      </main>
-    </div>
+    <main className="page-body cofounders">
+      <h1 className={openId ? 'sr-only' : undefined}>{title}</h1>
+      {error && <ErrorNotice message={error} onRetry={data ? undefined : state.reload} />}
+      {!data && !error && <ThinkingLine label="Loading co-founders" />}
+      {data && openId && (
+        <PersonOverview
+          // A connection that was just accepted opens more of the profile.
+          key={`${openId} ${cofounder?.id}`}
+          personId={openId}
+          state={state}
+          onClose={() => open(null)}
+          onOpenInterview={() => setInInterview(true)}
+        />
+      )}
+      {data && !openId && children(data, open)}
+    </main>
   )
 }

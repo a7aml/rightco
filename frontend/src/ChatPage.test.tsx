@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'vitest'
 import App from './App'
 import {
   GREETING,
+  chatIsReady,
   controlledStream,
   conversation,
   makeProfile,
@@ -23,6 +24,7 @@ async function openChat(routes: Parameters<typeof mockServer>[0] = {}, wide = tr
   })
   render(<App />)
   await screen.findByText(GREETING.content)
+  await chatIsReady()
   return server
 }
 

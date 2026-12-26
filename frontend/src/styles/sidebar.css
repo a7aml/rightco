@@ -1,0 +1,190 @@
+.shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.page {
+  min-width: 0;
+}
+
+.page-body {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-l) var(--gutter);
+  outline: none;
+}
+
+.page-body > h1 {
+  margin-bottom: var(--space-l);
+  font-size: var(--text-title);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.missing {
+  display: grid;
+  gap: var(--space-m);
+  justify-items: start;
+  max-width: 34rem;
+  font-size: var(--text-lead);
+  line-height: 1.4;
+}
+
+.missing .primary {
+  font-size: var(--text-body);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 15.5rem;
+  height: 100dvh;
+  padding: var(--space-s);
+}
+
+.sidebar.collapsed {
+  width: 4.5rem;
+}
+
+.side-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-m);
+  padding-left: 0.875rem;
+}
+
+.side-top .brand {
+  font-size: 1.375rem;
+}
+
+.collapsed .side-top {
+  flex-direction: column;
+  padding: 0.25rem 0 0;
+}
+
+/* Every item is 3rem high, with 1rem more below the first. The marker relies on it. */
+.sidebar nav {
+  position: relative;
+  flex: 1;
+}
+
+.side-marker {
+  position: absolute;
+  top: 0.5rem;
+  left: calc(-1 * var(--space-s));
+  width: 0.25rem;
+  height: 2rem;
+  background: var(--white);
+  transform: translateY(var(--marker));
+}
+
+.side-item {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 3rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--white);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.side-item.primary {
+  margin-bottom: 1rem;
+  background: var(--blue);
+}
+
+.side-item[aria-current] {
+  font-weight: 700;
+}
+
+.side-item:hover .side-label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Only out of sight, so screen readers still hear it. */
+.collapsed .side-label {
+  position: absolute;
+  left: calc(100% + 1rem);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--white);
+  background: var(--navy);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.collapsed .side-item:hover .side-label,
+.collapsed .side-item:focus-visible .side-label {
+  opacity: 1;
+  text-decoration: none;
+}
+
+.side-foot {
+  font-size: var(--text-small);
+}
+
+.side-name {
+  padding: 0 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pale-blue);
+}
+
+.collapsed .side-name {
+  display: none;
+}
+
+.phone-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--bar);
+  padding: 0 0.5rem;
+}
+
+.phone-title {
+  flex: 1;
+  font-weight: 700;
+}
+
+.phone-bar > .primary {
+  min-height: 2.75rem;
+  padding-block: 0;
+}
+
+.menu {
+  width: fit-content;
+  margin: 0;
+  padding: 0;
+}
+
+.menu::backdrop {
+  background: var(--navy);
+  opacity: 0.6;
+}
+
+@media (max-width: 39.99rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+}

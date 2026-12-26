@@ -1,34 +1,51 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api/cofounders'
 import type { Cofounders, RequestAction } from '../api/cofounders'
 import { messageOf } from '../errors'
+import type { Page } from './useView'
 
-/** The user's suggestions and connections, and every action that changes them. */
-export function useCofounders() {
+/**
+ * The user's suggestions and connections, and every action that changes them. It loads when a
+ * page that shows them opens. A running search survives moving between pages, because it is paid.
+ */
+export function useCofounders(page: Page) {
   const [data, setData] = useState<Cofounders | null>(null)
-  const [busy, setBusy] = useState<'load' | 'search' | 'save' | null>('load')
+  const [busy, setBusy] = useState<'search' | 'save' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const isRunning = useRef(false)
+  const latest = useRef(0)
+  const isShown = page === 'find' || page === 'connections'
 
   const settle = useCallback(async (action: () => Promise<Cofounders>) => {
+    // An action can overtake a reload, whose older answer must then be ignored.
+    const turn = ++latest.current
+    const isLatest = () => turn === latest.current
+    isRunning.current = true
     try {
-      setData(await action())
+      const next = await action()
+      if (!isLatest()) return
+      setData(next)
+      setError(null)
     } catch (failure) {
-      setError(messageOf(failure))
+      if (isLatest()) setError(messageOf(failure))
     } finally {
-      setBusy(null)
+      if (isLatest()) {
+        isRunning.current = false
+        setBusy(null)
+      }
     }
   }, [])
 
   useEffect(() => {
     // State only changes after the request returns, which the linter cannot see.
     // oxlint-disable-next-line react/set-state-in-effect
-    void settle(api.getCofounders)
-  }, [settle])
+    if (isShown && !isRunning.current) void settle(api.getCofounders)
+  }, [isShown, page, settle])
 
-  function run(kind: 'load' | 'search' | 'save', action: () => Promise<Cofounders>) {
+  async function run(kind: 'search' | 'save' | null, action: () => Promise<Cofounders>) {
     setBusy(kind)
     setError(null)
-    return settle(action)
+    await settle(action)
   }
 
   const save = (change: () => Promise<void>) =>
@@ -41,7 +58,7 @@ export function useCofounders() {
     data,
     busy,
     error,
-    reload: () => run('load', api.getCofounders),
+    reload: () => run(null, api.getCofounders),
     search: () => run('search', api.searchCofounders),
     connect: (personId: string) => save(() => api.connect(personId)),
     act: (id: string, action: RequestAction) => save(() => api.actOnRequest(id, action)),

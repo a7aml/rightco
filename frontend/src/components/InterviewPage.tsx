@@ -16,14 +16,14 @@ export function InterviewPage({ interviewId, name, onClose }: Props) {
 
   return (
     <div className="chat">
-      <header className="on-navy">
-        <h1 className="headline">Interview with {name}’s agent</h1>
+      <div className="toolbar">
+        <h1>Interview with {name}’s agent</h1>
         {!isFinished && (
           <button className="link" onClick={onClose}>
             Continue later
           </button>
         )}
-      </header>
+      </div>
       <div className="chat-body">
         <ChatThread chat={chat} draft={{ text, setText }}>
           {isFinished && (

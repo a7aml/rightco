@@ -44,14 +44,14 @@ test('shows the stated need, then the real need, then the topics', async () => {
     'Your story',
   ])
   expect(titles).toHaveLength(9)
-  expect(screen.getByRole('main').className).toBe('')
+  expect(screen.getByRole('main').className).not.toContain('reveal')
 })
 
 test('the reveal plays only when coming from the chat', async () => {
   openProfile({}, '#chat')
   fireEvent.click(await screen.findByRole('button', { name: 'See your profile' }))
   await screen.findByText('Someone who sells.')
-  expect(screen.getByRole('main').className).toBe('reveal')
+  expect(screen.getByRole('main').className).toContain('reveal')
 })
 
 test('a failed edit keeps the text and can be tried again', async () => {
@@ -82,7 +82,7 @@ test('confirms, and an edit afterwards asks for confirmation again', async () =>
   openProfile({ [CONFIRM]: done, [EDIT]: done })
   await screen.findByText('You bake.')
   click('Confirm my profile')
-  await screen.findByText('Your profile is confirmed. You can now find a co-founder and see your requests.')
+  await screen.findByText('Your profile is confirmed. You can now find a co-founder.')
   click('Edit Your story')
   fireEvent.change(screen.getByLabelText('Your story'), { target: { value: 'New' } })
   click('Save')

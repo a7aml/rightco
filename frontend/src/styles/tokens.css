@@ -37,6 +37,8 @@
   --band-space: clamp(4rem, 8vw, 8.75rem);
   --radius: 0.5rem;
 
+  /* The height of the bar at the top of phones. */
+  --bar: 0rem;
   --measure: 44rem;
   --panel-width: clamp(20rem, 30vw, 27rem);
 
@@ -47,4 +49,10 @@
   --reveal-real: 1000ms;
   --reveal-marker: 1300ms;
   --sample-beat: 900ms;
+}
+
+@media (max-width: 39.99rem) {
+  :root {
+    --bar: 3.5rem;
+  }
 }

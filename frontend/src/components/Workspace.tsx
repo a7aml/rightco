@@ -1,38 +1,41 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useCofounders } from '../hooks/useCofounders'
 import { useConversation } from '../hooks/useConversation'
 import { useProfile } from '../hooks/useProfile'
-import type { View } from '../hooks/useView'
-import { AccountLinks } from './AccountLinks'
+import type { Page, View } from '../hooks/useView'
+import { AppShell } from './AppShell'
 import { ChatPage } from './ChatPage'
-import { CofoundersPage } from './CofoundersPage'
 import type { Draft } from './Composer'
-import { ErrorNotice } from './ErrorNotice'
-import { HomePage } from './HomePage'
+import { ConnectionsPage } from './ConnectionsPage'
+import { FindPage } from './FindPage'
 import { ProfilePage } from './ProfilePage'
+import { ReadyProfile } from './ReadyProfile'
 
 interface Props {
-  view: View
+  page: Page
   openView: (view: View) => void
+  userName: string
   draft: Draft
 }
 
 /** Everything a logged-in user can see. */
-export function Workspace({ view, openView, draft }: Props) {
-  const isInside = view === 'chat' || view === 'profile'
-  const chat = useConversation(isInside)
-  const { conversation, busy } = chat
+export function Workspace({ page, openView, userName, draft }: Props) {
+  const chat = useConversation(page === 'chat')
+  const cofounders = useCofounders(page)
+  const { conversation } = chat
   const [reveal, setReveal] = useState(false)
   const lastReply = conversation?.messages.findLast((message) => message.role === 'agent')
   const profile = useProfile(
-    isInside && conversation ? conversation.id : null,
+    conversation?.id ?? null,
     `${lastReply?.id} ${conversation?.status}`,
   )
-  const isFinished = conversation?.status === 'completed'
 
-  function openFromHome() {
-    setReveal(false)
-    openView(isFinished ? 'profile' : 'chat')
-  }
+  useEffect(() => {
+    scrollTo(0, 0)
+    // The reveal plays once, right after the chat.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (page !== 'profile') setReveal(false)
+  }, [page])
 
   function openProfile() {
     setReveal(true)
@@ -44,36 +47,39 @@ export function Workspace({ view, openView, draft }: Props) {
     openView('chat')
   }
 
-  if (view === 'cofounders') return <CofoundersPage onOpenProfile={() => openView('profile')} />
-  if (!isInside) {
-    const label = conversation ? 'Continue' : 'Start talking'
-    return (
-      <HomePage
-        buttonLabel={isFinished ? 'See your profile' : label}
-        loading={busy && !conversation}
-        onOpen={openFromHome}
-        account={<AccountLinks everywhere />}
-        notice={chat.error && <ErrorNotice message={chat.error} onRetry={chat.retry} />}
-      />
-    )
+  function renderPage() {
+    switch (page) {
+      case 'chat':
+        return (
+          <ChatPage
+            chat={chat}
+            profile={profile}
+            draft={draft}
+            onStartOver={startOver}
+            onOpenProfile={openProfile}
+          />
+        )
+      case 'profile':
+        return conversation?.status === 'completed' ? (
+          <ProfilePage state={profile} reveal={reveal} onStartOver={startOver} />
+        ) : (
+          <main className="page-body">
+            <h1>Your profile</h1>
+            <ReadyProfile chat={chat} state={profile}>
+              {null}
+            </ReadyProfile>
+          </main>
+        )
+      case 'find':
+        return <FindPage state={cofounders} chat={chat} profile={profile} />
+      case 'connections':
+        return <ConnectionsPage state={cofounders} />
+    }
   }
-  if (view === 'profile' && isFinished) {
-    return (
-      <ProfilePage
-        state={profile}
-        reveal={reveal}
-        onStartOver={startOver}
-        onSearch={() => openView('cofounders')}
-      />
-    )
-  }
+
   return (
-    <ChatPage
-      chat={chat}
-      profile={profile}
-      draft={draft}
-      onStartOver={startOver}
-      onOpenProfile={openProfile}
-    />
+    <AppShell page={page} userName={userName}>
+      {renderPage()}
+    </AppShell>
   )
 }

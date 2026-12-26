@@ -1,17 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthPage } from './components/AuthPage'
 import { ErrorNotice } from './components/ErrorNotice'
 import { HomePage } from './components/HomePage'
 import { ThinkingLine } from './components/ThinkingLine'
 import { Workspace } from './components/Workspace'
 import { useAuth } from './hooks/useAuth'
-import { useView } from './hooks/useView'
+import { findPage, useView } from './hooks/useView'
 
 export default function App() {
-  const { view, openView } = useView()
+  const { view, openView, openChatInstead } = useView()
   const { user, testMode, loading, error, retry } = useAuth()
   // Kept here, so an unsent message survives when a login ends and the user logs in again.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
+
+  const page = findPage(view)
+  const isPublicView = !page
+
+  useEffect(() => {
+    if (user && isPublicView) openChatInstead()
+  }, [user, isPublicView, openChatInstead])
 
   if (user) {
     const setDraft = (update: (text: string) => string) =>
@@ -19,7 +26,13 @@ export default function App() {
     const draft = { text: drafts[user.id] ?? '', setText: setDraft }
     return (
       <>
-        <Workspace key={user.id} view={view} openView={openView} draft={draft} />
+        <Workspace
+          key={user.id}
+          page={page ?? 'chat'}
+          openView={openView}
+          userName={user.name}
+          draft={draft}
+        />
         {testMode && <p className="test-mode">Test mode</p>}
       </>
     )
@@ -28,7 +41,6 @@ export default function App() {
   if (view === 'home') {
     return (
       <HomePage
-        buttonLabel="Start talking"
         loading={loading || error !== null}
         onOpen={() => openView('signup')}
         account={
