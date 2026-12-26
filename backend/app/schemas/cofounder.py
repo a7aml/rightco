@@ -3,9 +3,13 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.schemas.interview import InterviewResult
 from app.schemas.knowledge import Topic
 from app.schemas.text import limited
 
+ConnectionStatus = Literal[
+    "pending", "interviewing", "interviewed", "accepted", "declined", "rejected", "closed"
+]
 MatchText = Annotated[str, limited(600, min_length=1)]
 
 
@@ -46,8 +50,10 @@ class Connection(BaseModel):
     id: UUID
     person: Person
     sent_by_me: bool
-    status: Literal["pending", "accepted", "declined", "closed"]
+    status: ConnectionStatus
     introduction: str
+    interview_id: UUID | None
+    result: InterviewResult | None
 
 
 class Cofounders(BaseModel):

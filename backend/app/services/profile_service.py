@@ -3,7 +3,7 @@ from uuid import UUID
 import asyncpg
 
 from app.errors import AppError
-from app.models import profile_model
+from app.models import conversation_model, profile_model
 from app.schemas.knowledge import Topic
 from app.schemas.profile import Profile
 from app.services.conversation_service import NOT_FOUND, require_status
@@ -43,5 +43,8 @@ def _hide_real_need(profile: Profile) -> None:
 async def _require_completed(
     conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID
 ) -> None:
-    if await require_status(conn, conversation_id, user_id, lock=True) != "completed":
+    status = await require_status(conn, conversation_id, user_id, lock=True)
+    if await conversation_model.is_interview(conn, conversation_id):
+        raise AppError(404, NOT_FOUND)
+    if status != "completed":
         raise AppError(409, "Finish the conversation before changing your profile.")

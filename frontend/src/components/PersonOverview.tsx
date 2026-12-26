@@ -15,6 +15,7 @@ interface Props {
   personId: string
   state: CofoundersState
   onClose: () => void
+  onOpenInterview: () => void
 }
 
 const LABELS: [TopicName, string][] = [['stated_need', 'What they asked for'], ...TOPIC_LABELS]
@@ -22,7 +23,7 @@ const LABELS: [TopicName, string][] = [['stated_need', 'What they asked for'], .
 const labelOf = (name: TopicName, label: string) =>
   ({ story: 'Story', real_need: 'What they really need' })[name as string] ?? label
 
-export function PersonOverview({ personId, state, onClose }: Props) {
+export function PersonOverview({ personId, state, onClose, onOpenInterview }: Props) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { data, busy } = state
@@ -77,10 +78,12 @@ export function PersonOverview({ personId, state, onClose }: Props) {
             <RequestPanel
               connection={connection}
               busy={busy !== null}
-              onAnswer={(answer) => {
+              onOpenInterview={onOpenInterview}
+              onAct={(action) => {
                 // A declined person can no longer be seen.
-                if (answer === 'decline') onClose()
-                void state.answer(connection.id, answer)
+                if (action === 'decline') onClose()
+                if (action === 'accept') onOpenInterview()
+                void state.act(connection.id, action)
               }}
             />
           )}

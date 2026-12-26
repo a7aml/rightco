@@ -21,7 +21,7 @@ async def get_profile(
                 ) t
             )
         )
-        from conversations where id = $1 and user_id = $2
+        from conversations where id = $1 and user_id = $2 and connection_id is null
         """,
         conversation_id,
         user_id,

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import type { Cofounders, Connection, Suggestion } from './api/cofounders'
-import { GREETING, conversation, failure, mockServer, resetBrowser } from './testServer'
+import { GREETING, controlledStream, conversation, failure, mockServer, resetBrowser } from './testServer'
 
 const LIST = 'GET /cofounders'
 const SEARCH = 'POST /cofounders/search'
@@ -21,6 +21,8 @@ const connection = (changes: Partial<Connection> = {}): Connection => ({
   sent_by_me: true,
   status: 'pending',
   introduction: 'Hello from the agent.',
+  interview_id: null,
+  result: null,
   ...changes,
 })
 const list = (changes: Partial<Cofounders> = {}) =>
@@ -83,21 +85,84 @@ test('nothing is sent before the user has seen what is shared', async () => {
   expect(bodies).toEqual([{ person_id: 'p1' }])
 })
 
-test('accepting a request makes them co-founders and loads the full profile', async () => {
+const result = { alignment: 'partly' as const, summary: 'Goals fit, but hours are few.' }
+
+test('agreeing opens the interview, and finishing it shows the summary', async () => {
   const received = connection({ sent_by_me: false })
-  const server = openPage({ [LIST]: () => list({ connections: [received] }) })
+  const interviewing = connection({ sent_by_me: false, status: 'interviewing', interview_id: 'i1' })
+  const question = { id: 9, role: 'agent' as const, content: 'How many hours can you give?' }
+  const server = openPage({
+    [LIST]: () => list({ connections: [received] }),
+    'GET /conversations/i1': () =>
+      Response.json({ id: 'i1', status: 'active', messages: [question], has_more: false }),
+  })
   server.routes['POST /connections/c1/accept'] = () => {
-    server.routes[LIST] = () => list({ connections: [{ ...received, status: 'accepted' }] })
-    server.routes[PERSON] = () => overview({ money_and_equity: 'You have savings.' })
+    server.routes[LIST] = () => list({ connections: [interviewing] })
     return done()
+  }
+  server.routes['POST /conversations/i1/messages'] = () => {
+    server.routes[LIST] = () => list({ connections: [{ ...interviewing, status: 'interviewed', result }] })
+    const message = { id: 11, role: 'agent', content: 'Thank you.' }
+    const stream = controlledStream()
+    stream.send({ type: 'done', reply: { status: 'completed', message } })
+    return stream.response
   }
   await screen.findByText('Wants to connect with you')
   await click('Open Sara Mock')
-  await click('Accept')
+  await click('Agree and start interview')
+  await screen.findByText('How many hours can you give?')
+  screen.getByRole('button', { name: 'Talk instead of typing' })
+  fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Ten hours' } })
+  await click('Send')
+  await click('See the summary')
+  await screen.findByText('Interview result: Partly aligned')
+  screen.getByText('Goals fit, but hours are few.')
+  await screen.findByText('Your interview is done. Waiting for Sara Mock to decide.')
+  expect(screen.queryByRole('button', { name: 'Become co-founders' })).toBeNull()
+})
+
+test('an interview can be left and continued', async () => {
+  const interviewing = connection({ sent_by_me: false, status: 'interviewing', interview_id: 'i1' })
+  openPage({
+    [LIST]: () => list({ connections: [interviewing] }),
+    'GET /conversations/i1': () => conversation('active', GREETING),
+  })
+  await screen.findByText('Their agent has questions for you')
+  await click('Open Sara Mock')
+  await click('Continue the interview')
+  await screen.findByText('What are you working on?')
+  await click('Continue later')
+  await screen.findByRole('button', { name: 'Continue the interview' })
+})
+
+test('the sender reads the summary and makes them co-founders', async () => {
+  const interviewed = connection({ status: 'interviewed', result })
+  const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) })
+  server.routes['POST /connections/c1/confirm'] = () => {
+    server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'accepted' }] })
+    server.routes[PERSON] = () => overview({ money_and_equity: 'You have savings.' })
+    return done()
+  }
+  await screen.findByText('The interview is done. Your decision')
+  await click('Open Sara Mock')
+  await screen.findByText('Goals fit, but hours are few.')
+  await click('Become co-founders')
   await screen.findByText('You have savings.')
   await click('Back to all people')
   await screen.findByText('You and Sara Mock are co-founders.')
   expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
+})
+
+test('the sender can decide it is not a fit', async () => {
+  const interviewed = connection({ status: 'interviewed', result })
+  const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) })
+  server.routes['POST /connections/c1/reject'] = () => {
+    server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'rejected' }] })
+    return done()
+  }
+  await click('Open Sara Mock')
+  await click('Not a fit')
+  await screen.findByText('You decided not to continue.')
 })
 
 test('declining a request returns to the list without it', async () => {

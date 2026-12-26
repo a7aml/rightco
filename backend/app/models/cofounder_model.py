@@ -94,7 +94,8 @@ async def get_overview(
             or exists (
                 select 1 from connections
                 where (sender_id = $1 and receiver_id = $2)
-                    or (sender_id = $2 and receiver_id = $1 and status in ('pending', 'accepted'))
+                    or (sender_id = $2 and receiver_id = $1
+                        and status not in ('declined', 'closed'))
             )
         )
         """,

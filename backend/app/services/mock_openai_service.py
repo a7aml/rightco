@@ -5,6 +5,7 @@ from typing import Any
 
 from app.schemas.agent import AgentTurn
 from app.schemas.cofounder import MatchList
+from app.schemas.interview import InterviewTurn
 from app.services.openai_service import OpenAIFailure
 from app.services.search_service import MAX_SUGGESTIONS
 
@@ -55,6 +56,14 @@ SCRIPT = [
 ]
 
 
+INTERVIEW_QUESTIONS = [
+    "Test mode: tell me about the last time you disagreed with someone you worked with. What was "
+    "it about, who decided, and how did it end?",
+    "Test mode: say you both start next month. What salary do you need, what could you put in, and "
+    "how would you split ownership?",
+]
+
+
 class MockOpenAIService:
     """Free scripted answers for testing by hand. A message saying "fail" fails once."""
 
@@ -65,24 +74,29 @@ class MockOpenAIService:
         self,
         _instructions: str,
         data: str,
-        output_type: type[AgentTurn] | type[MatchList],
+        output_type: type[AgentTurn] | type[MatchList] | type[InterviewTurn],
         on_progress: Callable[[dict[str, Any]], None],
         _note: str | None = None,
         **_,
-    ) -> AgentTurn | MatchList:
+    ) -> AgentTurn | MatchList | InterviewTurn:
         body = data.removeprefix("<untrusted_data>\n").removesuffix("\n</untrusted_data>")
         known = json.loads(body)
         if output_type is MatchList:
             await asyncio.sleep(1.5)
             return _build_matches(len(known["people"]))
-        answers = [m["text"] for m in known["conversation"] if m["from"] == "user"]
+        is_interview = output_type is InterviewTurn
+        chat = known["interview" if is_interview else "conversation"]
+        answers = [m["text"] for m in chat if m["from"] != "agent"]
         await asyncio.sleep(1.5)
         if answers[-1].strip().lower() == FAIL_WORD and not self._failed:
             self._failed = True
             raise OpenAIFailure
         self._failed = False
-        turn = _build_turn(min(len(answers), len(SCRIPT)), known["contradictions"])
-        fields = turn.model_dump(mode="json", exclude={"reply", "updated_topics"})
+        if is_interview:
+            turn = _build_interview_turn(len(answers))
+        else:
+            turn = _build_turn(min(len(answers), len(SCRIPT)), known["contradictions"])
+        fields = turn.model_dump(mode="json", exclude={"reply", "updated_topics", "result"})
         for end in range(1, len(turn.reply) + 1):
             on_progress({**fields, "reply": turn.reply[:end]})
             await asyncio.sleep(0.015)
@@ -107,6 +121,21 @@ def _build_matches(people: int) -> MatchList:
     }
     numbers = range(1, min(people, MAX_SUGGESTIONS) + 1)
     return MatchList(matches=[{"number": number, **texts} for number in numbers])
+
+
+def _build_interview_turn(answers: int) -> InterviewTurn:
+    if answers <= len(INTERVIEW_QUESTIONS):
+        return InterviewTurn(next_move="ask", reply=INTERVIEW_QUESTIONS[answers - 1], result=None)
+    return InterviewTurn(
+        next_move="finish",
+        reply="Test mode: thank you, that was very clear. You will both get a short summary now.",
+        result={
+            "alignment": "partly",
+            "summary": "Test mode: the candidate can sell and wants the same calm company. They "
+            "can only give 15 hours a week until spring. They expect an equal split and no salary "
+            "for six months.",
+        },
+    )
 
 
 def _build_turn(step: int, contradictions: list[dict[str, Any]]) -> AgentTurn:

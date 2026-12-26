@@ -28,7 +28,11 @@ export function ConnectPanel({ name, introduction, busy, onConnect }: Props) {
         {name} will also see your name and your profile: story, skills, project, what you asked for,
         what you really need, goals, commitment and working style.
       </p>
-      <p>Your money details stay hidden until they accept. Your email is never shown.</p>
+      <p>
+        If they agree, your agent interviews them and gives you a very short summary, and then you
+        decide. Your money details stay hidden until you become co-founders. Your email is never
+        shown.
+      </p>
       <div className="choices">
         <button className="primary" onClick={onConnect} disabled={busy}>
           Send request

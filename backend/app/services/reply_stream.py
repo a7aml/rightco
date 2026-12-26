@@ -1,13 +1,30 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
+
+import asyncpg
 
 from app.errors import AppError
-from app.schemas.conversation import DoneEvent, ErrorEvent, Reply, ReplyEvent, TextEvent
+from app.schemas.conversation import DoneEvent, ErrorEvent, Reply, ReplyEvent, Status, TextEvent
 
 logger = logging.getLogger(__name__)
 
 OnText = Callable[[str], None]
+
+
+async def _save_nothing(_: asyncpg.Connection) -> None:
+    pass
+
+
+@dataclass
+class Answer:
+    """What an agent replies, and how to save anything it learned."""
+
+    reply: str
+    status: Status
+    save: Callable[[asyncpg.Connection], Awaitable[None]] = _save_nothing
+
 
 # asyncio only keeps weak references to tasks, so running ones are held here.
 _running: set[asyncio.Task[None]] = set()

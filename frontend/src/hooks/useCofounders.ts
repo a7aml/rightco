@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../api/cofounders'
-import type { Cofounders } from '../api/cofounders'
+import type { Cofounders, RequestAction } from '../api/cofounders'
 import { messageOf } from '../errors'
 
 /** The user's suggestions and connections, and every action that changes them. */
@@ -44,7 +44,7 @@ export function useCofounders() {
     reload: () => run('load', api.getCofounders),
     search: () => run('search', api.searchCofounders),
     connect: (personId: string) => save(() => api.connect(personId)),
-    answer: (id: string, answer: 'accept' | 'decline') => save(() => api.answerRequest(id, answer)),
+    act: (id: string, action: RequestAction) => save(() => api.actOnRequest(id, action)),
   }
 }
 

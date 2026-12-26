@@ -8,15 +8,25 @@ from app.schemas.conversation import Status
 STALE_REPLY_SECONDS = 180
 
 
-async def create_conversation(conn: asyncpg.Connection, user_id: UUID) -> UUID:
+async def create_conversation(
+    conn: asyncpg.Connection, user_id: UUID, connection_id: UUID | None = None
+) -> UUID:
+    """With a connection, the conversation is an interview about it."""
     return await conn.fetchval(
-        "insert into conversations (user_id) values ($1) returning id", user_id
+        "insert into conversations (user_id, connection_id) values ($1, $2) returning id",
+        user_id,
+        connection_id,
     )
 
 
 async def find_latest(conn: asyncpg.Connection, user_id: UUID) -> UUID | None:
+    """The latest conversation about the user's own profile."""
     return await conn.fetchval(
-        "select id from conversations where user_id = $1 order by created_at desc limit 1", user_id
+        """
+        select id from conversations where user_id = $1 and connection_id is null
+        order by created_at desc limit 1
+        """,
+        user_id,
     )
 
 
@@ -25,6 +35,12 @@ async def get_status(
 ) -> Status | None:
     query = "select status from conversations where id = $1 and user_id = $2"
     return await conn.fetchval(query + (" for update" if lock else ""), conversation_id, user_id)
+
+
+async def is_interview(conn: asyncpg.Connection, conversation_id: UUID) -> bool:
+    return await conn.fetchval(
+        "select connection_id is not null from conversations where id = $1", conversation_id
+    )
 
 
 async def set_status(conn: asyncpg.Connection, conversation_id: UUID, status: Status) -> None:

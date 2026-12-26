@@ -32,9 +32,19 @@ async def connect(body: ConnectRequest, pool: Pool, user_id: UserId) -> None:
 
 @router.post("/connections/{connection_id}/accept", status_code=204)
 async def accept(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
-    await connection_service.answer(pool, user_id, connection_id, "accepted")
+    await connection_service.answer_request(pool, user_id, connection_id, accept=True)
 
 
 @router.post("/connections/{connection_id}/decline", status_code=204)
 async def decline(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
-    await connection_service.answer(pool, user_id, connection_id, "declined")
+    await connection_service.answer_request(pool, user_id, connection_id, accept=False)
+
+
+@router.post("/connections/{connection_id}/confirm", status_code=204)
+async def confirm(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
+    await connection_service.decide(pool, user_id, connection_id, accept=True)
+
+
+@router.post("/connections/{connection_id}/reject", status_code=204)
+async def reject(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
+    await connection_service.decide(pool, user_id, connection_id, accept=False)

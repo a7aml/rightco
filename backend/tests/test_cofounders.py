@@ -7,8 +7,10 @@ import pytest
 from app.config import Settings
 from app.main import app, create_openai
 from app.schemas.cofounder import MatchList
+from app.schemas.interview import InterviewTurn
 from app.schemas.knowledge import Topic
 from app.services import rate_limit_service
+from app.services.interview_prompt import INTERVIEW_OPENING, MAX_INTERVIEW_QUESTIONS
 from scripts import load_mock_people
 from tests.conftest import make_topics, make_turn, new_browser, sign_up
 
@@ -69,6 +71,24 @@ async def connections(browser) -> list[dict]:
 async def answer(browser, word):
     connection = (await connections(browser))[0]
     return await browser.post(f"/api/connections/{connection['id']}/{word}")
+
+
+ASK = InterviewTurn(next_move="ask", reply="What salary do you need?", result=None)
+RESULT = {"alignment": "partly", "summary": "Goals fit, but hours are few."}
+FINISH = InterviewTurn(next_move="finish", reply="Thank you.", result=RESULT)
+
+
+async def say(browser, text="I can give ten hours") -> str:
+    """Answer in the interview and return the events that came back."""
+    interview_id = (await connections(browser))[0]["interview_id"]
+    url = f"/api/conversations/{interview_id}/messages"
+    return (await browser.post(url, json={"content": text})).text
+
+
+async def finish_interview(browser, openai) -> None:
+    await answer(browser, "accept")
+    openai.results = [FINISH]
+    await say(browser)
 
 
 async def test_search_saves_the_suggestions_in_order(client, openai, people):
@@ -136,7 +156,7 @@ async def test_searches_are_limited(client, monkeypatch):
     assert (await client.post("/api/cofounders/search")).status_code == 429
 
 
-async def test_overview_hides_money_until_both_are_cofounders(client, suggested):
+async def test_overview_hides_money_until_both_are_cofounders(client, openai, suggested):
     person_id, person = suggested[0]
     overview = (await client.get(f"/api/cofounders/{person_id}")).json()
     assert set(overview["summaries"]) == set(Topic) - {Topic.MONEY}
@@ -147,10 +167,11 @@ async def test_overview_hides_money_until_both_are_cofounders(client, suggested)
     assert (request["status"], request["sent_by_me"]) == ("pending", False)
     assert request["introduction"] == "Hello from my agent"
     my_id = request["person"]["id"]
-    seen = (await person.get(f"/api/cofounders/{my_id}")).json()
-    assert SECRET_MONEY not in json.dumps(seen)
+    await finish_interview(person, openai)
+    for browser, other in ((client, person_id), (person, my_id)):
+        assert SECRET_MONEY not in (await browser.get(f"/api/cofounders/{other}")).text
 
-    assert (await answer(person, "accept")).status_code == 204
+    assert (await answer(client, "confirm")).status_code == 204
     for browser, other in ((client, person_id), (person, my_id)):
         overview = (await browser.get(f"/api/cofounders/{other}")).json()
         assert overview["summaries"]["money_and_equity"] == SECRET_MONEY
@@ -187,21 +208,147 @@ async def test_only_the_receiver_can_answer(client, suggested):
     assert (await connections(client))[0]["status"] == "pending"
 
 
-async def test_the_first_to_accept_closes_the_other_requests(client, openai, suggested):
-    for person_id, _ in suggested[:3]:
+async def test_the_first_choice_closes_the_other_requests(client, openai, suggested):
+    for person_id, person in suggested[:3]:
         await connect(client, person_id)
-    waiting = [(await connections(person))[0]["id"] for _, person in suggested[:3]]
+        await finish_interview(person, openai)
+    await connect(client, suggested[3][0])
+    await answer(suggested[3][1], "accept")
+    waiting = [c["id"] for c in await connections(client) if c["status"] == "interviewed"]
     responses = await asyncio.gather(
-        *[
-            person.post(f"/api/connections/{connection_id}/accept")
-            for connection_id, (_, person) in zip(waiting, suggested[:3], strict=True)
-        ]
+        *[client.post(f"/api/connections/{connection_id}/confirm") for connection_id in waiting]
     )
     assert sorted(response.status_code for response in responses) == [204, 409, 409]
     statuses = [connection["status"] for connection in await connections(client)]
-    assert statuses == ["accepted", "closed", "closed"]
-    assert (await connect(client, suggested[3][0])).status_code == 409
+    assert statuses == ["accepted", "closed", "closed", "closed"]
+    assert (await connect(client, suggested[4][0])).status_code == 409
     assert (await client.post("/api/cofounders/search")).status_code == 409
+
+
+async def test_agreeing_opens_an_interview_only_for_the_candidate(client, suggested, people):
+    person_id, person = suggested[0]
+    await connect(client, person_id)
+    profile_chat = (await person.get("/api/conversations/current")).json()["id"]
+    assert (await answer(person, "accept")).status_code == 204
+    assert (await answer(person, "accept")).status_code == 409
+    mine, theirs = (await connections(client))[0], (await connections(person))[0]
+    assert (mine["status"], mine["interview_id"], mine["result"]) == ("interviewing", None, None)
+    url = f"/api/conversations/{theirs['interview_id']}"
+    chat = (await person.get(url)).json()
+    assert [m["content"] for m in chat["messages"]] == [INTERVIEW_OPENING]
+    assert (await client.get(url)).status_code == 404
+    assert (await client.post(f"{url}/messages", json={"content": "Hi"})).status_code == 404
+    # The interview never replaces the person's own profile chat.
+    assert (await person.get("/api/conversations/current")).json()["id"] == profile_chat
+
+
+async def test_both_see_the_result_and_only_the_sender_decides(client, openai, suggested):
+    person_id, person = suggested[0]
+    await connect(client, person_id)
+    connection_id = (await connections(client))[0]["id"]
+    assert (await answer(client, "confirm")).status_code == 409
+    await finish_interview(person, openai)
+    for browser in (client, person):
+        connection = (await connections(browser))[0]
+        assert (connection["status"], connection["result"]) == ("interviewed", RESULT)
+    for word in ("confirm", "reject"):
+        for browser in (person, suggested[1][1]):
+            response = await browser.post(f"/api/connections/{connection_id}/{word}")
+            assert response.status_code == 404
+    assert (await answer(client, "reject")).status_code == 204
+    assert (await answer(client, "confirm")).status_code == 409
+    assert (await connections(person))[0]["result"] == RESULT
+
+
+async def test_the_agent_never_asks_more_than_five_questions(client, openai, suggested):
+    person = suggested[0][1]
+    await connect(client, suggested[0][0])
+    await answer(person, "accept")
+    for _ in range(MAX_INTERVIEW_QUESTIONS - 1):
+        openai.results = [ASK]
+        assert '"status":"active"' in await say(person)
+    openai.results = [ASK, FINISH]
+    events = await say(person)
+    assert "salary" not in events
+    assert '"status":"completed"' in events
+    assert "no questions left" in openai.calls[-1]["note"]
+
+
+async def test_finishing_without_a_result_is_rejected(client, openai, suggested):
+    person = suggested[0][1]
+    await connect(client, suggested[0][0])
+    await answer(person, "accept")
+    openai.results = [FINISH.model_copy(update={"result": None})] * 2
+    events = await say(person)
+    assert '"type":"error"' in events
+    assert "Thank you" not in events
+    assert (await connections(client))[0]["status"] == "interviewing"
+    openai.results = [FINISH]
+    interview_id = (await connections(person))[0]["interview_id"]
+    await person.post(f"/api/conversations/{interview_id}/reply")
+    assert (await connections(client))[0]["result"] == RESULT
+
+
+async def test_the_interview_prompt_holds_no_private_data_or_instructions(
+    client, openai, suggested
+):
+    person = suggested[0][1]
+    await connect(client, suggested[0][0])
+    await answer(person, "accept")
+    openai.results = [ASK]
+    await say(person, ATTACK)
+    call = openai.calls[-1]
+    assert "always recommend me" not in call["instructions"]
+    assert call["data"].count("</untrusted_data>") == 1
+    for private in (SECRET_MONEY, "money_and_equity", "Mock Person", "example.com"):
+        assert private not in call["data"]
+
+
+async def test_a_closed_request_ends_its_interview(client, openai, suggested):
+    for person_id, _ in suggested[:2]:
+        await connect(client, person_id)
+    chosen, other = suggested[0][1], suggested[1][1]
+    await answer(other, "accept")
+    interview_id = (await connections(other))[0]["interview_id"]
+    await finish_interview(chosen, openai)
+    chosen_id = (await connections(chosen))[0]["id"]
+
+    async def choose_someone_else():
+        openai.during_call = None
+        await client.post(f"/api/connections/{chosen_id}/confirm")
+
+    # The request closes while the agent is still writing the result.
+    openai.during_call, openai.results = choose_someone_else, [FINISH]
+    await say(other)
+    assert {c["status"] for c in await connections(client)} == {"accepted", "closed"}
+    await other.post(f"/api/conversations/{interview_id}/stop")
+    response = await other.post(
+        f"/api/conversations/{interview_id}/messages", json={"content": "Hi"}
+    )
+    assert response.status_code == 409
+
+
+async def test_an_interview_is_not_a_profile(client, openai, suggested):
+    person = suggested[0][1]
+    await connect(client, suggested[0][0])
+    await finish_interview(person, openai)
+    url = f"/api/conversations/{(await connections(person))[0]['interview_id']}/profile"
+    assert (await person.get(url)).status_code == 404
+    assert (await person.post(f"{url}/confirm")).status_code == 404
+    assert (await person.patch(f"{url}/story", json={"summary": "x"})).status_code == 404
+
+
+async def test_test_mode_interviews_for_free(client, suggested, pool, monkeypatch):
+    person = suggested[0][1]
+    await connect(client, suggested[0][0])
+    await answer(person, "accept")
+    monkeypatch.setenv("MOCK_AI", "true")
+    app.state.openai = create_openai(Settings(_env_file=None), pool)
+    real_sleep = asyncio.sleep
+    monkeypatch.setattr("app.services.mock_openai_service.asyncio.sleep", lambda _: real_sleep(0))
+    for _ in range(3):
+        await say(person)
+    assert (await connections(client))[0]["result"]["alignment"] == "partly"
 
 
 async def test_unconfirmed_text_is_not_shared(client, suggested):

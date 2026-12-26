@@ -4,7 +4,8 @@ from uuid import UUID
 import asyncpg
 
 from app.models.cofounder_model import PERSON
-from app.schemas.cofounder import Connection
+from app.schemas.cofounder import Connection, ConnectionStatus
+from app.schemas.interview import InterviewResult
 
 
 async def lock_users(conn: asyncpg.Connection, *user_ids: UUID) -> None:
@@ -59,16 +60,27 @@ async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) 
     """The co-founder comes first. Requests this user no longer has to answer are left out."""
     rows = await conn.fetch(
         f"""
-        select c.id, {PERSON} as person, c.sender_id = $1 as sent_by_me, c.status, c.introduction
+        select c.id, {PERSON} as person, c.sender_id = $1 as sent_by_me, c.status, c.introduction,
+            c.alignment, c.interview_summary,
+            -- Only the person who was interviewed can open the interview.
+            (select id from conversations where connection_id = c.id and user_id = $1)
+                as interview_id
         from connections c
         join users u on u.id = case when c.sender_id = $1 then c.receiver_id else c.sender_id end
-        where c.sender_id = $1 or (c.receiver_id = $1 and c.status in ('pending', 'accepted'))
+        where c.sender_id = $1 or (c.receiver_id = $1 and c.status not in ('declined', 'closed'))
         order by c.status = 'accepted' desc, c.created_at desc limit $2
         """,
         user_id,
         limit,
     )
-    return [Connection(**{**row, "person": json.loads(row["person"])}) for row in rows]
+    return [_read_connection(row) for row in rows]
+
+
+def _read_connection(row: asyncpg.Record) -> Connection:
+    result = None
+    if row["alignment"]:
+        result = InterviewResult(alignment=row["alignment"], summary=row["interview_summary"])
+    return Connection(**{**row, "person": json.loads(row["person"]), "result": result})
 
 
 async def find_sender(
@@ -81,24 +93,34 @@ async def find_sender(
     )
 
 
-async def answer(conn: asyncpg.Connection, connection_id: UUID, status: str) -> bool:
-    """Return False when the request was already answered or closed."""
-    answered = await conn.fetchval(
-        """
-        update connections set status = $2
-        where id = $1 and status = 'pending' returning true
-        """,
+async def find_receiver(
+    conn: asyncpg.Connection, connection_id: UUID, sender_id: UUID
+) -> UUID | None:
+    return await conn.fetchval(
+        "select receiver_id from connections where id = $1 and sender_id = $2",
         connection_id,
-        status,
+        sender_id,
     )
-    return bool(answered)
 
 
-async def close_pending(conn: asyncpg.Connection, *user_ids: UUID) -> None:
+async def change_status(
+    conn: asyncpg.Connection, connection_id: UUID, old: ConnectionStatus, new: ConnectionStatus
+) -> bool:
+    """Return False when the connection was no longer in the old status."""
+    changed = await conn.fetchval(
+        "update connections set status = $3 where id = $1 and status = $2 returning true",
+        connection_id,
+        old,
+        new,
+    )
+    return bool(changed)
+
+
+async def close_open(conn: asyncpg.Connection, *user_ids: UUID) -> None:
     await conn.execute(
         """
         update connections set status = 'closed'
-        where status = 'pending'
+        where status in ('pending', 'interviewing', 'interviewed')
             and (sender_id = any($1::uuid[]) or receiver_id = any($1::uuid[]))
         """,
         user_ids,

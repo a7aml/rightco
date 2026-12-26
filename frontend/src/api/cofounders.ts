@@ -14,12 +14,28 @@ export interface Suggestion {
   introduction: string
 }
 
+/** What both people read after the interview. */
+export interface InterviewSummary {
+  alignment: 'aligned' | 'partly' | 'not_aligned'
+  summary: string
+}
+
 export interface Connection {
   id: string
   person: Person
   sent_by_me: boolean
-  status: 'pending' | 'accepted' | 'declined' | 'closed'
+  status:
+    | 'pending'
+    | 'interviewing'
+    | 'interviewed'
+    | 'accepted'
+    | 'declined'
+    | 'rejected'
+    | 'closed'
   introduction: string
+  /** Only set for the person who is interviewed. */
+  interview_id: string | null
+  result: InterviewSummary | null
 }
 
 export interface Cofounders {
@@ -41,5 +57,8 @@ export const getOverview = (personId: string) => request<Overview>(`/cofounders/
 export const connect = (personId: string) =>
   request<void>('/connections', 'POST', { person_id: personId })
 
-export const answerRequest = (id: string, answer: 'accept' | 'decline') =>
-  request<void>(`/connections/${id}/${answer}`, 'POST')
+/** The receiver accepts or declines, and after the interview the sender confirms or rejects. */
+export type RequestAction = 'accept' | 'decline' | 'confirm' | 'reject'
+
+export const actOnRequest = (id: string, action: RequestAction) =>
+  request<void>(`/connections/${id}/${action}`, 'POST')

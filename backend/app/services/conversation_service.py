@@ -1,22 +1,24 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from functools import partial
 from uuid import UUID
 
 import asyncpg
 
 from app.errors import AppError
-from app.models import conversation_model, knowledge_model, message_model
+from app.models import conversation_model, interview_model, knowledge_model, message_model
 from app.schemas.agent import AgentTurn
 from app.schemas.conversation import ConversationView, Message, Reply, ReplyEvent, Status
 from app.schemas.knowledge import Knowledge
-from app.services import agent_service
+from app.services import agent_service, interview_service
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import GREETING, GREETING_TOPIC
-from app.services.reply_stream import OnText, stream_reply
+from app.services.reply_stream import Answer, OnText, stream_reply
 
 PAGE_SIZE = 50
 # Older messages reach the agent through what it has already learned.
 CONTEXT_MESSAGES = 20
+# Writes the next reply of whichever agent leads this conversation.
+Answerer = Callable[[OpenAIService, list[Message], OnText], Awaitable[Answer]]
 NOT_FOUND = "We could not find this conversation."
 
 
@@ -61,12 +63,10 @@ async def send_message(
         history = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if _is_waiting_for_reply(history):
             raise AppError(409, "Your last message has not been answered yet.")
-        knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
+        answer = await _choose_answerer(conn, conversation_id)
         message = await message_model.add_user_message(conn, conversation_id, content)
     messages = [*history, message][-CONTEXT_MESSAGES:]
-    return stream_reply(
-        partial(_generate_reply, pool, openai, conversation_id, knowledge, messages)
-    )
+    return stream_reply(partial(_generate_reply, pool, openai, conversation_id, answer, messages))
 
 
 async def retry_reply(
@@ -80,10 +80,8 @@ async def retry_reply(
         messages = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if not _is_waiting_for_reply(messages):
             raise AppError(409, "There is no message to answer.")
-        knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
-    return stream_reply(
-        partial(_generate_reply, pool, openai, conversation_id, knowledge, messages)
-    )
+        answer = await _choose_answerer(conn, conversation_id)
+    return stream_reply(partial(_generate_reply, pool, openai, conversation_id, answer, messages))
 
 
 async def stop(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None:
@@ -92,22 +90,44 @@ async def stop(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None
             await conversation_model.set_status(conn, conversation_id, "stopped")
 
 
+async def _choose_answerer(conn: asyncpg.Connection, conversation_id: UUID) -> Answerer:
+    interview = await interview_model.get_interview(conn, conversation_id)
+    if interview is None:
+        knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
+        return partial(_answer_profile_chat, conversation_id, knowledge)
+    if not interview.is_open:
+        raise AppError(409, "This request is closed, so the interview has ended.")
+    return partial(interview_service.answer, interview)
+
+
+async def _answer_profile_chat(
+    conversation_id: UUID,
+    knowledge: Knowledge,
+    openai: OpenAIService,
+    messages: list[Message],
+    on_text: OnText,
+) -> Answer:
+    turn = await agent_service.next_turn(openai, knowledge, messages, on_text)
+    save = partial(knowledge_model.save_learning, conversation_id=conversation_id, turn=turn)
+    return Answer(turn.reply, _status_after(turn), save)
+
+
 async def _generate_reply(
     pool: asyncpg.Pool,
     openai: OpenAIService,
     conversation_id: UUID,
-    knowledge: Knowledge,
+    answer: Answerer,
     messages: list[Message],
     on_text: OnText,
 ) -> Reply:
     """Call OpenAI without holding a connection, then save the result in one transaction."""
     try:
-        turn = await agent_service.next_turn(openai, knowledge, messages, on_text)
+        result = await answer(openai, messages, on_text)
         async with pool.acquire() as conn, conn.transaction():
             reply = await message_model.add_reply(
-                conn, conversation_id, turn.reply, _status_after(turn)
+                conn, conversation_id, result.reply, result.status
             )
-            await knowledge_model.save_learning(conn, conversation_id, turn)
+            await result.save(conn)
         return reply
     except BaseException as error:
         # Also covers cancelled requests, so the user can always retry straight away.

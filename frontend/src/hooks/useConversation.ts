@@ -37,8 +37,11 @@ async function answer(
   }
 }
 
-/** The user's latest conversation. It starts or gets its waiting answer once the chat is open. */
-export function useConversation(chatOpen: boolean) {
+/**
+ * The given interview, or else the user's latest profile conversation. It starts or gets its
+ * waiting answer once the chat is open.
+ */
+export function useConversation(chatOpen: boolean, interviewId?: string) {
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(true)
@@ -69,9 +72,11 @@ export function useConversation(chatOpen: boolean) {
   )
 
   const load = useCallback(async () => {
-    setConversation(await api.getCurrentConversation())
+    setConversation(
+      await (interviewId ? api.getConversation(interviewId) : api.getCurrentConversation()),
+    )
     setLoaded(true)
-  }, [])
+  }, [interviewId])
 
   const start = useCallback(async () => setConversation(await api.startConversation()), [])
 

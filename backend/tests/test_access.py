@@ -37,6 +37,8 @@ PRIVATE = [
     ("GET", "/api/cofounders/{id}", None),
     ("POST", "/api/connections/{id}/accept", None),
     ("POST", "/api/connections/{id}/decline", None),
+    ("POST", "/api/connections/{id}/confirm", None),
+    ("POST", "/api/connections/{id}/reject", None),
 ]
 
 

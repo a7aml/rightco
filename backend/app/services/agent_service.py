@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from app.schemas.agent import AgentDecision, AgentTurn
@@ -20,7 +21,7 @@ async def next_turn(
     data = describe_conversation(knowledge, messages)
     note = None
     for _ in range(MAX_ATTEMPTS):
-        on_progress = show_reply_when_allowed(knowledge, on_text)
+        on_progress = show_reply_when_allowed(partial(_can_show_reply, knowledge), on_text)
         turn = await openai.generate(INSTRUCTIONS, data, AgentTurn, on_progress, note)
         problem = find_problem(knowledge, turn)
         if problem is None:
@@ -30,27 +31,31 @@ async def next_turn(
 
 
 def show_reply_when_allowed(
-    knowledge: Knowledge, on_text: OnText
+    is_allowed: Callable[[dict[str, Any]], bool], on_text: OnText
 ) -> Callable[[dict[str, Any]], None]:
     """Pass on the reply as it grows, but only once the decision before it obeys the rules."""
     allowed: bool | None = None
     shown = 0
 
-    def handle(partial: dict[str, Any]) -> None:
+    def handle(turn: dict[str, Any]) -> None:
         nonlocal allowed, shown
-        if "reply" not in partial:
+        if "reply" not in turn:
             return
         if allowed is None:
-            decision = AgentDecision.model_validate(partial)
-            # Finishing also depends on the notes, which come after the reply.
-            finishing = decision.next_move == "finish" and not decision.user_wants_to_stop
-            allowed = not finishing and find_decision_problem(knowledge, decision) is None
-        text = partial["reply"][shown:]
+            allowed = is_allowed(turn)
+        text = turn["reply"][shown:]
         if allowed and text:
             shown += len(text)
             on_text(text)
 
     return handle
+
+
+def _can_show_reply(knowledge: Knowledge, turn: dict[str, Any]) -> bool:
+    decision = AgentDecision.model_validate(turn)
+    # Finishing also depends on the notes, which come after the reply.
+    finishing = decision.next_move == "finish" and not decision.user_wants_to_stop
+    return not finishing and find_decision_problem(knowledge, decision) is None
 
 
 def describe_conversation(knowledge: Knowledge, messages: list[Message]) -> str:
