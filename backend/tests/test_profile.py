@@ -72,11 +72,41 @@ async def test_edit_and_confirm(client, finished):
     assert profile["confirmed"] is False
 
 
-async def test_unfinished_profile_cannot_be_changed(client, url):
-    edit = await client.patch(f"{url}/profile/story", json={"summary": "x"})
-    assert edit.status_code == 409
+async def test_an_unfinished_profile_can_be_filled_in_but_not_confirmed(client, url):
+    edit = await client.patch(f"{url}/profile/story", json={"summary": "I bake."})
+    assert edit.status_code == 204
+    profile = await get_profile(client, url)
+    story = next(t for t in profile["topics"] if t["topic"] == "story")
+    assert story == {"topic": "story", "understanding": "partial", "summary": "I bake."}
     assert (await client.post(f"{url}/profile/confirm")).status_code == 409
     assert (await get_profile(client, url))["confirmed"] is False
+
+
+async def test_the_real_need_cannot_be_changed_before_the_end(client, url, pool):
+    edit = await client.patch(f"{url}/profile/real_need", json={"summary": "x"})
+    assert edit.status_code == 409
+    assert await pool.fetchval("select summary from topics where topic = 'real_need'") == ""
+
+
+async def test_an_edit_replaces_the_agents_notes(client, openai, finished):
+    await client.patch(f"{finished}/profile/story", json={"summary": "I sell cars."})
+    openai.results = [make_turn(next_move="finish")]
+    await client.post(f"{finished}/messages", json={"content": "Hi"})
+    data = openai.calls[-1]["data"]
+    known = json.loads(data[data.index("{") : data.rindex("}") + 1])["known_topics"]
+    story = next(topic for topic in known if topic["topic"] == "story")
+    assert (story["facts"], story["missing"]) == (["I sell cars."], [])
+    assert story["understanding"] == "enough"
+
+
+async def test_an_edit_before_the_end_beats_an_answer_that_is_being_written(client, openai, url):
+    openai.results = [make_turn(updated_topics=make_topics())]
+    edit = {"summary": "My own words"}
+    openai.during_call = lambda: client.patch(f"{url}/profile/story", json=edit)
+    await client.post(f"{url}/messages", json={"content": "Hi"})
+    profile = await get_profile(client, url)
+    assert summary_of(profile, "story") == "My own words"
+    assert summary_of(profile, "money_and_equity") == "s"
 
 
 @pytest.mark.parametrize("summary", ["", "  ", "x" * 1001, "a\x00b", None])

@@ -32,9 +32,11 @@ async def get_profile(
 async def save_summary(
     conn: asyncpg.Connection, conversation_id: UUID, topic: Topic, summary: str
 ) -> None:
+    """The user's words replace the agent's notes too, so the two can never disagree."""
     await conn.execute(
         """
-        update topics set summary = $3, updated_at = now()
+        update topics set summary = $3, facts = array[$3], missing = '{}', updated_at = now(),
+            understanding = case when understanding = 'none' then 'partial' else understanding end
         where conversation_id = $1 and topic = $2
         """,
         conversation_id,

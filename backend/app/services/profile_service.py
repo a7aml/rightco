@@ -4,6 +4,7 @@ import asyncpg
 
 from app.errors import AppError
 from app.models import conversation_model, profile_change_model, profile_model
+from app.schemas.conversation import Status
 from app.schemas.knowledge import Topic
 from app.schemas.profile import Profile
 from app.services.conversation_service import NOT_FOUND, require_open, require_status
@@ -23,7 +24,9 @@ async def edit(
     pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID, topic: Topic, summary: str
 ) -> None:
     async with pool.acquire() as conn, conn.transaction():
-        await _require_completed(conn, conversation_id, user_id)
+        status = await _require_profile(conn, conversation_id, user_id)
+        if topic == Topic.REAL_NEED and status != "completed":
+            raise AppError(409, "You can change this once the conversation is finished.")
         await profile_model.save_summary(conn, conversation_id, topic, summary)
         await profile_model.clear_confirmation(conn, conversation_id)
 
@@ -43,7 +46,8 @@ async def undo(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID, change_
 
 async def confirm(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None:
     async with pool.acquire() as conn, conn.transaction():
-        await _require_completed(conn, conversation_id, user_id)
+        if await _require_profile(conn, conversation_id, user_id) != "completed":
+            raise AppError(409, "Finish the conversation before you confirm your profile.")
         await profile_model.confirm(conn, conversation_id)
 
 
@@ -54,12 +58,11 @@ def _hide_real_need(profile: Profile) -> None:
             topic.summary = ""
 
 
-async def _require_completed(
+async def _require_profile(
     conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID
-) -> None:
-    status = await require_status(conn, conversation_id, user_id, lock=True)
+) -> Status:
+    """An interview has no profile, and an older chat no longer has the current one."""
+    await require_status(conn, conversation_id, user_id, lock=True)
     if await conversation_model.is_interview(conn, conversation_id):
         raise AppError(404, NOT_FOUND)
-    await require_open(conn, conversation_id, user_id)
-    if status != "completed":
-        raise AppError(409, "Finish the conversation before changing your profile.")
+    return await require_open(conn, conversation_id, user_id)
