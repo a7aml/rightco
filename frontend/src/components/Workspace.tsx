@@ -48,19 +48,18 @@ export function Workspace({ page, openView, userName, drafts }: Props) {
           <ChatPage
             chat={chat}
             profile={profile}
-            draft={{
-              text: drafts.read('message') ?? '',
-              setText: (update) => drafts.write('message', update),
-            }}
+            draft={drafts.message('chat')}
             onOpenProfile={openProfile}
           />
         )
       case 'profile':
         return <ProfilePage chat={chat} state={profile} drafts={drafts} reveal={reveal} />
       case 'find':
-        return <FindPage state={cofounders} chat={chat} profile={profile} />
+        return (
+          <FindPage state={cofounders} drafts={drafts} chat={chat} profile={profile} />
+        )
       case 'connections':
-        return <ConnectionsPage state={cofounders} />
+        return <ConnectionsPage state={cofounders} drafts={drafts} />
     }
   }
 

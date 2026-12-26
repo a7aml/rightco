@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { getOverview } from '../api/cofounders'
 import type { Overview } from '../api/cofounders'
@@ -47,7 +48,8 @@ export function PersonOverview({ personId, state, onClose, onOpenInterview }: Pr
   const topics = LABELS.filter(([name]) => overview?.summaries[name])
   return (
     <>
-      <button className="link" onClick={onClose}>
+      <button className="tool" onClick={onClose}>
+        <ArrowLeft />
         Back to all people
       </button>
       {error && <ErrorNotice message={error} onRetry={retry} />}

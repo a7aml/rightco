@@ -1,5 +1,60 @@
-.people {
-  padding: var(--space-l) 0;
+.people-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+  margin-bottom: var(--space-m);
+}
+
+.missing + .people {
+  margin-top: var(--space-l);
+}
+
+.connections > .muted {
+  margin-bottom: var(--space-m);
+}
+
+.connections li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-m);
+  padding: var(--space-m) 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The button covers the whole row, so a click anywhere on it opens the person. */
+.connections .link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.connections li:hover .link {
+  text-decoration-thickness: 2px;
+}
+
+.connection-status {
+  font-weight: 500;
+}
+
+.connections dl {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--space-s) var(--space-m);
+  max-width: var(--measure);
+  margin-top: var(--space-s);
+  overflow-wrap: anywhere;
+}
+
+.connections dt {
+  color: var(--grey);
+}
+
+.connections .link {
+  align-self: end;
+  justify-self: end;
 }
 
 .people li {
@@ -19,13 +74,14 @@
 }
 
 .person {
+  margin-top: var(--space-s);
   font-size: var(--text-title);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
-.person {
-  margin-top: var(--space-s);
+.person + .muted {
+  margin-bottom: var(--space-m);
 }
 
 .why {
@@ -68,7 +124,21 @@
 }
 
 @media (max-width: 56rem) {
-  .cofounders .field {
+  .cofounders .field,
+  .connections li,
+  .connections dl {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connections dl {
+    row-gap: 0;
+  }
+
+  .connections dd {
+    margin-bottom: var(--space-s);
+  }
+
+  .connections .link {
+    justify-self: start;
   }
 }

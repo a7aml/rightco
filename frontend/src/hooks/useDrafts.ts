@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { Draft } from '../components/Composer'
 
 interface Entry {
   text: string
@@ -32,15 +33,19 @@ export function useDrafts(userId: string | undefined) {
     })
   }
 
+  const write = (field: string, update: (text: string) => string) =>
+    change(field, (entry) => ({ text: update(entry?.text ?? ''), saved: entry?.saved ?? '' }))
+
   return {
     /** Undefined when the field has no draft, as when a topic is not being edited. */
     read: (field: string): string | undefined => own[field]?.text,
     start: (field: string, saved: string) => change(field, () => ({ text: saved, saved })),
-    write: (field: string, update: (text: string) => string) =>
-      change(field, (entry) => ({
-        text: update(entry?.text ?? ''),
-        saved: entry?.saved ?? '',
-      })),
+    write,
+    /** For a message box, which always has a text. */
+    message: (field: string): Draft => ({
+      text: own[field]?.text ?? '',
+      setText: (update) => write(field, update),
+    }),
     remove: (field: string) => change(field, () => undefined),
   }
 }

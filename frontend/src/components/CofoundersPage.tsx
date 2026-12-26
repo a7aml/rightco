@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Cofounders } from '../api/cofounders'
 import type { CofoundersState } from '../hooks/useCofounders'
+import type { Drafts } from '../hooks/useDrafts'
 import { ErrorNotice } from './ErrorNotice'
 import { InterviewPage } from './InterviewPage'
 import { PersonOverview } from './PersonOverview'
@@ -10,12 +11,13 @@ import { ThinkingLine } from './ThinkingLine'
 interface Props {
   title: string
   state: CofoundersState
+  drafts: Drafts
   /** The list of people. `open` shows one of them. */
   children: (data: Cofounders, open: (personId: string) => void) => ReactNode
 }
 
 /** A page with a list of people, where one person or their interview can be opened. */
-export function CofoundersPage({ title, state, children }: Props) {
+export function CofoundersPage({ title, state, drafts, children }: Props) {
   const { data, error } = state
   const [openId, setOpenId] = useState<string | null>(null)
   const [inInterview, setInInterview] = useState(false)
@@ -38,6 +40,7 @@ export function CofoundersPage({ title, state, children }: Props) {
       <InterviewPage
         interviewId={interview.interview_id}
         name={interview.person.name}
+        draft={drafts.message(`interview ${interview.interview_id}`)}
         onClose={closeInterview}
       />
     )

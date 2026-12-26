@@ -1,20 +1,24 @@
 import type { CofoundersState } from '../hooks/useCofounders'
+import type { Drafts } from '../hooks/useDrafts'
 import { CofoundersPage } from './CofoundersPage'
 import { ConnectionList } from './ConnectionList'
+import { Missing } from './Missing'
 
-export function ConnectionsPage({ state }: { state: CofoundersState }) {
+interface Props {
+  state: CofoundersState
+  drafts: Drafts
+}
+
+export function ConnectionsPage({ state, drafts }: Props) {
   return (
-    <CofoundersPage title="Connections" state={state}>
-      {({ connections }, open) =>
+    <CofoundersPage title="Connections" state={state} drafts={drafts}>
+      {({ connections, suggestions }, open) =>
         connections.length === 0 ? (
-          <div className="missing">
-            <p>You have no connections yet, because you have not contacted anyone.</p>
-            <a className="primary" href="#find">
-              Find a co-founder
-            </a>
-          </div>
+          <Missing href="#find" action="Find a co-founder">
+            You have no connections yet, because you have not contacted anyone.
+          </Missing>
         ) : (
-          <ConnectionList connections={connections} onOpen={open} />
+          <ConnectionList connections={connections} suggestions={suggestions} onOpen={open} />
         )
       }
     </CofoundersPage>

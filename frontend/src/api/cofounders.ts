@@ -33,6 +33,8 @@ export interface Connection {
     | 'rejected'
     | 'closed'
   introduction: string
+  /** What they are building, or null while they are changing their profile. */
+  project: string | null
   /** Only set for the person who is interviewed. */
   interview_id: string | null
   result: InterviewSummary | null

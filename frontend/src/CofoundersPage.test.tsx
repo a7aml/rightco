@@ -31,6 +31,7 @@ const connection = (changes: Partial<Connection> = {}): Connection => ({
   sent_by_me: true,
   status: 'pending',
   introduction: 'Hello from the agent.',
+  project: 'You sell ovens.',
   interview_id: null,
   result: null,
   ...changes,
@@ -136,7 +137,7 @@ test('agreeing opens the interview, and finishing it shows the summary', async (
   expect(screen.queryByRole('button', { name: 'Become co-founders' })).toBeNull()
 })
 
-test('an interview can be left and continued', async () => {
+test('an interview can be left and continued without losing the answer', async () => {
   const interviewing = connection({ sent_by_me: false, status: 'interviewing', interview_id: 'i1' })
   openPage({
     [LIST]: () => list({ connections: [interviewing] }),
@@ -146,6 +147,16 @@ test('an interview can be left and continued', async () => {
   await click('Open Sara Mock')
   await click('Continue the interview')
   await screen.findByText('What are you working on?')
+  await chatIsReady()
+  fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Half an answer' } })
+  fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
+  await screen.findByRole('heading', { name: 'Your profile' })
+  fireEvent.click(screen.getByRole('link', { name: 'Connections' }))
+  await click('Open Sara Mock')
+  await click('Continue the interview')
+  expect(((await screen.findByLabelText('Your message')) as HTMLTextAreaElement).value).toBe(
+    'Half an answer',
+  )
   await click('Continue later')
   await screen.findByRole('button', { name: 'Continue the interview' })
 })
@@ -180,6 +191,21 @@ test('the sender can decide it is not a fit', async () => {
   await click('Open Sara Mock')
   await click('Not a fit')
   await screen.findByText('You decided not to continue.')
+})
+
+test('the list says what they do and why they match, from real data only', async () => {
+  const connections = [
+    connection(),
+    connection({ id: 'c2', person: { ...person, id: 'p2', name: 'Omar Mock' }, project: null }),
+  ]
+  openPage({ [LIST]: () => list({ connections, suggestions: [suggestion] }) }, '#connections')
+  await screen.findByText('“You sell ovens.”')
+  screen.getByText('Why you match')
+  screen.getByText('She sells to bakeries.')
+  // Without a match reason or a project, the page says what it does have.
+  screen.getByText('Your agent wrote')
+  screen.getByText('Hello from the agent.')
+  screen.getByText('They are changing their profile right now.')
 })
 
 test('declining a request returns to the list without it', async () => {

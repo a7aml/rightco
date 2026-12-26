@@ -1,8 +1,9 @@
-import type { Connection } from '../api/cofounders'
+import type { Connection, Suggestion } from '../api/cofounders'
 import { PersonName } from './PersonName'
 
 interface Props {
   connections: Connection[]
+  suggestions: Suggestion[]
   onOpen: (personId: string) => void
 }
 
@@ -24,26 +25,57 @@ const RECEIVED: Record<Connection['status'], string> = {
   rejected: 'They decided not to continue',
 }
 
-export function ConnectionList({ connections, onOpen }: Props) {
+export function ConnectionList({ connections, suggestions, onOpen }: Props) {
+  const reasonFor = (personId: string) =>
+    suggestions.find((suggestion) => suggestion.person.id === personId)?.reason
+
   return (
-    <section className="people">
+    <section className="connections">
+      {connections.some(({ project }) => project) && (
+        <p className="muted">
+          Each project was written by an agent to its own person, so “you” means them.
+        </p>
+      )}
       <ul>
-        {connections.map(({ id, person, sent_by_me, status }) => (
-          <li key={id}>
-            <h2>
-              <PersonName person={person} />
-            </h2>
-            <p>{(sent_by_me ? SENT : RECEIVED)[status]}</p>
-            <button
-              className="link"
-              aria-label={`Open ${person.name}`}
-              onClick={() => onOpen(person.id)}
-            >
-              See profile
-            </button>
-          </li>
+        {connections.map((connection) => (
+          <ConnectionItem
+            key={connection.id}
+            connection={connection}
+            reason={reasonFor(connection.person.id)}
+            onOpen={() => onOpen(connection.person.id)}
+          />
         ))}
       </ul>
     </section>
+  )
+}
+
+interface ItemProps {
+  connection: Connection
+  /** Only known until a new search replaces the suggestions. */
+  reason: string | undefined
+  onOpen: () => void
+}
+
+function ConnectionItem({ connection, reason, onOpen }: ItemProps) {
+  const { person, sent_by_me, status, project, introduction } = connection
+  const introducedBy = sent_by_me ? 'Your agent wrote' : 'Their agent wrote'
+
+  return (
+    <li>
+      <h2>
+        <PersonName person={person} />
+      </h2>
+      <p className="connection-status">{(sent_by_me ? SENT : RECEIVED)[status]}</p>
+      <dl>
+        <dt>Project</dt>
+        <dd>{project ? `“${project}”` : 'They are changing their profile right now.'}</dd>
+        <dt>{reason ? 'Why you match' : introducedBy}</dt>
+        <dd>{reason ?? introduction}</dd>
+      </dl>
+      <button className="link" aria-label={`Open ${person.name}`} onClick={onOpen}>
+        Open
+      </button>
+    </li>
   )
 }
