@@ -32,12 +32,8 @@ async def get_profile(
 async def save_summary(
     conn: asyncpg.Connection, conversation_id: UUID, topic: Topic, summary: str
 ) -> None:
-    """Save the edit and clear the confirmation, which was for the old text."""
     await conn.execute(
         """
-        with unconfirmed as (
-            update conversations set profile_confirmed_at = null where id = $1
-        )
         update topics set summary = $3, updated_at = now()
         where conversation_id = $1 and topic = $2
         """,
@@ -45,6 +41,26 @@ async def save_summary(
         topic,
         summary,
     )
+
+
+async def clear_confirmation(conn: asyncpg.Connection, conversation_id: UUID) -> None:
+    """The user confirmed the text as it was, so any change needs a new confirmation."""
+    await conn.execute(
+        "update conversations set profile_confirmed_at = null where id = $1", conversation_id
+    )
+
+
+async def move_confirmation(conn: asyncpg.Connection, old_id: UUID, new_id: UUID) -> None:
+    await conn.execute(
+        """
+        update conversations set profile_confirmed_at = (
+            select profile_confirmed_at from conversations where id = $1
+        ) where id = $2
+        """,
+        old_id,
+        new_id,
+    )
+    await clear_confirmation(conn, old_id)
 
 
 async def confirm(conn: asyncpg.Connection, conversation_id: UUID) -> None:

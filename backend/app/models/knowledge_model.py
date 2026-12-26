@@ -22,6 +22,30 @@ async def create_topics(
     )
 
 
+async def copy_knowledge(conn: asyncpg.Connection, old_id: UUID, new_id: UUID) -> None:
+    """Give a new chat everything the agent knows from the old one."""
+    await conn.execute(
+        """
+        insert into topics
+            (conversation_id, topic, understanding, summary, facts, missing, questions_asked)
+        select $2, topic, understanding, summary, facts, missing, questions_asked
+        from topics where conversation_id = $1
+        """,
+        old_id,
+        new_id,
+    )
+    await conn.execute(
+        """
+        insert into contradictions
+            (conversation_id, first_statement, second_statement, resolution)
+        select $2, first_statement, second_statement, resolution
+        from contradictions where conversation_id = $1 order by id
+        """,
+        old_id,
+        new_id,
+    )
+
+
 async def get_knowledge(conn: asyncpg.Connection, conversation_id: UUID) -> Knowledge:
     knowledge = await conn.fetchval(
         """

@@ -23,11 +23,14 @@ async def add_message(
 async def add_user_message(
     conn: asyncpg.Connection, conversation_id: UUID, content: str
 ) -> Message:
-    """Save the message, reopen the conversation and claim the reply."""
+    """Save the message, reopen a stopped conversation and claim the reply."""
     row = await conn.fetchrow(
         """
         with claimed as (
-            update conversations set status = 'active', reply_started_at = now() where id = $1
+            -- A finished profile stays finished while the user talks about it.
+            update conversations set reply_started_at = now(),
+                status = case when status = 'completed' then status else 'active' end
+            where id = $1
         )
         insert into messages (conversation_id, role, content) values ($1, 'user', $2)
         returning id, role, content
@@ -59,6 +62,13 @@ async def add_reply(
         status,
     )
     return Reply(status=row["status"], message=Message(**row))
+
+
+async def has_user_message(conn: asyncpg.Connection, conversation_id: UUID) -> bool:
+    return await conn.fetchval(
+        "select exists (select 1 from messages where conversation_id = $1 and role = 'user')",
+        conversation_id,
+    )
 
 
 async def list_messages(

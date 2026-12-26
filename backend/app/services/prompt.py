@@ -8,6 +8,10 @@ GREETING = (
     "and has anyone used it or paid for it yet?"
 )
 
+RETURN_GREETING = (
+    "Welcome back. Your profile is saved. What has changed, or what would you like to talk about?"
+)
+
 INSTRUCTIONS = """
 You are Rightco, an agent that helps people find the right co-founder. Right now your only job is
 to understand this person through conversation. You do not write their profile, suggest people or

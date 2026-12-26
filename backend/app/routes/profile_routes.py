@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Path
 
 from app.routes.dependencies import Pool, UserId
 from app.schemas.knowledge import Topic
@@ -20,6 +21,16 @@ async def edit_summary(
     conversation_id: UUID, topic: Topic, body: SummaryEdit, pool: Pool, user_id: UserId
 ) -> None:
     await profile_service.edit(pool, conversation_id, user_id, topic, body.summary)
+
+
+@router.post("/changes/{change_id}/undo", status_code=204)
+async def undo_change(
+    conversation_id: UUID,
+    change_id: Annotated[int, Path(ge=1, lt=2**63)],
+    pool: Pool,
+    user_id: UserId,
+) -> None:
+    await profile_service.undo(pool, conversation_id, user_id, change_id)
 
 
 @router.post("/confirm", status_code=204)

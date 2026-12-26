@@ -105,7 +105,8 @@ async def test_an_edit_is_only_ever_text(client, openai, finished, attack):
     assert len(openai.calls) == calls
 
 
-async def test_edits_do_not_touch_another_conversation(client, openai, finished):
-    other = f"/api/conversations/{(await client.post('/api/conversations')).json()['id']}"
-    await client.patch(f"{finished}/profile/story", json={"summary": "Mine"})
-    assert summary_of(await get_profile(client, other), "story") == ""
+async def test_edits_do_not_touch_another_conversation(client, finished):
+    newer = f"/api/conversations/{(await client.post('/api/conversations')).json()['id']}"
+    await client.patch(f"{newer}/profile/story", json={"summary": "Mine"})
+    assert summary_of(await get_profile(client, newer), "story") == "Mine"
+    assert summary_of(await get_profile(client, finished), "story") == "s"

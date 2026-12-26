@@ -1,7 +1,9 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel
 
+from app.schemas.knowledge import Topic
 from app.schemas.text import user_text
 
 MAX_MESSAGE_LENGTH = 4000
@@ -9,10 +11,18 @@ MAX_MESSAGE_LENGTH = 4000
 Status = Literal["active", "stopped", "completed"]
 
 
+class ProfileChange(BaseModel):
+    id: int
+    topic: Topic
+    summary: str
+    undone: bool
+
+
 class Message(BaseModel):
     id: int
     role: Literal["user", "agent"]
     content: str
+    changes: list[ProfileChange] = []
 
 
 class NewMessage(BaseModel):
@@ -23,6 +33,18 @@ class ConversationView(BaseModel):
     id: str
     status: Status
     messages: list[Message]
+    has_more: bool
+
+
+class ChatSummary(BaseModel):
+    id: str
+    # The user's first message, or nothing when they have not written yet.
+    title: str | None
+    created_at: datetime
+
+
+class ChatList(BaseModel):
+    chats: list[ChatSummary]
     has_more: bool
 
 

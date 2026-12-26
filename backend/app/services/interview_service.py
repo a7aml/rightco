@@ -1,5 +1,6 @@
-from functools import partial
 from typing import Any
+
+import asyncpg
 
 from app.models import interview_model
 from app.schemas.conversation import Message
@@ -18,9 +19,10 @@ async def answer(
     turn = await next_turn(openai, interview, messages, on_text)
     if turn.next_move == "ask":
         return Answer(turn.reply, "active")
-    save = partial(
-        interview_model.save_result, connection_id=interview.connection_id, result=turn.result
-    )
+
+    async def save(conn: asyncpg.Connection, _message_id: int) -> None:
+        await interview_model.save_result(conn, interview.connection_id, turn.result)
+
     return Answer(turn.reply, "completed", save)
 
 

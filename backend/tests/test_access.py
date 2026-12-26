@@ -25,6 +25,7 @@ PRIVATE = [
     ("POST", "/api/cofounders/search", None),
     ("POST", "/api/connections", {"person_id": ID}),
     ("POST", "/api/conversations", None),
+    ("GET", "/api/conversations", None),
     ("GET", "/api/conversations/current", None),
     ("GET", "/api/conversations/{id}", None),
     ("POST", "/api/conversations/{id}/messages", {"content": "Hi"}),
@@ -34,6 +35,7 @@ PRIVATE = [
     ("GET", "/api/conversations/{id}/profile", None),
     ("PATCH", "/api/conversations/{id}/profile/story", {"summary": "x"}),
     ("POST", "/api/conversations/{id}/profile/confirm", None),
+    ("POST", "/api/conversations/{id}/profile/changes/1/undo", None),
     ("GET", "/api/cofounders/{id}", None),
     ("POST", "/api/connections/{id}/accept", None),
     ("POST", "/api/connections/{id}/decline", None),
@@ -131,12 +133,17 @@ async def test_private_endpoints_need_a_token(client, method, path, body):
         assert response.status_code == 401
 
 
+def fill_path(path: str) -> str:
+    path = path.replace("{topic}", "story").replace("{change_id}", "1")
+    return re.sub(r"{\w+_id}", "{id}", path)
+
+
 def test_every_endpoint_is_listed_here_or_is_public():
     """A new endpoint fails this test until someone decides whether it is private."""
     public = {f"/api/auth/{name}" for name in ("signup", "login", "refresh", "logout")}
     private = {("POST", "/api/auth/logout-all")} | {(method, path) for method, path, _ in PRIVATE}
     found = {
-        (method.upper(), re.sub(r"{\w+_id}", "{id}", path).replace("{topic}", "story"))
+        (method.upper(), fill_path(path))
         for path, methods in app.openapi()["paths"].items()
         for method in methods
     }
@@ -148,7 +155,7 @@ async def test_logout_everywhere_needs_a_token(client):
     assert response.status_code == 401
 
 
-@pytest.mark.parametrize(("method", "path", "body"), PRIVATE[5:])
+@pytest.mark.parametrize(("method", "path", "body"), PRIVATE[6:])
 async def test_other_peoples_data_does_not_exist(client, openai, pool, method, path, body):
     conversation = (await client.post("/api/conversations")).json()["id"]
     await pool.execute("update conversations set status = 'completed', reply_started_at = null")

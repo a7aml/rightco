@@ -10,6 +10,7 @@ from app.services.openai_service import OpenAIFailure
 from app.services.search_service import MAX_SUGGESTIONS
 
 FAIL_WORD = "fail"
+CHANGE_WORDS = "change my"
 
 # Each step is the reply, the topic it asks about and what was learned:
 # (topic, understanding, summary).
@@ -65,7 +66,10 @@ INTERVIEW_QUESTIONS = [
 
 
 class MockOpenAIService:
-    """Free scripted answers for testing by hand. A message saying "fail" fails once."""
+    """Free scripted answers for testing by hand. A message saying "fail" fails once.
+
+    Once the profile is finished, "change my commitment to 10 hours a week" changes that topic.
+    """
 
     def __init__(self) -> None:
         self._failed = False
@@ -95,7 +99,10 @@ class MockOpenAIService:
         if is_interview:
             turn = _build_interview_turn(len(answers))
         else:
+            is_known = all(t["understanding"] == "enough" for t in known["known_topics"])
             turn = _build_turn(min(len(answers), len(SCRIPT)), known["contradictions"])
+            if is_known:
+                turn = _build_later_turn(turn, answers[-1])
         fields = turn.model_dump(mode="json", exclude={"reply", "updated_topics", "result"})
         for end in range(1, len(turn.reply) + 1):
             on_progress({**fields, "reply": turn.reply[:end]})
@@ -136,6 +143,19 @@ def _build_interview_turn(answers: int) -> InterviewTurn:
             "for six months.",
         },
     )
+
+
+def _build_later_turn(turn: AgentTurn, answer: str) -> AgentTurn:
+    """The profile is finished, so the script must not write over it again."""
+    changes = {"next_move": "finish", "asked_topic": None, "updated_topics": []}
+    changes["reply"] = "Test mode: your profile stays as it is. Tell me when something changes."
+    if CHANGE_WORDS in answer.lower():
+        amount = answer.partition(" to ")[2][:100] or "fewer hours"
+        summary = f"You can work on it {amount}."
+        topic = {"topic": "time_commitment", "understanding": "enough", "summary": summary}
+        changes["updated_topics"] = [{**topic, "facts": [summary], "missing": []}]
+        changes["reply"] = "Test mode: I changed your commitment. Does the rest still fit?"
+    return AgentTurn.model_validate({**turn.model_dump(), **changes})
 
 
 def _build_turn(step: int, contradictions: list[dict[str, Any]]) -> AgentTurn:

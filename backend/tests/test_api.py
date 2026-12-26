@@ -108,10 +108,14 @@ async def test_stopped_conversation_can_continue(client, openai, url):
     assert status_of(await say(client, url, "let's stop here")) == "stopped"
 
 
-async def test_completed_conversation_is_closed(client, openai, url):
-    openai.results = [make_turn(next_move="finish", updated_topics=make_topics())]
-    assert status_of(await say(client, url)) == "completed"
-    assert (await say(client, url)).status_code == 409
+async def test_a_finished_conversation_can_go_on(client, openai, url):
+    openai.results = [
+        make_turn(next_move="finish", updated_topics=make_topics()),
+        make_turn(),
+        make_turn(user_wants_to_stop=True),
+    ]
+    for _ in range(3):
+        assert status_of(await say(client, url)) == "completed"
 
 
 async def test_older_messages_are_paginated(client, openai, url, monkeypatch):
@@ -160,7 +164,7 @@ async def test_every_table_has_row_level_security_without_policies(pool):
         where relnamespace = 'rightco_test'::regnamespace and relkind = 'r'
         """
     )
-    assert len(tables) == 12
+    assert len(tables) == 13
     assert all(table["relrowsecurity"] for table in tables)
     policies = "select count(*) from pg_policies where schemaname = 'rightco_test'"
     assert await pool.fetchval(policies) == 0

@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 OnText = Callable[[str], None]
 
 
-async def _save_nothing(_: asyncpg.Connection) -> None:
+async def _save_nothing(_conn: asyncpg.Connection, _message_id: int) -> None:
     pass
 
 
@@ -23,7 +23,8 @@ class Answer:
 
     reply: str
     status: Status
-    save: Callable[[asyncpg.Connection], Awaitable[None]] = _save_nothing
+    # Gets the id of the saved reply.
+    save: Callable[[asyncpg.Connection, int], Awaitable[None]] = _save_nothing
 
 
 # asyncio only keeps weak references to tasks, so running ones are held here.

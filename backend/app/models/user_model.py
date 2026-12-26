@@ -20,6 +20,11 @@ async def create_user(
     )
 
 
+async def lock_user(conn: asyncpg.Connection, user_id: UUID) -> None:
+    """Make this user's other requests that also lock wait until the transaction ends."""
+    await conn.execute("select from users where id = $1 for no key update", user_id)
+
+
 async def find_by_email(conn: asyncpg.Connection, email: str) -> tuple[User, str] | None:
     """Return the user and their password hash."""
     row = await conn.fetchrow(

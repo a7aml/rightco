@@ -5,31 +5,77 @@ from uuid import UUID
 import asyncpg
 
 from app.errors import AppError
-from app.models import conversation_model, interview_model, knowledge_model, message_model
+from app.models import (
+    conversation_model,
+    interview_model,
+    knowledge_model,
+    message_model,
+    profile_change_model,
+    profile_model,
+    user_model,
+)
 from app.schemas.agent import AgentTurn
-from app.schemas.conversation import ConversationView, Message, Reply, ReplyEvent, Status
-from app.schemas.knowledge import Knowledge
-from app.services import agent_service, interview_service
+from app.schemas.conversation import (
+    ChatList,
+    ConversationView,
+    Message,
+    Reply,
+    ReplyEvent,
+    Status,
+)
+from app.schemas.knowledge import Knowledge, Topic
+from app.services import agent_service, interview_service, learning_service
 from app.services.openai_service import OpenAIFailure, OpenAIService
-from app.services.prompt import GREETING, GREETING_TOPIC
+from app.services.prompt import GREETING, GREETING_TOPIC, RETURN_GREETING
 from app.services.reply_stream import Answer, OnText, stream_reply
 
 PAGE_SIZE = 50
+CHATS_PAGE_SIZE = 20
 # Older messages reach the agent through what it has already learned.
 CONTEXT_MESSAGES = 20
 # Writes the next reply of whichever agent leads this conversation.
 Answerer = Callable[[OpenAIService, list[Message], OnText], Awaitable[Answer]]
+STILL_ANSWERING = "The agent is still answering."
 NOT_FOUND = "We could not find this conversation."
 
 
 async def start(pool: asyncpg.Pool, user_id: UUID) -> ConversationView:
+    """Start a chat that keeps the profile. A latest chat without an answer is used again."""
     async with pool.acquire() as conn, conn.transaction():
-        conversation_id = await conversation_model.create_conversation(conn, user_id)
-        await knowledge_model.create_topics(conn, conversation_id, GREETING_TOPIC)
-        greeting = await message_model.add_message(conn, conversation_id, "agent", GREETING)
-    return ConversationView(
-        id=str(conversation_id), status="active", messages=[greeting], has_more=False
-    )
+        # Two clicks at once must not copy the same chat twice.
+        await user_model.lock_user(conn, user_id)
+        conversation_id = await conversation_model.find_latest(conn, user_id)
+        if conversation_id is None:
+            conversation_id = await _create_first_chat(conn, user_id)
+        elif await message_model.has_user_message(conn, conversation_id):
+            conversation_id = await _continue_in_new_chat(conn, conversation_id, user_id)
+    return await load(pool, conversation_id, user_id, None)
+
+
+async def _create_first_chat(conn: asyncpg.Connection, user_id: UUID) -> UUID:
+    conversation_id = await conversation_model.create_conversation(conn, user_id)
+    await knowledge_model.create_topics(conn, conversation_id, GREETING_TOPIC)
+    await message_model.add_message(conn, conversation_id, "agent", GREETING)
+    return conversation_id
+
+
+async def _continue_in_new_chat(conn: asyncpg.Connection, old_id: UUID, user_id: UUID) -> UUID:
+    status = await require_status(conn, old_id, user_id, lock=True)
+    if await conversation_model.is_answering(conn, old_id):
+        raise AppError(409, STILL_ANSWERING)
+    new_id = await conversation_model.create_conversation(conn, user_id)
+    await knowledge_model.copy_knowledge(conn, old_id, new_id)
+    await profile_model.move_confirmation(conn, old_id, new_id)
+    if status == "completed":
+        await conversation_model.set_status(conn, new_id, status)
+    await message_model.add_message(conn, new_id, "agent", RETURN_GREETING)
+    return new_id
+
+
+async def list_chats(pool: asyncpg.Pool, user_id: UUID, before: UUID | None) -> ChatList:
+    async with pool.acquire() as conn:
+        chats = await conversation_model.list_chats(conn, user_id, CHATS_PAGE_SIZE + 1, before)
+    return ChatList(chats=chats[:CHATS_PAGE_SIZE], has_more=len(chats) > CHATS_PAGE_SIZE)
 
 
 async def load_latest(pool: asyncpg.Pool, user_id: UUID) -> ConversationView | None:
@@ -44,6 +90,7 @@ async def load(
     async with pool.acquire() as conn:
         status = await require_status(conn, conversation_id, user_id)
         messages = await message_model.list_messages(conn, conversation_id, PAGE_SIZE + 1, before)
+        await _add_changes(conn, messages, status)
     return ConversationView(
         id=str(conversation_id),
         status=status,
@@ -57,9 +104,7 @@ async def send_message(
 ) -> AsyncIterator[ReplyEvent]:
     """Save the message before calling OpenAI, so a failure never loses it."""
     async with pool.acquire() as conn, conn.transaction():
-        status = await require_status(conn, conversation_id, user_id, lock=True)
-        if status == "completed":
-            raise AppError(409, "This conversation is finished.")
+        await require_open(conn, conversation_id, user_id, lock=True)
         history = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if _is_waiting_for_reply(history):
             raise AppError(409, "Your last message has not been answered yet.")
@@ -74,9 +119,9 @@ async def retry_reply(
 ) -> AsyncIterator[ReplyEvent]:
     """Answer the latest user message, which is already saved."""
     async with pool.acquire() as conn, conn.transaction():
-        if not await conversation_model.claim_reply(conn, conversation_id, user_id):
-            await require_status(conn, conversation_id, user_id)
-            raise AppError(409, "The agent is still answering.")
+        await require_open(conn, conversation_id, user_id, lock=True)
+        if not await conversation_model.claim_reply(conn, conversation_id):
+            raise AppError(409, STILL_ANSWERING)
         messages = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if not _is_waiting_for_reply(messages):
             raise AppError(409, "There is no message to answer.")
@@ -108,7 +153,9 @@ async def _answer_profile_chat(
     on_text: OnText,
 ) -> Answer:
     turn = await agent_service.next_turn(openai, knowledge, messages, on_text)
-    save = partial(knowledge_model.save_learning, conversation_id=conversation_id, turn=turn)
+    save = partial(
+        learning_service.save, conversation_id=conversation_id, known=knowledge, turn=turn
+    )
     return Answer(turn.reply, _status_after(turn), save)
 
 
@@ -127,7 +174,8 @@ async def _generate_reply(
             reply = await message_model.add_reply(
                 conn, conversation_id, result.reply, result.status
             )
-            await result.save(conn)
+            await result.save(conn, reply.message.id)
+            await _add_changes(conn, [reply.message], reply.status)
         return reply
     except BaseException as error:
         # Also covers cancelled requests, so the user can always retry straight away.
@@ -138,6 +186,17 @@ async def _generate_reply(
                 503, "The agent could not answer just now. Your message is saved."
             ) from error
         raise
+
+
+async def _add_changes(conn: asyncpg.Connection, messages: list[Message], status: Status) -> None:
+    """The real need is a secret until the profile is finished, and so are its changes."""
+    changes = await profile_change_model.list_changes(conn, [m.id for m in messages])
+    for message in messages:
+        message.changes = [
+            change
+            for change in changes[message.id]
+            if status == "completed" or change.topic != Topic.REAL_NEED
+        ]
 
 
 def _status_after(turn: AgentTurn) -> Status:
@@ -153,6 +212,16 @@ async def require_status(
     status = await conversation_model.get_status(conn, conversation_id, user_id, lock)
     if status is None:
         raise AppError(404, NOT_FOUND)
+    return status
+
+
+async def require_open(
+    conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID, lock: bool = False
+) -> Status:
+    """For anything that changes a conversation, because replaced and finished ones may not."""
+    status = await require_status(conn, conversation_id, user_id, lock)
+    if await conversation_model.is_closed(conn, conversation_id):
+        raise AppError(409, "This conversation is closed, so you can only read it.")
     return status
 
 

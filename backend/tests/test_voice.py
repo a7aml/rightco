@@ -48,10 +48,9 @@ async def test_an_unusable_transcript_is_a_simple_error(client, openai, url, tra
     assert set(response.json()) == {"error"}
 
 
-async def test_a_finished_conversation_takes_no_recordings(client, openai, url, pool):
+async def test_a_finished_profile_can_still_be_talked_about(client, url, pool):
     await pool.execute("update conversations set status = 'completed'")
-    assert (await client.post(url, content=b"sound", headers=WEBM)).status_code == 409
-    assert openai.recordings == []
+    assert (await client.post(url, content=b"sound", headers=WEBM)).status_code == 200
 
 
 async def test_recordings_are_limited_per_user(client, url, monkeypatch):

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.routes.dependencies import OpenAI, Pool, UserId, limit_messages, limit_recordings
-from app.schemas.conversation import ConversationView, NewMessage, ReplyEvent
+from app.schemas.conversation import ChatList, ConversationView, NewMessage, ReplyEvent
 from app.services import conversation_service, voice_service
 
 router = APIRouter(prefix="/conversations")
@@ -21,6 +21,11 @@ def stream_events(events: AsyncIterator[ReplyEvent]) -> StreamingResponse:
 @router.post("", status_code=201, dependencies=[Depends(limit_messages)])
 async def start_conversation(pool: Pool, user_id: UserId) -> ConversationView:
     return await conversation_service.start(pool, user_id)
+
+
+@router.get("")
+async def list_chats(pool: Pool, user_id: UserId, before: UUID | None = None) -> ChatList:
+    return await conversation_service.list_chats(pool, user_id, before)
 
 
 @router.get("/current")
