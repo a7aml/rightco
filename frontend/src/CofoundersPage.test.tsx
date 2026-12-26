@@ -219,8 +219,12 @@ test.each([
     'Check your profile',
     '#profile',
   ],
-])('an %s profile says what is missing instead of searching', async (_, profile, text, name, href) => {
-  openPage(profileRoute(profile))
+])('an %s profile says what is missing instead of searching', async (_, profile: Partial<Profile>, text, name, href) => {
+  const status = profile.status ?? 'completed'
+  openPage({
+    ...profileRoute(profile),
+    'GET /conversations/current': () => conversation(status, GREETING),
+  })
   await screen.findByText(text)
   expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href)
   expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()

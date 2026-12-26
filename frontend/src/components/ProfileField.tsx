@@ -1,5 +1,6 @@
+import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode, SubmitEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { messageOf } from '../errors'
 import { ErrorNotice } from './ErrorNotice'
 
@@ -8,40 +9,46 @@ const MAX_LENGTH = 1000
 interface Props {
   label: string
   text: string
+  /** The text while it is being edited. Undefined when it is not. */
+  draft: string | undefined
   className?: string
+  /** Marks the text as something the agent understood. */
+  isUnderstood?: boolean
+  onEdit: (text: string) => void
+  onType: (text: string) => void
+  onClose: () => void
   onSave: (text: string) => Promise<void>
-  onEditingChange: (editing: boolean) => void
-  children: ReactNode
 }
 
-/** One part of the profile. `children` is how its text looks when it is not being edited. */
+/** One part of the profile, which the user can edit in place. */
 export function ProfileField(props: Props) {
-  const { label, text, className = '', onSave, onEditingChange, children } = props
-  const [draft, setDraft] = useState<string | null>(null)
+  const { label, text, draft, className = '', isUnderstood, onEdit, onType, onClose, onSave } = props
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const editButton = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
-  const wasEditing = useRef(false)
-  const editing = draft !== null
+  const editing = draft !== undefined
+  // A draft that was left open on another page must not take the focus when the user returns.
+  const wasEditing = useRef(editing)
+  const action = text ? 'Edit' : 'Add'
 
   useEffect(() => {
-    if (editing) {
-      input.current?.focus()
-      input.current?.setSelectionRange(MAX_LENGTH, MAX_LENGTH)
-    } else if (wasEditing.current) editButton.current?.focus()
+    if (editing === wasEditing.current) return
     wasEditing.current = editing
+    if (!editing) return editButton.current?.focus()
+    input.current?.focus()
+    input.current?.setSelectionRange(MAX_LENGTH, MAX_LENGTH)
   }, [editing])
 
   function edit() {
-    setDraft(text)
-    onEditingChange(true)
+    setSaved(false)
+    onEdit(text)
   }
 
   function close() {
-    setDraft(null)
     setError(null)
-    onEditingChange(false)
+    onClose()
   }
 
   async function save(event: SubmitEvent) {
@@ -53,6 +60,7 @@ export function ProfileField(props: Props) {
     setError(null)
     try {
       await onSave(summary)
+      setSaved(true)
       close()
     } catch (failure) {
       setError(messageOf(failure))
@@ -62,8 +70,18 @@ export function ProfileField(props: Props) {
   }
 
   return (
-    <section className={`field ${className}`}>
-      <h2>{label}</h2>
+    <section className={`field ${className} ${editing ? '' : 'closed'}`}>
+      <div className="field-title">
+        <h2>{label}</h2>
+        <span className="saved" role="status">
+          {saved && (
+            <>
+              <Check />
+              Saved
+            </>
+          )}
+        </span>
+      </div>
       {editing ? (
         <form onSubmit={save}>
           <textarea
@@ -72,7 +90,9 @@ export function ProfileField(props: Props) {
             rows={3}
             maxLength={MAX_LENGTH}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            // The text must not change while it is on its way.
+            readOnly={saving}
+            onChange={(event) => onType(event.target.value)}
           />
           {error && <ErrorNotice message={error} />}
           <button className="primary" type="submit" disabled={saving || !draft.trim()}>
@@ -84,9 +104,18 @@ export function ProfileField(props: Props) {
         </form>
       ) : (
         <>
-          <p>{children}</p>
-          <button ref={editButton} className="link" aria-label={`Edit ${label}`} onClick={edit}>
-            Edit
+          {text ? (
+            <p>{isUnderstood ? <mark>{text}</mark> : text}</p>
+          ) : (
+            <p className="muted">Nothing here yet</p>
+          )}
+          <button
+            ref={editButton}
+            className="link"
+            aria-label={`${action} ${label}`}
+            onClick={edit}
+          >
+            {action}
           </button>
         </>
       )}

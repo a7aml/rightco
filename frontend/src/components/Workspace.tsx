@@ -1,25 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useCofounders } from '../hooks/useCofounders'
 import { useConversation } from '../hooks/useConversation'
+import type { Drafts } from '../hooks/useDrafts'
 import { useProfile } from '../hooks/useProfile'
 import type { Page, View } from '../hooks/useView'
 import { AppShell } from './AppShell'
 import { ChatPage } from './ChatPage'
-import type { Draft } from './Composer'
 import { ConnectionsPage } from './ConnectionsPage'
 import { FindPage } from './FindPage'
 import { ProfilePage } from './ProfilePage'
-import { ReadyProfile } from './ReadyProfile'
 
 interface Props {
   page: Page
   openView: (view: View) => void
   userName: string
-  draft: Draft
+  drafts: Drafts
 }
 
 /** Everything a logged-in user can see. */
-export function Workspace({ page, openView, userName, draft }: Props) {
+export function Workspace({ page, openView, userName, drafts }: Props) {
   const chat = useConversation(page === 'chat')
   const cofounders = useCofounders(page)
   const { conversation } = chat
@@ -49,21 +48,15 @@ export function Workspace({ page, openView, userName, draft }: Props) {
           <ChatPage
             chat={chat}
             profile={profile}
-            draft={draft}
+            draft={{
+              text: drafts.read('message') ?? '',
+              setText: (update) => drafts.write('message', update),
+            }}
             onOpenProfile={openProfile}
           />
         )
       case 'profile':
-        return conversation?.status === 'completed' ? (
-          <ProfilePage state={profile} reveal={reveal} />
-        ) : (
-          <main className="page-body">
-            <h1>Your profile</h1>
-            <ReadyProfile chat={chat} state={profile}>
-              {null}
-            </ReadyProfile>
-          </main>
-        )
+        return <ProfilePage chat={chat} state={profile} drafts={drafts} reveal={reveal} />
       case 'find':
         return <FindPage state={cofounders} chat={chat} profile={profile} />
       case 'connections':

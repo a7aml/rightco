@@ -1,23 +1,54 @@
 .field {
+  position: relative;
   display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  grid-template-columns: 14rem minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0 var(--space-m);
-  padding: var(--space-s) 0;
+  padding: var(--space-m) 0;
   border-top: 1px solid var(--line);
+}
+
+/* The button covers the whole topic, so a click anywhere on it starts the edit. */
+.field.closed > .link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.field.closed:hover > .link {
+  text-decoration-thickness: 2px;
 }
 
 .field h2 {
   font-size: var(--text-body);
 }
 
+.field-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-s);
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-small);
+}
+
 .field p {
+  max-width: 40rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.field form {
+  grid-column: 2 / -1;
+}
+
 .field form .primary {
-  margin: var(--space-s) var(--space-m) var(--space-s) 0;
+  margin: var(--space-s) var(--space-m) 0 0;
 }
 
 .stated,
@@ -27,8 +58,10 @@
   padding: 0 0 var(--space-l);
 }
 
-.stated h2,
-.real h2 {
+.stated > .field-title,
+.real > .field-title,
+.stated form,
+.real form {
   grid-column: 1 / -1;
 }
 
@@ -37,11 +70,22 @@
   color: var(--grey);
 }
 
-.real > p {
+.real > p:not(.muted) {
+  max-width: none;
   font-size: var(--text-title);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+.profile .finish,
+.profile .missing {
+  padding: var(--space-l) 0;
+  border-top: 1px solid var(--line);
+}
+
+.profile .missing {
+  max-width: none;
 }
 
 @media (max-width: 56rem) {
@@ -49,7 +93,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .field h2 {
+  .field-title,
+  .field form {
     grid-column: 1 / -1;
   }
 }

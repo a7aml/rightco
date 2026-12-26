@@ -45,6 +45,15 @@ export const findTopic = (profile: Profile, name: TopicName) =>
 export const countUnderstood = (profile: Profile) =>
   TOPIC_LABELS.filter(([name]) => findTopic(profile, name)?.understanding === 'enough').length
 
+/** The real need is the agent's own conclusion, so it is not something the user can add. */
+export function describeMissing(profile: Profile) {
+  const missing = TOPIC_LABELS.filter(
+    ([name]) => name !== 'real_need' && findTopic(profile, name)?.understanding !== 'enough',
+  ).map(([, label]) => label.toLowerCase())
+  if (missing.length === 0) return 'Your chat is almost done. Answer the last question first.'
+  return `Your agent still has to learn more about: ${new Intl.ListFormat('en').format(missing)}.`
+}
+
 export const getProfile = (id: string) => request<Profile>(`/conversations/${id}/profile`)
 
 export const saveSummary = (id: string, topic: TopicName, summary: string) =>

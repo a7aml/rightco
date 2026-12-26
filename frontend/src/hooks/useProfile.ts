@@ -57,6 +57,8 @@ export function useProfile(id: string | null, version: string) {
       confirmed: false,
       topics: profile.topics.map((t) => (t.topic === name ? { ...t, summary } : t)),
     }))
+    // Also replaces a load that began before the edit and would bring the old text back.
+    setAttempt((n) => n + 1)
   }
 
   async function confirm() {

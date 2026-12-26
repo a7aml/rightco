@@ -1,69 +1,87 @@
-import { useEffect, useRef, useState } from 'react'
-import { TOPIC_LABELS, findTopic } from '../api/profile'
+import { useEffect, useRef } from 'react'
+import { TOPIC_LABELS, describeMissing, findTopic, labelOf } from '../api/profile'
 import type { Profile, TopicName } from '../api/profile'
+import type { ConversationState } from '../hooks/useConversation'
+import type { Drafts } from '../hooks/useDrafts'
 import type { ProfileState } from '../hooks/useProfile'
 import { ConfirmProfile } from './ConfirmProfile'
-import { ErrorNotice } from './ErrorNotice'
+import { LoadedProfile } from './LoadedProfile'
 import { LogOutButton } from './LogOutButton'
+import { Missing } from './Missing'
 import { ProfileField } from './ProfileField'
-import { ThinkingLine } from './ThinkingLine'
+
+const OTHER_TOPICS = TOPIC_LABELS.map(([name]) => name).filter((name) => name !== 'real_need')
 
 interface Props {
+  chat: ConversationState
   state: ProfileState
+  drafts: Drafts
   /** Play the "real need" moment, which only follows the end of a conversation. */
   reveal: boolean
 }
 
-export function ProfilePage({ state, reveal }: Props) {
-  const { error, save, confirm, retry } = state
-  // A copy from before the end still has the real need hidden.
-  const profile = state.profile?.status === 'completed' ? state.profile : null
-  const [openEdits, setOpenEdits] = useState(0)
+export function ProfilePage({ chat, state, drafts, reveal }: Props) {
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => main.current?.focus({ preventScroll: true }), [])
 
   const field = (profile: Profile, name: TopicName) => ({
     text: findTopic(profile, name)?.summary ?? '',
-    onSave: (summary: string) => save(name, summary),
-    onEditingChange: (editing: boolean) => setOpenEdits((open) => open + (editing ? 1 : -1)),
+    draft: drafts.read(name),
+    onEdit: (text: string) => drafts.start(name, text),
+    onType: (text: string) => drafts.write(name, () => text),
+    onClose: () => drafts.remove(name),
+    onSave: (summary: string) => state.save(name, summary),
   })
-  const show = (text: string) => text || 'Nothing here yet.'
 
   return (
-    <main ref={main} tabIndex={-1} className={`page-body ${reveal ? 'reveal' : ''}`}>
+    <main ref={main} tabIndex={-1} className={`page-body profile ${reveal ? 'reveal' : ''}`}>
       <h1>Your profile</h1>
-      {error && <ErrorNotice message={error} onRetry={retry} />}
-      {!profile && !error && <ThinkingLine label="Loading your profile" />}
-      {profile && (
-        <>
-          <ProfileField
-            label="What you said you need"
-            className="stated"
-            {...field(profile, 'stated_need')}
-          >
-            {show(field(profile, 'stated_need').text)}
-          </ProfileField>
-          <ProfileField
-            label="What you really need"
-            className="real"
-            {...field(profile, 'real_need')}
-          >
-            <mark>{show(field(profile, 'real_need').text)}</mark>
-          </ProfileField>
-          {TOPIC_LABELS.filter(([name]) => name !== 'real_need').map(([name, label]) => (
-            <ProfileField key={name} label={label} {...field(profile, name)}>
-              {show(field(profile, name).text)}
-            </ProfileField>
-          ))}
-          <ConfirmProfile
-            confirmed={profile.confirmed}
-            editing={openEdits > 0}
-            onConfirm={confirm}
-          />
-        </>
-      )}
-      <div>
+      <LoadedProfile chat={chat} state={state}>
+        {(profile) => {
+          const isFinished = profile.status === 'completed'
+          const topics: TopicName[] = ['real_need', 'stated_need', ...OTHER_TOPICS]
+          return (
+            <>
+              {isFinished ? (
+                <ProfileField
+                  label="What you really need"
+                  className="real"
+                  isUnderstood
+                  {...field(profile, 'real_need')}
+                />
+              ) : (
+                <section className="field real">
+                  <div className="field-title">
+                    <h2>What you really need</h2>
+                  </div>
+                  <p className="muted">Your agent tells you this when the chat is finished.</p>
+                </section>
+              )}
+              <ProfileField
+                label={labelOf('stated_need')}
+                className="stated"
+                {...field(profile, 'stated_need')}
+              />
+              {OTHER_TOPICS.map((name) => (
+                <ProfileField key={name} label={labelOf(name)} {...field(profile, name)} />
+              ))}
+              {isFinished ? (
+                <ConfirmProfile
+                  confirmed={profile.confirmed}
+                  editing={topics.some((name) => drafts.read(name) !== undefined)}
+                  onConfirm={state.confirm}
+                />
+              ) : (
+                <Missing href="#chat" action="Continue the chat">
+                  {describeMissing(profile)}
+                </Missing>
+              )}
+            </>
+          )
+        }}
+      </LoadedProfile>
+      <div className="profile-foot">
         <LogOutButton everywhere />
       </div>
     </main>
