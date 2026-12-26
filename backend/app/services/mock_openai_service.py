@@ -8,17 +8,21 @@ from app.services.openai_service import OpenAIFailure
 
 FAIL_WORD = "fail"
 
-# Each step is the reply and the topics learned: (topic, understanding, summary).
+# Each step is the reply, the topic it asks about and what was learned:
+# (topic, understanding, summary).
 SCRIPT = [
     (
-        "What made you pick bakeries, and not cafes or restaurants?",
+        "What happened that made you pick bakeries, and what did you give up to start this?",
+        "story",
         [
             ("story", "partial", "You left a bank job to build something of your own."),
             ("project_and_stage", "partial", "You are building an ordering app for bakeries."),
         ],
     ),
     (
-        "Twelve bakeries is enough to spot a pattern. How did you get them to try it?",
+        "Twelve bakeries is enough to spot a pattern. Walk me through how you got the first one: "
+        "what did you do yourself, and where did you get stuck?",
+        "skills_and_experience",
         [
             ("story", "enough", "You grew up in a family bakery and left a bank job to fix it."),
             ("skills_and_experience", "enough", "You build apps on your own, start to finish."),
@@ -27,7 +31,9 @@ SCRIPT = [
         ],
     ),
     (
-        "You keep describing sales, not code. Would a second developer have changed that?",
+        "You keep describing sales, not code. Picture your co-founder's first month: what would "
+        "they take over from you, and why that first?",
+        "stated_need",
         [
             ("project_and_stage", "enough", "Twelve bakeries tested your app, and none pay yet."),
             ("time_commitment", "enough", "You work on it full-time and can do so for a year."),
@@ -36,6 +42,7 @@ SCRIPT = [
     ),
     (
         "You know who you need now. It was good to hear how much those bakeries matter to you.",
+        None,
         [
             ("real_need", "enough", "Someone who can sell to bakeries, so you can keep building."),
             ("long_term_goals", "enough", "You want a calm, profitable company, not a quick exit."),
@@ -88,9 +95,10 @@ class MockOpenAIService:
 def _build_turn(step: int, contradictions: list[dict[str, Any]]) -> AgentTurn:
     # Every topic so far, so the script can also finish a conversation that began for real.
     topics = {
-        topic: (level, text) for _, learned in SCRIPT[:step] for topic, level, text in learned
+        topic: (level, text) for _, _, learned in SCRIPT[:step] for topic, level, text in learned
     }
     is_last = step == len(SCRIPT)
+    reply, asked_topic, _ = SCRIPT[step - 1]
     return AgentTurn(
         new_contradictions=[],
         resolved_contradictions=[
@@ -99,8 +107,10 @@ def _build_turn(step: int, contradictions: list[dict[str, Any]]) -> AgentTurn:
             if is_last and c["resolution"] is None
         ],
         user_wants_to_stop=False,
-        next_move="finish" if is_last else "dig_deeper",
-        reply=SCRIPT[step - 1][0],
+        covered_topics=[],
+        next_move="finish" if is_last else "change_topic",
+        asked_topic=asked_topic,
+        reply=reply,
         updated_topics=[
             {"topic": t, "understanding": level, "summary": text, "facts": [], "missing": []}
             for t, (level, text) in topics.items()

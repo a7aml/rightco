@@ -6,14 +6,19 @@ from app.schemas.agent import AgentTurn
 from app.schemas.knowledge import Knowledge, Topic
 
 
-async def create_topics(conn: asyncpg.Connection, conversation_id: UUID) -> None:
+async def create_topics(
+    conn: asyncpg.Connection, conversation_id: UUID, asked_topic: Topic
+) -> None:
     await conn.execute(
         """
-        insert into topics (conversation_id, topic, understanding, summary, facts, missing)
-        select $1, topic, 'none', '', '{}', '{}' from unnest($2::text[]) as topic
+        insert into topics
+            (conversation_id, topic, understanding, summary, facts, missing, questions_asked)
+        select $1, topic, 'none', '', '{}', '{}', (topic = $3)::int
+        from unnest($2::text[]) as topic
         """,
         conversation_id,
         list(Topic),
+        asked_topic,
     )
 
 
@@ -23,7 +28,7 @@ async def get_knowledge(conn: asyncpg.Connection, conversation_id: UUID) -> Know
         select json_build_object(
             'topics', (
                 select coalesce(json_agg(t), '[]') from (
-                    select topic, facts, missing, summary, understanding
+                    select topic, facts, missing, summary, understanding, questions_asked
                     from topics where conversation_id = $1
                 ) t
             ),
@@ -52,6 +57,15 @@ async def save_learning(conn: asyncpg.Connection, conversation_id: UUID, turn: A
                 (conversation_id, t.topic, t.understanding, t.summary, t.facts, t.missing)
                 for t in turn.updated_topics
             ],
+        )
+    if turn.counted_topic:
+        await conn.execute(
+            """
+            update topics set questions_asked = questions_asked + 1
+            where conversation_id = $1 and topic = $2
+            """,
+            conversation_id,
+            turn.counted_topic,
         )
     if turn.new_contradictions:
         await conn.executemany(

@@ -4,12 +4,13 @@ from typing import Any
 
 from app.schemas.agent import AgentDecision, AgentTurn
 from app.schemas.conversation import Message
-from app.schemas.knowledge import Knowledge
+from app.schemas.knowledge import Knowledge, Topic
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import INSTRUCTIONS
 from app.services.reply_stream import OnText
 
 MAX_ATTEMPTS = 2
+MAX_QUESTIONS = 2
 
 
 async def next_turn(
@@ -69,9 +70,13 @@ def find_problem(knowledge: Knowledge, turn: AgentTurn) -> str | None:
     if problem or turn.user_wants_to_stop or turn.next_move != "finish":
         return problem
     understanding = {t.topic: t.understanding for t in [*knowledge.topics, *turn.updated_topics]}
+    askable = find_askable(knowledge)
     weak = [topic for topic, level in understanding.items() if level != "enough"]
+    weak = [topic for topic in weak if topic in askable]
     if weak:
-        return f"you cannot finish while these topics are not enough: {', '.join(weak)}."
+        return f"you cannot finish yet. You can still ask about: {', '.join(weak)}."
+    if understanding.get(Topic.REAL_NEED) == "none":
+        return "you cannot finish before you conclude real_need from what you know."
     return None
 
 
@@ -85,5 +90,36 @@ def find_decision_problem(knowledge: Knowledge, decision: AgentDecision) -> str 
     if decision.new_contradictions and decision.next_move != "challenge":
         return "you found a new contradiction, so next_move must be challenge."
     if decision.next_move == "finish" and open_ids - resolved_ids:
-        return "you cannot finish while a contradiction is unresolved. Ask about it."
+        return (
+            "you cannot finish while a contradiction is unresolved. Resolve it from their answer."
+        )
+    if decision.new_contradictions or decision.next_move == "finish":
+        return None
+    return find_question_problem(knowledge, decision)
+
+
+def find_question_problem(knowledge: Knowledge, decision: AgentDecision) -> str | None:
+    """Every topic gets a first question before any topic gets its second and last one."""
+    askable = find_askable(knowledge)
+    if decision.asked_topic not in askable:
+        options = ", ".join(askable) or "none, so finish"
+        return f"asked_topic has no questions left. Topics you can still ask about: {options}."
+    known = {t.topic: t for t in knowledge.topics}
+    waiting = [
+        topic
+        for topic in askable
+        if topic in known
+        and known[topic].questions_asked == 0
+        and known[topic].understanding != "enough"
+        and topic not in decision.covered_topics
+    ]
+    is_first = decision.asked_topic not in known or not known[decision.asked_topic].questions_asked
+    if waiting and not is_first and decision.next_move != "explain":
+        return f"first ask one question about each of these topics: {', '.join(waiting)}."
     return None
+
+
+def find_askable(knowledge: Knowledge) -> list[Topic]:
+    """The real need is the agent's own conclusion, so it is never asked about."""
+    used_up = {t.topic for t in knowledge.topics if t.questions_asked >= MAX_QUESTIONS}
+    return [topic for topic in Topic if topic != Topic.REAL_NEED and topic not in used_up]

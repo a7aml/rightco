@@ -64,6 +64,23 @@ async def test_learning_is_saved_as_structured_data(client, openai, url, pool):
     assert knowledge.contradictions[0].resolution == "5 hours"
 
 
+async def test_questions_are_counted_per_topic(client, openai, url, pool):
+    async def counts() -> dict[str, int]:
+        knowledge = await knowledge_model.get_knowledge(pool, UUID(url.split("/")[-1]))
+        return {t.topic.value: t.questions_asked for t in knowledge.topics if t.questions_asked}
+
+    assert await counts() == {"project_and_stage": 1}
+    new = [{"first_statement": "full-time", "second_statement": "5 hours a week"}]
+    openai.results = [
+        make_turn(asked_topic="story"),
+        make_turn(new_contradictions=new, next_move="challenge", asked_topic="story"),
+        make_turn(user_wants_to_stop=True, asked_topic="story"),
+    ]
+    for _ in range(3):
+        await say(client, url)
+    assert await counts() == {"project_and_stage": 1, "story": 1}
+
+
 async def test_message_survives_an_openai_failure_and_can_be_retried(client, openai, url):
     assert last_event(await say(client, url)) == {
         "type": "error",

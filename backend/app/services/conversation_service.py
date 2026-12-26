@@ -11,7 +11,7 @@ from app.schemas.conversation import ConversationView, Message, Reply, ReplyEven
 from app.schemas.knowledge import Knowledge
 from app.services import agent_service
 from app.services.openai_service import OpenAIFailure, OpenAIService
-from app.services.prompt import GREETING
+from app.services.prompt import GREETING, GREETING_TOPIC
 from app.services.reply_stream import OnText, stream_reply
 
 PAGE_SIZE = 50
@@ -23,7 +23,7 @@ NOT_FOUND = "We could not find this conversation."
 async def start(pool: asyncpg.Pool, user_id: UUID) -> ConversationView:
     async with pool.acquire() as conn, conn.transaction():
         conversation_id = await conversation_model.create_conversation(conn, user_id)
-        await knowledge_model.create_topics(conn, conversation_id)
+        await knowledge_model.create_topics(conn, conversation_id, GREETING_TOPIC)
         greeting = await message_model.add_message(conn, conversation_id, "agent", GREETING)
     return ConversationView(
         id=str(conversation_id), status="active", messages=[greeting], has_more=False

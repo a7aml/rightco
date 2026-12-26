@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.schemas.conversation import Message
-from app.schemas.knowledge import Contradiction, Knowledge
+from app.schemas.knowledge import Contradiction, Knowledge, Topic
 from app.services.agent_service import build_data_block, find_problem, next_turn
 from app.services.openai_service import OpenAIFailure
 from app.services.prompt import INSTRUCTIONS
@@ -26,7 +26,79 @@ def test_can_finish_when_everything_is_understood():
 
 def test_cannot_finish_with_weak_topics():
     knowledge = Knowledge(topics=make_topics("partial"), contradictions=[])
-    assert "not enough" in find_problem(knowledge, make_turn(next_move="finish"))
+    assert "still ask about" in find_problem(knowledge, make_turn(next_move="finish"))
+
+
+def test_can_finish_with_weak_topics_after_two_questions_each():
+    knowledge = Knowledge(topics=make_topics("partial", 2), contradictions=[])
+    assert find_problem(knowledge, make_turn(next_move="finish")) is None
+
+
+def test_cannot_finish_without_a_conclusion_about_the_real_need():
+    knowledge = Knowledge(topics=make_topics("none", 2), contradictions=[])
+    assert "real_need" in find_problem(knowledge, make_turn(next_move="finish"))
+
+
+@pytest.mark.parametrize("move", ["dig_deeper", "change_topic", "challenge", "explain"])
+def test_a_third_question_about_a_topic_is_rejected(move):
+    topics = make_topics("partial", 1)
+    topics[0].questions_asked = 2
+    knowledge = Knowledge(topics=topics, contradictions=[])
+    problem = find_problem(knowledge, make_turn(next_move=move, asked_topic="story"))
+    assert "no questions left" in problem
+    assert "story" not in problem
+
+
+@pytest.mark.parametrize("topic", [None, "real_need"])
+def test_a_question_must_belong_to_a_topic_that_can_be_asked(topic):
+    knowledge = Knowledge(topics=make_topics("none"), contradictions=[])
+    assert find_problem(knowledge, make_turn(asked_topic=topic))
+
+
+def test_second_questions_wait_until_every_topic_had_its_first():
+    topics = make_topics("partial", 1)
+    topics[1].questions_asked = 0
+    knowledge = Knowledge(topics=topics, contradictions=[])
+    follow_up = {"next_move": "dig_deeper", "asked_topic": "story"}
+    assert "skills_and_experience" in find_problem(knowledge, make_turn(**follow_up))
+    assert find_problem(knowledge, make_turn(asked_topic="skills_and_experience")) is None
+    covered = make_turn(**follow_up, covered_topics=["skills_and_experience"])
+    assert find_problem(knowledge, covered) is None
+    topics[1].understanding = "enough"
+    assert find_problem(knowledge, make_turn(**follow_up)) is None
+
+
+def test_a_question_can_be_explained_before_the_second_round():
+    topics = make_topics("none")
+    topics[0].questions_asked = 1
+    knowledge = Knowledge(topics=topics, contradictions=[])
+    assert find_problem(knowledge, make_turn(next_move="explain", asked_topic="story")) is None
+
+
+def test_a_new_contradiction_can_always_be_raised():
+    knowledge = Knowledge(topics=make_topics("partial", 2), contradictions=[])
+    new = [{"first_statement": "full-time", "second_statement": "5 hours a week"}]
+    turn = make_turn(new_contradictions=new, next_move="challenge", asked_topic=None)
+    assert find_problem(knowledge, turn) is None
+    assert turn.counted_topic is None
+
+
+def test_the_agent_can_always_make_a_valid_move():
+    knowledge = Knowledge(topics=make_topics("none"), contradictions=[])
+    asked = 0
+    while find_problem(knowledge, make_turn(next_move="finish")) is not None:
+        options = [
+            topic
+            for topic in knowledge.topics
+            if not find_problem(
+                knowledge, make_turn(next_move="dig_deeper", asked_topic=topic.topic)
+            )
+        ]
+        if not options:
+            break
+        options[0].questions_asked += 1
+        asked += 1
+    assert asked == 2 * (len(Topic) - 1)
 
 
 def test_topics_updated_this_turn_count_towards_finishing():

@@ -28,6 +28,10 @@ class TopicKnowledge(BaseModel):
     understanding: Understanding
 
 
+class KnownTopic(TopicKnowledge):
+    questions_asked: int = 0
+
+
 class NewContradiction(BaseModel):
     first_statement: RequiredText
     second_statement: RequiredText
@@ -39,5 +43,5 @@ class Contradiction(NewContradiction):
 
 
 class Knowledge(BaseModel):
-    topics: list[TopicKnowledge]
+    topics: list[KnownTopic]
     contradictions: list[Contradiction]

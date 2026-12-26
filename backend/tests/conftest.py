@@ -24,7 +24,7 @@ from alembic.config import Config
 from app import database
 from app.main import app
 from app.schemas.agent import AgentTurn
-from app.schemas.knowledge import Topic, TopicKnowledge
+from app.schemas.knowledge import KnownTopic, Topic
 from app.services.openai_service import OpenAIFailure
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
@@ -84,16 +84,23 @@ def make_turn(**changes) -> AgentTurn:
         "new_contradictions": [],
         "resolved_contradictions": [],
         "user_wants_to_stop": False,
-        "next_move": "dig_deeper",
+        "covered_topics": [],
+        "next_move": "change_topic",
+        "asked_topic": "story",
         "reply": "What makes you say that?",
     }
     return AgentTurn(**{**defaults, **changes})
 
 
-def make_topics(understanding: str = "enough") -> list[TopicKnowledge]:
+def make_topics(understanding: str = "enough", questions_asked: int = 0) -> list[KnownTopic]:
     return [
-        TopicKnowledge(
-            topic=topic, facts=["a fact"], missing=[], summary="s", understanding=understanding
+        KnownTopic(
+            topic=topic,
+            facts=["a fact"],
+            missing=[],
+            summary="s",
+            understanding=understanding,
+            questions_asked=questions_asked,
         )
         for topic in Topic
     ]
