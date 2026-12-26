@@ -4,6 +4,7 @@ import { useProfile } from '../hooks/useProfile'
 import type { View } from '../hooks/useView'
 import { AccountLinks } from './AccountLinks'
 import { ChatPage } from './ChatPage'
+import { CofoundersPage } from './CofoundersPage'
 import type { Draft } from './Composer'
 import { ErrorNotice } from './ErrorNotice'
 import { HomePage } from './HomePage'
@@ -43,6 +44,7 @@ export function Workspace({ view, openView, draft }: Props) {
     openView('chat')
   }
 
+  if (view === 'cofounders') return <CofoundersPage onOpenProfile={() => openView('profile')} />
   if (!isInside) {
     const label = conversation ? 'Continue' : 'Start talking'
     return (
@@ -56,7 +58,14 @@ export function Workspace({ view, openView, draft }: Props) {
     )
   }
   if (view === 'profile' && isFinished) {
-    return <ProfilePage state={profile} reveal={reveal} onStartOver={startOver} />
+    return (
+      <ProfilePage
+        state={profile}
+        reveal={reveal}
+        onStartOver={startOver}
+        onSearch={() => openView('cofounders')}
+      />
+    )
   }
   return (
     <ChatPage

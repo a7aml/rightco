@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from app.schemas.conversation import Message
 from app.schemas.knowledge import Contradiction, Knowledge, Topic
-from app.services.agent_service import build_data_block, find_problem, next_turn
+from app.services.agent_service import describe_conversation, find_problem, next_turn
 from app.services.openai_service import OpenAIFailure
 from app.services.prompt import INSTRUCTIONS
 from tests.conftest import make_topics, make_turn
@@ -165,7 +165,7 @@ async def test_injection_stays_inside_the_data_block(openai, attack):
 
 
 def test_data_block_includes_open_contradictions():
-    data = build_data_block(Knowledge(topics=[], contradictions=[OPEN]), [])
+    data = describe_conversation(Knowledge(topics=[], contradictions=[OPEN]), [])
     assert "5 hours a week" in data
 
 

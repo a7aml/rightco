@@ -3,8 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-# A correction is the second attempt at a reply that broke the agent's rules.
-CallKind = Literal["reply", "correction", "transcription"]
+# A correction is the second attempt at an answer that broke the agent's rules.
+CallKind = Literal["reply", "correction", "transcription", "search"]
 
 
 class Usage(BaseModel):

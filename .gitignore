@@ -11,3 +11,6 @@ dist/
 *.log
 *.local
 .DS_Store
+
+# Holds the passwords of the mock people.
+/table.txt

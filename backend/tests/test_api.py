@@ -160,7 +160,7 @@ async def test_every_table_has_row_level_security_without_policies(pool):
         where relnamespace = 'rightco_test'::regnamespace and relkind = 'r'
         """
     )
-    assert len(tables) == 10
+    assert len(tables) == 12
     assert all(table["relrowsecurity"] for table in tables)
     policies = "select count(*) from pg_policies where schemaname = 'rightco_test'"
     assert await pool.fetchval(policies) == 0

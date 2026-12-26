@@ -24,6 +24,7 @@ from alembic.config import Config
 from app import database
 from app.main import app
 from app.schemas.agent import AgentTurn
+from app.schemas.cofounder import MatchList
 from app.schemas.knowledge import KnownTopic, Topic
 from app.services.openai_service import OpenAIFailure
 
@@ -52,21 +53,21 @@ class FakeOpenAI:
     """Returns queued turns and records what it was asked."""
 
     def __init__(self) -> None:
-        self.results: list[AgentTurn | Exception] = []
+        self.results: list[AgentTurn | MatchList | Exception] = []
         self.calls: list[dict] = []
         self.during_call = None
         self.transcript: str | Exception = "I run a bakery"
         self.recordings: list[tuple] = []
 
-    async def generate(self, instructions, data, output_type, on_progress, note=None):
-        self.calls.append({"instructions": instructions, "data": data, "note": note})
+    async def generate(self, instructions, data, output_type, on_progress, note=None, kind="reply"):
+        self.calls.append({"instructions": instructions, "data": data, "note": note, "kind": kind})
         if self.during_call:
             await self.during_call()
         result = self.results.pop(0) if self.results else OpenAIFailure()
         if isinstance(result, Exception):
             raise result
         fields = result.model_dump(mode="json")
-        reply = fields.pop("reply")
+        reply = fields.pop("reply", "")
         for end in range(1, len(reply) + 1):
             on_progress({**fields, "reply": reply[:end]})
         return result

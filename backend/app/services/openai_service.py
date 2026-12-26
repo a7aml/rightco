@@ -9,7 +9,7 @@ from openai.types.responses import ResponseUsage
 from pydantic import BaseModel
 from pydantic_core import from_json
 
-from app.schemas.spending import Usage
+from app.schemas.spending import CallKind, Usage
 from app.services.spending_service import Call, SpendingService
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,7 @@ class OpenAIService:
         output_type: type[Output],
         on_progress: Callable[[dict[str, Any]], None],
         note: str | None = None,
+        kind: CallKind = "reply",
     ) -> Output:
         """Ask for structured output, reporting the incomplete object as it arrives.
 
@@ -57,7 +58,7 @@ class OpenAIService:
         """
         messages = _build_messages(instructions, data, note)
         call = await self._spending.reserve(
-            "correction" if note else "reply", self._model, _highest_usage(messages, output_type)
+            "correction" if note else kind, self._model, _highest_usage(messages, output_type)
         )
         response = None
         try:

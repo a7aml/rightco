@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -20,6 +21,9 @@ SECRET = get_settings().jwt_secret.get_secret_value()
 
 ID = str(uuid4())
 PRIVATE = [
+    ("GET", "/api/cofounders", None),
+    ("POST", "/api/cofounders/search", None),
+    ("POST", "/api/connections", {"person_id": ID}),
     ("POST", "/api/conversations", None),
     ("GET", "/api/conversations/current", None),
     ("GET", "/api/conversations/{id}", None),
@@ -30,6 +34,9 @@ PRIVATE = [
     ("GET", "/api/conversations/{id}/profile", None),
     ("PATCH", "/api/conversations/{id}/profile/story", {"summary": "x"}),
     ("POST", "/api/conversations/{id}/profile/confirm", None),
+    ("GET", "/api/cofounders/{id}", None),
+    ("POST", "/api/connections/{id}/accept", None),
+    ("POST", "/api/connections/{id}/decline", None),
 ]
 
 
@@ -127,7 +134,7 @@ def test_every_endpoint_is_listed_here_or_is_public():
     public = {f"/api/auth/{name}" for name in ("signup", "login", "refresh", "logout")}
     private = {("POST", "/api/auth/logout-all")} | {(method, path) for method, path, _ in PRIVATE}
     found = {
-        (method.upper(), path.replace("{conversation_id}", "{id}").replace("{topic}", "story"))
+        (method.upper(), re.sub(r"{\w+_id}", "{id}", path).replace("{topic}", "story"))
         for path, methods in app.openapi()["paths"].items()
         for method in methods
     }
@@ -139,7 +146,7 @@ async def test_logout_everywhere_needs_a_token(client):
     assert response.status_code == 401
 
 
-@pytest.mark.parametrize(("method", "path", "body"), PRIVATE[2:])
+@pytest.mark.parametrize(("method", "path", "body"), PRIVATE[5:])
 async def test_other_peoples_data_does_not_exist(client, openai, pool, method, path, body):
     conversation = (await client.post("/api/conversations")).json()["id"]
     await pool.execute("update conversations set status = 'completed', reply_started_at = null")

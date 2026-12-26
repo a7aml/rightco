@@ -59,3 +59,7 @@ async def limit_messages(user_id: UserId, pool: Pool) -> None:
 
 async def limit_recordings(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_recordings(pool, user_id)
+
+
+async def limit_searches(user_id: UserId, pool: Pool) -> None:
+    await rate_limit_service.check_searches(pool, user_id)

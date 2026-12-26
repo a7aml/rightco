@@ -1,0 +1,108 @@
+"""Add 100 mock people with finished profiles, and write their logins to table.txt.
+
+python -m scripts.load_mock_people
+"""
+
+import asyncio
+import csv
+import secrets
+from pathlib import Path
+
+import asyncpg
+
+from app.config import get_settings
+from app.database import create_pool
+from app.schemas.knowledge import Topic
+from app.services.password_service import hash_password
+
+PEOPLE_FILE = Path(__file__).parent / "mock_people.csv"
+LOGINS_FILE = Path(__file__).parents[2] / "table.txt"
+FIRST_MESSAGE = "Hi, I'm Rightco. This is a mock conversation, made for testing."
+LAST_MESSAGE = "I have what I need. Your profile is ready."
+
+
+async def load(pool: asyncpg.Pool, logins_file: Path) -> int:
+    if await pool.fetchval("select exists (select 1 from users where is_mock)"):
+        raise SystemExit("The mock people are already in the database.")
+    with PEOPLE_FILE.open(encoding="utf-8", newline="") as file:
+        people = list(csv.DictReader(file, delimiter="|"))
+    logins = [(p["name"], email_of(p["name"]), secrets.token_urlsafe(12)) for p in people]
+    hashes = await asyncio.gather(*[hash_password(password) for _, _, password in logins])
+    async with pool.acquire() as conn, conn.transaction():
+        ids = await _add_users(conn, logins, hashes)
+        await _add_topics(conn, ids, people)
+        # Written before the commit, so the accounts never exist without their passwords.
+        await asyncio.to_thread(logins_file.write_text, format_table(logins), "utf-8")
+    return len(people)
+
+
+def email_of(name: str) -> str:
+    return f"mock.{name.lower().replace(' ', '.')}@example.com"
+
+
+def format_table(logins: list[tuple[str, str, str]]) -> str:
+    rows = [("Name", "Email", "Password"), *logins]
+    lines = [f"{name:<24}{email:<46}{password}".rstrip() for name, email, password in rows]
+    return "Mock people only. Do not share or commit this file.\n\n" + "\n".join(lines) + "\n"
+
+
+async def _add_users(
+    conn: asyncpg.Connection, logins: list[tuple[str, str, str]], hashes: list[str]
+) -> list[str]:
+    """Return the ids of their finished conversations, in the same order."""
+    rows = await conn.fetch(
+        """
+        with people as (
+            select * from unnest($1::text[], $2::text[], $3::text[]) as p (name, email, hash)
+        ), added as (
+            insert into users (name, email, password_hash, is_mock)
+            select name, email, hash, true from people returning id, email
+        ), started as (
+            insert into conversations (user_id, status, profile_confirmed_at)
+            select id, 'completed', now() from added returning id, user_id
+        )
+        select added.email, started.id from started join added on added.id = started.user_id
+        """,
+        [name for name, _, _ in logins],
+        [email for _, email, _ in logins],
+        hashes,
+    )
+    ids = {row["email"]: row["id"] for row in rows}
+    return [ids[email] for _, email, _ in logins]
+
+
+async def _add_topics(
+    conn: asyncpg.Connection, conversation_ids: list[str], people: list[dict[str, str]]
+) -> None:
+    topics = [
+        (conversation_id, topic.value, person[topic])
+        for conversation_id, person in zip(conversation_ids, people, strict=True)
+        for topic in Topic
+    ]
+    await conn.execute(
+        """
+        insert into topics (conversation_id, topic, understanding, summary, facts, missing)
+        select id, topic, 'enough', summary, '{}', '{}'
+        from unnest($1::uuid[], $2::text[], $3::text[]) as t (id, topic, summary)
+        """,
+        *map(list, zip(*topics, strict=True)),
+    )
+    await conn.execute(
+        """
+        insert into messages (conversation_id, role, content)
+        select id, 'agent', content from unnest($1::uuid[]) as c (id)
+        cross join unnest($2::text[]) as m (content)
+        """,
+        conversation_ids,
+        [FIRST_MESSAGE, LAST_MESSAGE],
+    )
+
+
+async def main() -> None:
+    async with await create_pool(get_settings().database_url.get_secret_value()) as pool:
+        count = await load(pool, LOGINS_FILE)
+    print(f"Added {count} mock people. Their logins are in {LOGINS_FILE}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

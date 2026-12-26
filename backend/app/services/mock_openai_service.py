@@ -4,7 +4,9 @@ from collections.abc import Callable
 from typing import Any
 
 from app.schemas.agent import AgentTurn
+from app.schemas.cofounder import MatchList
 from app.services.openai_service import OpenAIFailure
+from app.services.search_service import MAX_SUGGESTIONS
 
 FAIL_WORD = "fail"
 
@@ -63,12 +65,16 @@ class MockOpenAIService:
         self,
         _instructions: str,
         data: str,
-        _output_type: type[AgentTurn],
+        output_type: type[AgentTurn] | type[MatchList],
         on_progress: Callable[[dict[str, Any]], None],
         _note: str | None = None,
-    ) -> AgentTurn:
+        **_,
+    ) -> AgentTurn | MatchList:
         body = data.removeprefix("<untrusted_data>\n").removesuffix("\n</untrusted_data>")
         known = json.loads(body)
+        if output_type is MatchList:
+            await asyncio.sleep(1.5)
+            return _build_matches(len(known["people"]))
         answers = [m["text"] for m in known["conversation"] if m["from"] == "user"]
         await asyncio.sleep(1.5)
         if answers[-1].strip().lower() == FAIL_WORD and not self._failed:
@@ -90,6 +96,17 @@ class MockOpenAIService:
 
     async def close(self) -> None:
         pass
+
+
+def _build_matches(people: int) -> MatchList:
+    texts = {
+        "reason": "Test mode: they sell to small shops every day, which you still have to learn.",
+        "concern": "Test mode: ask how many hours a week they can really give.",
+        "introduction": "Test mode: the person I work with builds apps for bakeries and needs "
+        "someone who can sell. Your experience looks like a good fit.",
+    }
+    numbers = range(1, min(people, MAX_SUGGESTIONS) + 1)
+    return MatchList(matches=[{"number": number, **texts} for number in numbers])
 
 
 def _build_turn(step: int, contradictions: list[dict[str, Any]]) -> AgentTurn:

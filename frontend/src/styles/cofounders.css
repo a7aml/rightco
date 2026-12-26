@@ -1,0 +1,79 @@
+.people {
+  padding-bottom: var(--space-l);
+}
+
+.people li {
+  padding: var(--space-m) 0;
+  border-top: 1px solid var(--line);
+}
+
+.people > ol,
+.people > ul {
+  margin: var(--space-s) 0;
+}
+
+.people p,
+.cofounders blockquote {
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+.together,
+.person {
+  font-size: var(--text-title);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.together {
+  padding-bottom: var(--space-l);
+}
+
+.person {
+  margin-top: var(--space-s);
+}
+
+.why {
+  margin: var(--space-m) 0;
+  padding: var(--space-m);
+  border-radius: var(--radius);
+}
+
+.cofounders .field {
+  grid-template-columns: 14rem minmax(0, 1fr);
+}
+
+.cofounders .field h3 {
+  font-size: var(--text-body);
+}
+
+.cofounders blockquote {
+  margin: 0;
+  padding-left: var(--space-m);
+  border-left: 4px solid var(--yellow);
+}
+
+.choices {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-m);
+}
+
+.mock {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+  vertical-align: middle;
+  color: var(--navy);
+  background: var(--yellow);
+}
+
+@media (max-width: 56rem) {
+  .cofounders .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

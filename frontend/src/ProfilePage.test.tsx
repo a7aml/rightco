@@ -82,7 +82,7 @@ test('confirms, and an edit afterwards asks for confirmation again', async () =>
   openProfile({ [CONFIRM]: done, [EDIT]: done })
   await screen.findByText('You bake.')
   click('Confirm my profile')
-  await screen.findByText('Your profile is confirmed. Matching is not open yet.')
+  await screen.findByText('Your profile is confirmed. You can now find a co-founder and see your requests.')
   click('Edit Your story')
   fireEvent.change(screen.getByLabelText('Your story'), { target: { value: 'New' } })
   click('Save')

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-const VIEWS = ['home', 'signup', 'login', 'chat', 'profile'] as const
+const VIEWS = ['home', 'signup', 'login', 'chat', 'profile', 'cofounders'] as const
 
 export type View = (typeof VIEWS)[number]
 

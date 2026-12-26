@@ -1,10 +1,10 @@
-import json
 from collections.abc import Callable
 from typing import Any
 
 from app.schemas.agent import AgentDecision, AgentTurn
 from app.schemas.conversation import Message
 from app.schemas.knowledge import Knowledge, Topic
+from app.services.data_block import build_data_block
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import INSTRUCTIONS
 from app.services.reply_stream import OnText
@@ -17,7 +17,7 @@ async def next_turn(
     openai: OpenAIService, knowledge: Knowledge, messages: list[Message], on_text: OnText
 ) -> AgentTurn:
     """Get the agent's next turn, giving it one chance to fix a turn that breaks the rules."""
-    data = build_data_block(knowledge, messages)
+    data = describe_conversation(knowledge, messages)
     note = None
     for _ in range(MAX_ATTEMPTS):
         on_progress = show_reply_when_allowed(knowledge, on_text)
@@ -53,15 +53,14 @@ def show_reply_when_allowed(
     return handle
 
 
-def build_data_block(knowledge: Knowledge, messages: list[Message]) -> str:
-    data = {
-        "known_topics": [topic.model_dump(mode="json") for topic in knowledge.topics],
-        "contradictions": [c.model_dump(mode="json") for c in knowledge.contradictions],
-        "conversation": [{"from": m.role, "text": m.content} for m in messages],
-    }
-    # Escaping "<" stops user text from closing the data block early.
-    encoded = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    return f"<untrusted_data>\n{encoded}\n</untrusted_data>"
+def describe_conversation(knowledge: Knowledge, messages: list[Message]) -> str:
+    return build_data_block(
+        {
+            "known_topics": [topic.model_dump(mode="json") for topic in knowledge.topics],
+            "contradictions": [c.model_dump(mode="json") for c in knowledge.contradictions],
+            "conversation": [{"from": m.role, "text": m.content} for m in messages],
+        }
+    )
 
 
 def find_problem(knowledge: Knowledge, turn: AgentTurn) -> str | None:
