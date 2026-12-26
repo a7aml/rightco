@@ -3,7 +3,7 @@ from uuid import UUID
 
 import asyncpg
 
-from app.models.cofounder_model import PERSON
+from app.models.cofounder_model import CONFIRMED_SUMMARIES, PERSON
 from app.schemas.cofounder import Connection, ConnectionStatus
 from app.schemas.interview import InterviewResult
 
@@ -62,6 +62,8 @@ async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) 
         f"""
         select c.id, {PERSON} as person, c.sender_id = $1 as sent_by_me, c.status, c.introduction,
             c.alignment, c.interview_summary,
+            -- Everyone listed here can already read this on the other person's profile.
+            {CONFIRMED_SUMMARIES} ->> 'project_and_stage' as project,
             -- Only the person who was interviewed can open the interview.
             (select id from conversations where connection_id = c.id and user_id = $1)
                 as interview_id

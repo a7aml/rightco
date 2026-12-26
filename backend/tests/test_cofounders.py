@@ -351,6 +351,21 @@ async def test_test_mode_interviews_for_free(client, suggested, pool, monkeypatc
     assert (await connections(client))[0]["result"]["alignment"] == "partly"
 
 
+async def test_the_list_shows_the_confirmed_project_and_nothing_private(client, suggested):
+    person_id, person = suggested[0]
+    url = f"/api/conversations/{(await person.get('/api/conversations/current')).json()['id']}"
+    await person.patch(f"{url}/profile/project_and_stage", json={"summary": "You bake bread."})
+    await person.post(f"{url}/profile/confirm")
+    await connect(client, person_id)
+    response = await client.get("/api/cofounders")
+    assert response.json()["connections"][0]["project"] == "You bake bread."
+    assert (await connections(person))[0]["project"] == "s"
+    assert SECRET_MONEY not in response.text
+
+    await person.patch(f"{url}/profile/project_and_stage", json={"summary": "Not ready"})
+    assert (await connections(client))[0]["project"] is None
+
+
 async def test_unconfirmed_text_is_not_shared(client, suggested):
     person_id, person = suggested[0]
     current = (await person.get("/api/conversations/current")).json()

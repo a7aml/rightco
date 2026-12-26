@@ -52,6 +52,8 @@ class Connection(BaseModel):
     sent_by_me: bool
     status: ConnectionStatus
     introduction: str
+    # Nothing while they are changing their profile.
+    project: str | None
     interview_id: UUID | None
     result: InterviewResult | None
 
