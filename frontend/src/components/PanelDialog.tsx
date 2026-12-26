@@ -1,25 +1,30 @@
-import { useRef } from 'react'
+import { NotebookText } from 'lucide-react'
+import { useState } from 'react'
 import { TOPIC_LABELS, countUnderstood } from '../api/profile'
+import { TABLET, useMedia } from '../hooks/useMedia'
 import type { ProfileState } from '../hooks/useProfile'
+import { Sheet } from './Sheet'
 import { UnderstandingPanel } from './UnderstandingPanel'
 
-/** The side panel on phones, opened from a button. */
+/** The side panel on smaller screens, opened from a button. */
 export function PanelDialog(props: ProfileState) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const { profile } = props
-  const understood = profile ? countUnderstood(profile) : 0
+  const isTablet = useMedia(TABLET)
+  const [isOpen, setIsOpen] = useState(false)
+  const understood = props.profile ? countUnderstood(props.profile) : 0
 
   return (
     <>
-      <button className="link" onClick={() => dialog.current?.showModal()}>
-        What I understand ({understood} of {TOPIC_LABELS.length})
+      <button className="tool" onClick={() => setIsOpen(true)}>
+        <NotebookText />
+        {isTablet ? `What I understand ${understood} of ${TOPIC_LABELS.length}` : 'Notes'}
       </button>
-      <dialog ref={dialog} className="on-pale" aria-label="What I understand about you">
-        <button className="link" onClick={() => dialog.current?.close()}>
-          Close
-        </button>
+      <Sheet
+        label="What I understand about you"
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+      >
         <UnderstandingPanel {...props} />
-      </dialog>
+      </Sheet>
     </>
   )
 }

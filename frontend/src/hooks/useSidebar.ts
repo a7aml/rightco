@@ -1,19 +1,10 @@
-import { useState } from 'react'
 import { WIDE, useMedia } from './useMedia'
+import { useStoredChoice } from './useStoredChoice'
 
-const KEY = 'sidebar'
-
-/** Small screens start with icons only, until the user chooses. The choice is remembered. */
+/** Small screens start with icons only, until the user chooses. */
 export function useSidebar() {
   const isWide = useMedia(WIDE)
-  const [choice, setChoice] = useState(() => localStorage.getItem(KEY))
+  const [choice, choose] = useStoredChoice('sidebar')
   const collapsed = choice ? choice === 'collapsed' : !isWide
-
-  function toggle() {
-    const next = collapsed ? 'expanded' : 'collapsed'
-    localStorage.setItem(KEY, next)
-    setChoice(next)
-  }
-
-  return { collapsed, toggle }
+  return { collapsed, toggle: () => choose(collapsed ? 'expanded' : 'collapsed') }
 }

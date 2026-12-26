@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import type { Message } from '../api/conversations'
+import type { Message, ProfileChange } from '../api/conversations'
 import { ThinkingLine } from './ThinkingLine'
 
 const NAMES = { user: 'You', agent: 'Rightco' }
@@ -28,10 +28,11 @@ interface Props {
   thinking: boolean
   partialReply: string
   onLoadOlder: () => void
+  showChange?: (change: ProfileChange) => ReactNode
 }
 
 export function MessageList(props: Props) {
-  const { messages, hasMore, busy, thinking, partialReply, onLoadOlder } = props
+  const { messages, hasMore, busy, thinking, partialReply, onLoadOlder, showChange } = props
   const list = useRef<HTMLDivElement>(null)
   const isAtEnd = useRef(true)
   const last = messages.at(-1)
@@ -46,6 +47,16 @@ export function MessageList(props: Props) {
     // Someone reading an earlier message is never pulled away from it.
     if (isAtEnd.current) list.current!.scrollTop = list.current!.scrollHeight
   }, [lastId, thinking, partialReply])
+
+  useEffect(() => {
+    // Something new below the list, such as a notice, must not cover the last message.
+    const element = list.current!
+    const observer = new ResizeObserver(() => {
+      if (isAtEnd.current) element.scrollTop = element.scrollHeight
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   function handleScroll() {
     const { scrollHeight, scrollTop, clientHeight } = list.current!
@@ -69,6 +80,7 @@ export function MessageList(props: Props) {
       {messages.map((message) => (
         <MessageBubble key={message.id} role={message.role}>
           <p>{message.content}</p>
+          {showChange && message.changes?.map(showChange)}
         </MessageBubble>
       ))}
       {thinking && (

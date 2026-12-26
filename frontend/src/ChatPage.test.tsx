@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
+import type { Message } from './api/conversations'
 import App from './App'
 import {
   GREETING,
   chatIsReady,
   controlledStream,
   conversation,
+  failure,
   makeProfile,
   mockServer,
   resetBrowser,
@@ -105,7 +107,7 @@ test('a failed panel keeps the chat usable and can be tried again', async () => 
 test('on phones the panel is behind a button', async () => {
   await openChat({}, false)
   expect(screen.queryByRole('complementary')).toBeNull()
-  await screen.findByRole('button', { name: 'What I understand (0 of 8)' })
+  await screen.findByRole('button', { name: 'Notes' })
 })
 
 test('messages are shown as text, never as HTML', async () => {
@@ -121,4 +123,120 @@ test('messages are shown as text, never as HTML', async () => {
 test.each([true, false])('the test mode label follows the backend: %s', async (testMode) => {
   await openChat({ 'POST /auth/refresh': () => session('token', 'mock-user', testMode) })
   expect(screen.queryByText('Test mode') !== null).toBe(testMode)
+})
+
+const CHANGE = { id: 7, topic: 'time_commitment', summary: '10 hours a week', undone: false } as const
+const CHANGED: Message = { id: 2, role: 'agent', content: 'Noted.', changes: [CHANGE] }
+const UNDO = 'POST /conversations/abc/profile/changes/7/undo'
+const commitment = (summary: string) => () =>
+  Response.json(
+    makeProfile('completed', { time_commitment: { understanding: 'enough', summary } }),
+  )
+const changedChat = {
+  'GET /conversations/current': () => conversation('completed', GREETING, CHANGED),
+  [PROFILE]: commitment('10 hours a week'),
+}
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const log = () => within(screen.getByRole('log'))
+
+test('a change to the profile is shown in the chat and can be undone', async () => {
+  const server = await openChat({ ...changedChat, [UNDO]: () => new Response(null, { status: 204 }) })
+  expect(log().getByText('10 hours a week').tagName).toBe('MARK')
+  await screen.findByRole('button', { name: 'Undo the change to Commitment' })
+
+  server.routes[PROFILE] = commitment('Full-time')
+  click('Undo the change to Commitment')
+  await log().findByText('Commitment is back to what it was')
+  await within(screen.getByRole('complementary')).findByText('Full-time')
+  expect(screen.queryByRole('button', { name: 'Undo the change to Commitment' })).toBeNull()
+})
+
+test('a failed undo says so and can be tried again', async () => {
+  await openChat({ ...changedChat, [UNDO]: () => failure(500, 'Not undone.') })
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo the change to Commitment' }))
+  await screen.findByText('Not undone.')
+  await screen.findByRole('button', { name: 'Undo the change to Commitment' })
+})
+
+test('a change that was replaced since has no Undo', async () => {
+  await openChat({ ...changedChat, [PROFILE]: commitment('Full-time') })
+  await within(screen.getByRole('complementary')).findByText('Full-time')
+  expect(screen.queryByRole('button', { name: 'Undo the change to Commitment' })).toBeNull()
+})
+
+test('a finished chat still takes messages and links to the profile', async () => {
+  await openChat(changedChat)
+  await screen.findByRole('button', { name: 'See your profile' })
+  type('change my commitment')
+  expect(sendButton().disabled).toBe(false)
+})
+
+test('a new chat opens in the message box and keeps the unsent text', async () => {
+  const welcome: Message = { id: 9, role: 'agent', content: 'Welcome back.' }
+  await openChat({
+    'POST /conversations': () =>
+      Response.json({ id: 'new', status: 'completed', messages: [welcome], has_more: false }),
+    'GET /conversations/new/profile': commitment('Full-time'),
+  })
+  type('Not sent yet')
+  click('New chat')
+  await screen.findByText('Welcome back.')
+  expect(screen.queryByText(GREETING.content)).toBeNull()
+  await waitFor(() => expect(document.activeElement).toBe(input()))
+  expect(input().value).toBe('Not sent yet')
+})
+
+test('a new chat that fails keeps the current one', async () => {
+  await openChat({ 'POST /conversations': () => failure(429, 'Too many.') })
+  click('New chat')
+  await screen.findByText('Too many.')
+  expect(screen.getByText(GREETING.content)).toBeTruthy()
+})
+
+test('past chats can be read but not changed', async () => {
+  const created_at = '2026-05-04T10:00:00Z'
+  const old: Message[] = [{ id: 1, role: 'user', content: 'My old plan' }]
+  const server = await openChat({
+    'GET /conversations': () => failure(500, 'No list.'),
+    'GET /conversations/old': () =>
+      Response.json({ id: 'old', status: 'active', messages: old, has_more: false }),
+  })
+  type('Not sent yet')
+  click('Past chats')
+  await screen.findByText('No list.')
+  server.routes['GET /conversations'] = () =>
+    Response.json({
+      chats: [
+        { id: 'abc', title: null, created_at },
+        { id: 'old', title: 'My old plan', created_at },
+      ],
+      has_more: false,
+    })
+  click('Try again')
+  fireEvent.click(await screen.findByRole('button', { name: /My old plan.*May 4, 2026/ }))
+  await screen.findByText('This is an older chat, so you can only read it.')
+  expect(log().getByText('My old plan')).toBeTruthy()
+  expect(screen.queryByLabelText('Your message')).toBeNull()
+  // The last message is the user's, but opening it here must never ask for a paid answer.
+  expect(server.calls).not.toContain('POST /conversations/old/reply')
+
+  click('Back to your current chat')
+  expect(input().value).toBe('Not sent yet')
+})
+
+test('the panel can be hidden, and stays hidden', async () => {
+  await openChat()
+  click('Hide')
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(localStorage.getItem('panel')).toBe('hidden')
+  click('What I understand')
+  expect(screen.getByRole('complementary')).toBeTruthy()
+})
+
+test('closing the page with unsent text asks first', async () => {
+  await openChat()
+  const leave = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(leave()).toBe(false)
+  type('Not sent yet')
+  expect(leave()).toBe(true)
 })

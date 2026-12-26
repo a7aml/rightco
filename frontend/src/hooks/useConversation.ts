@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import * as api from '../api/conversations'
 import type { Conversation, Reply } from '../api/conversations'
+import { undoChange } from '../api/profile'
 import { messageOf } from '../errors'
 
 const POLL_MS = 2000
@@ -13,6 +14,14 @@ const withReply = (conversation: Conversation, { status, message }: Reply): Conv
   ...conversation,
   status,
   messages: [...conversation.messages.filter((m) => m.id !== message.id), message],
+})
+
+const withUndone = (conversation: Conversation, changeId: number): Conversation => ({
+  ...conversation,
+  messages: conversation.messages.map((message) => ({
+    ...message,
+    changes: message.changes?.map((c) => (c.id === changeId ? { ...c, undone: true } : c)),
+  })),
 })
 
 /** Another request, such as one from before a refresh, is already generating the answer. */
@@ -104,10 +113,10 @@ export function useConversation(chatOpen: boolean, interviewId?: string) {
     if (needsAnswer) void run(async () => setConversation(await answer(conversation, showText)))
   }, [needsAnswer, conversation, run, showText])
 
-  /** Begin again. The old conversation stays saved, but is no longer shown. */
-  const startOver = () => {
-    setConversation(null)
-    return run(start)
+  async function undo(changeId: number) {
+    if (!conversation) return
+    await undoChange(conversation.id, changeId)
+    setConversation((now) => now && withUndone(now, changeId))
   }
 
   /** Returns false when the message was not saved, so the composer can restore the draft. */
@@ -122,7 +131,8 @@ export function useConversation(chatOpen: boolean, interviewId?: string) {
       setConversation(pending)
       try {
         const reply = await api.sendMessage(conversation.id, content, showText)
-        setConversation(withReply(pending, reply))
+        // A change may have been undone while the agent was answering.
+        setConversation((now) => withReply(now ?? pending, reply))
       } catch (failure) {
         const latest = await api.getConversation(conversation.id).catch(() => conversation)
         setConversation(latest)
@@ -157,8 +167,9 @@ export function useConversation(chatOpen: boolean, interviewId?: string) {
     error,
     partialReply,
     waiting: conversation !== null && isWaiting(conversation),
-    startOver,
+    startNew: () => run(start),
     send,
+    undo,
     stop,
     loadOlder,
     retry: () => run(load),

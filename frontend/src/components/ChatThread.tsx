@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import type { ProfileChange } from '../api/conversations'
 import type { ConversationState } from '../hooks/useConversation'
 import { Composer } from './Composer'
 import type { Draft } from './Composer'
@@ -11,12 +12,15 @@ import { VoiceMode } from './VoiceMode'
 interface Props {
   chat: ConversationState
   draft: Draft
-  /** What to show once the conversation has stopped or finished. */
+  /** Nothing more can be said, as after an interview. */
+  ended?: boolean
+  showChange?: (change: ProfileChange) => ReactNode
+  /** What to show below the messages once the conversation has stopped or finished. */
   children: ReactNode
 }
 
 /** The messages and the ways to answer, by typing or talking. */
-export function ChatThread({ chat, draft, children }: Props) {
+export function ChatThread({ chat, draft, ended = false, showChange, children }: Props) {
   const [voiceOpen, setVoiceOpen] = useState(false)
   const { conversation, busy, waiting, error, partialReply } = chat
 
@@ -32,13 +36,14 @@ export function ChatThread({ chat, draft, children }: Props) {
             thinking={busy && waiting}
             partialReply={partialReply}
             onLoadOlder={chat.loadOlder}
+            showChange={showChange}
           />
         )}
         {error && (
           <ErrorNotice message={error} onRetry={waiting || !conversation ? chat.retry : undefined} />
         )}
         {children}
-        {conversation && conversation.status !== 'completed' && (
+        {conversation && !ended && (
           <Composer
             draft={draft}
             locked={busy || waiting}
@@ -48,7 +53,9 @@ export function ChatThread({ chat, draft, children }: Props) {
           />
         )}
       </main>
-      {voiceOpen && <VoiceMode chat={chat} draft={draft} onClose={() => setVoiceOpen(false)} />}
+      {voiceOpen && (
+        <VoiceMode chat={chat} draft={draft} ended={ended} onClose={() => setVoiceOpen(false)} />
+      )}
     </>
   )
 }

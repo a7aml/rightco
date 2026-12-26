@@ -81,6 +81,21 @@ export function resetBrowser({ wide = true, hash = '' } = {}) {
   setSession(null)
   localStorage.clear()
   vi.stubGlobal('scrollTo', () => {})
+  // The test browser has no layout and no dialogs.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
   history.replaceState(null, '', `/${hash}`)
   vi.stubGlobal('matchMedia', () => ({
     matches: wide,

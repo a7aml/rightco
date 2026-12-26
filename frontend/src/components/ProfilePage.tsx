@@ -12,10 +12,9 @@ interface Props {
   state: ProfileState
   /** Play the "real need" moment, which only follows the end of a conversation. */
   reveal: boolean
-  onStartOver: () => void
 }
 
-export function ProfilePage({ state, reveal, onStartOver }: Props) {
+export function ProfilePage({ state, reveal }: Props) {
   const { error, save, confirm, retry } = state
   // A copy from before the end still has the real need hidden.
   const profile = state.profile?.status === 'completed' ? state.profile : null
@@ -64,9 +63,6 @@ export function ProfilePage({ state, reveal, onStartOver }: Props) {
           />
         </>
       )}
-      <button className="link" onClick={onStartOver}>
-        Start a new conversation
-      </button>
       <div>
         <LogOutButton everywhere />
       </div>

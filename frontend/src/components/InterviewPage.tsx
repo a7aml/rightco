@@ -25,7 +25,7 @@ export function InterviewPage({ interviewId, name, onClose }: Props) {
         )}
       </div>
       <div className="chat-body">
-        <ChatThread chat={chat} draft={{ text, setText }}>
+        <ChatThread chat={chat} draft={{ text, setText }} ended={isFinished}>
           {isFinished && (
             <div className="finish">
               <button className="primary" onClick={onClose}>

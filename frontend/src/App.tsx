@@ -20,6 +20,16 @@ export default function App() {
     if (user && isPublicView) openChatInstead()
   }, [user, isPublicView, openChatInstead])
 
+  const isUnsent = Boolean(user && drafts[user.id]?.trim())
+
+  useEffect(() => {
+    if (!isUnsent) return
+    // The browser asks before it closes the page and loses the text.
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    addEventListener('beforeunload', warn)
+    return () => removeEventListener('beforeunload', warn)
+  }, [isUnsent])
+
   if (user) {
     const setDraft = (update: (text: string) => string) =>
       setDrafts((all) => ({ ...all, [user.id]: update(all[user.id] ?? '') }))

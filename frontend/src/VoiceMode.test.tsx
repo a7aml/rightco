@@ -42,13 +42,6 @@ function allowMicrophone(getUserMedia: () => Promise<unknown>) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-    this.dispatchEvent(new Event('close'))
-  }
   allowMicrophone(async () => ({ getTracks: () => [{ stop: stopTrack }] }))
   vi.stubGlobal('MediaRecorder', FakeRecorder)
   vi.stubGlobal('AudioContext', FakeAudioContext)

@@ -53,7 +53,7 @@ const STEPS = [
   },
   {
     title: 'Confirm your profile',
-    text: 'Read it, correct it, and confirm it when it sounds like you. Matching is not open yet.',
+    text: 'Read it, correct it, and confirm it when it sounds like you.',
     preview: (
       <dl className="preview-list">
         <dt>Commitment</dt>

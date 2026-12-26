@@ -20,11 +20,13 @@ const LABELS: Record<VoicePhase, string> = {
 interface Props {
   chat: ConversationState
   draft: Draft
+  /** Nothing more can be said. */
+  ended: boolean
   onClose: () => void
 }
 
 /** A full-screen spoken version of the chat. It opens listening. */
-export function VoiceMode({ chat, draft, onClose }: Props) {
+export function VoiceMode({ chat, draft, ended, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isOpen = useRef(false)
   const [transcribing, setTranscribing] = useState(false)
@@ -46,6 +48,7 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
   const recorder = useRecorder((audio) => (submitted.current ? void showWords(audio) : setUnsent(audio)))
   const { start, cancel } = recorder
   const isCompleted = conversation?.status === 'completed'
+  const [wasCompleted] = useState(isCompleted)
   const phase = findPhase()
   const canSubmit = phase === 'listening' || unsent !== null
 
@@ -82,7 +85,10 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
   function findLabel() {
     if (words !== null) return 'Check your words, then press Send'
     if (unsent) return 'Time is up. Press Submit to see your words'
-    return isCompleted && phase === 'ready' ? 'We are done. Close to continue' : LABELS[phase]
+    if (phase !== 'ready' || !isCompleted || wasCompleted) return LABELS[phase]
+    return ended
+      ? 'We are done. Close to continue'
+      : 'Your profile is ready. Close to see it, or tap to speak'
   }
 
   async function showWords(audio: Blob) {
@@ -149,7 +155,7 @@ export function VoiceMode({ chat, draft, onClose }: Props) {
           label={label}
           stream={recorder.stream}
           disabled={
-            canSubmit || phase === 'thinking' || (phase === 'ready' && (isCompleted || waiting))
+            canSubmit || phase === 'thinking' || (phase === 'ready' && (ended || waiting))
           }
           onClick={handleTap}
         />

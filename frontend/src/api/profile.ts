@@ -36,6 +36,9 @@ export const TOPIC_LABELS: [TopicName, string][] = [
   ['working_style', 'Working style'],
 ]
 
+export const labelOf = (name: TopicName) =>
+  TOPIC_LABELS.find(([topic]) => topic === name)?.[1] ?? 'What you said you need'
+
 export const findTopic = (profile: Profile, name: TopicName) =>
   profile.topics.find((topic) => topic.topic === name)
 
@@ -46,5 +49,8 @@ export const getProfile = (id: string) => request<Profile>(`/conversations/${id}
 
 export const saveSummary = (id: string, topic: TopicName, summary: string) =>
   request<void>(`/conversations/${id}/profile/${topic}`, 'PATCH', { summary })
+
+export const undoChange = (id: string, changeId: number) =>
+  request<void>(`/conversations/${id}/profile/changes/${changeId}/undo`, 'POST')
 
 export const confirmProfile = (id: string) => request<void>(`/conversations/${id}/profile/confirm`, 'POST')

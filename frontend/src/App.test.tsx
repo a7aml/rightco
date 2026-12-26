@@ -69,7 +69,7 @@ test('a failed start can be tried again', async () => {
   await screen.findByText(GREETING.content)
 })
 
-test('a finished conversation leads to the profile, and can be started over', async () => {
+test('a finished conversation leads to the profile, and a new chat can follow', async () => {
   resetBrowser()
   mockServer({
     [CURRENT]: () => conversation('completed', UNANSWERED, ANSWER),
@@ -78,9 +78,9 @@ test('a finished conversation leads to the profile, and can be started over', as
   render(<App />)
   await click('See your profile')
   expect(location.hash).toBe('#profile')
-  await click('Start a new conversation')
+  fireEvent.click(await link('Chat'))
+  await click('New chat')
   await screen.findByText(GREETING.content)
-  expect(location.hash).toBe('#chat')
   expect(screen.queryByText(ANSWER.content)).toBeNull()
 })
 

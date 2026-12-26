@@ -4,7 +4,6 @@
   justify-items: center;
   gap: var(--space-s);
   text-align: center;
-  background: radial-gradient(circle at 50% 60%, #0a55a8, var(--navy) 65%);
 }
 
 .voice > .link {
@@ -22,16 +21,14 @@
 
 .orb {
   --level: 0;
-  --glow: var(--pale-blue);
   width: clamp(9rem, 28vmin, 14rem);
   aspect-ratio: 1;
   margin: var(--space-m);
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--white), var(--glow) 35%, var(--blue) 100%);
-  box-shadow:
-    0 0 0 calc(0.75rem + var(--level) * 3rem) rgb(196 222 253 / 0.18),
-    0 0 calc(3rem + var(--level) * 6rem) var(--glow);
+  background: var(--pale-blue);
+  /* A flat ring that grows with the voice. */
+  box-shadow: 0 0 0 calc(0.75rem + var(--level) * 3rem) var(--blue);
   transform: scale(calc(1 + var(--level) * 0.2));
 }
 
@@ -40,7 +37,7 @@
 }
 
 .orb.ready {
-  box-shadow: 0 0 2rem rgb(196 222 253 / 0.4);
+  background: var(--blue);
 }
 
 .orb.thinking {
@@ -48,7 +45,7 @@
 }
 
 .orb.speaking {
-  --glow: var(--yellow);
+  background: var(--white);
   animation: breathe var(--motion-marker) ease-in-out infinite alternate;
 }
 
@@ -58,8 +55,6 @@
 
 .voice .primary {
   padding-inline: 2.5rem;
-  color: var(--navy);
-  background: var(--yellow);
 }
 
 /* Hidden rather than removed, so the orb does not jump. */

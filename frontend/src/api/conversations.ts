@@ -1,11 +1,21 @@
 import { ApiError, open, request, unreachable } from './client'
+import type { TopicName } from './profile'
 
 export type Status = 'active' | 'stopped' | 'completed'
+
+/** Something in the profile that a reply changed. */
+export interface ProfileChange {
+  id: number
+  topic: TopicName
+  summary: string
+  undone: boolean
+}
 
 export interface Message {
   id: number
   role: 'user' | 'agent'
   content: string
+  changes?: ProfileChange[]
 }
 
 export interface Conversation {
@@ -13,6 +23,13 @@ export interface Conversation {
   status: Status
   messages: Message[]
   has_more: boolean
+}
+
+export interface ChatSummary {
+  id: string
+  /** The user's first message, or null when they have not written yet. */
+  title: string | null
+  created_at: string
 }
 
 export interface Reply {
@@ -50,11 +67,17 @@ async function requestStream(
   }
 }
 
+/** Starts a chat that keeps the profile. A latest chat without an answer is used again. */
 export const startConversation = () => request<Conversation>('/conversations', 'POST')
 
 /** The user's latest conversation, or null if they never started one. */
 export const getCurrentConversation = () =>
   request<Conversation | null>('/conversations/current')
+
+export const getChats = (before?: string) =>
+  request<{ chats: ChatSummary[]; has_more: boolean }>(
+    `/conversations${before ? `?before=${before}` : ''}`,
+  )
 
 export const getConversation = (id: string, before?: number) =>
   request<Conversation>(`/conversations/${id}${before ? `?before=${before}` : ''}`)

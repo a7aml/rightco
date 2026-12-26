@@ -42,11 +42,6 @@ export function Workspace({ page, openView, userName, draft }: Props) {
     openView('profile')
   }
 
-  function startOver() {
-    void chat.startOver()
-    openView('chat')
-  }
-
   function renderPage() {
     switch (page) {
       case 'chat':
@@ -55,13 +50,12 @@ export function Workspace({ page, openView, userName, draft }: Props) {
             chat={chat}
             profile={profile}
             draft={draft}
-            onStartOver={startOver}
             onOpenProfile={openProfile}
           />
         )
       case 'profile':
         return conversation?.status === 'completed' ? (
-          <ProfilePage state={profile} reveal={reveal} onStartOver={startOver} />
+          <ProfilePage state={profile} reveal={reveal} />
         ) : (
           <main className="page-body">
             <h1>Your profile</h1>
