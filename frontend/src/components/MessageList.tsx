@@ -3,21 +3,26 @@ import type { ReactNode } from 'react'
 import type { Message, ProfileChange } from '../api/conversations'
 import { ThinkingLine } from './ThinkingLine'
 
-const NAMES = { user: 'You', agent: 'Rightco' }
+const AGENT_NAME = 'Rightco'
 const NEAR_END_PX = 80
 
 interface BubbleProps {
   role: Message['role']
+  /** Who writes on the other side, when it is not the agent. */
+  otherName?: string
   children: ReactNode
   hidden?: boolean
   /** Moves up into place, for a message that was not there before. */
   rises?: boolean
 }
 
-export function MessageBubble({ role, children, hidden, rises }: BubbleProps) {
+export function MessageBubble(props: BubbleProps) {
+  const { role, otherName = AGENT_NAME, children, hidden, rises } = props
   return (
     <div className={`message ${role} ${rises ? 'rises' : ''}`} aria-hidden={hidden}>
-      <span className={role === 'user' ? 'sr-only' : 'name'}>{NAMES[role]}</span>
+      <span className={role === 'user' ? 'sr-only' : 'name'}>
+        {role === 'user' ? 'You' : otherName}
+      </span>
       {children}
     </div>
   )
@@ -25,6 +30,7 @@ export function MessageBubble({ role, children, hidden, rises }: BubbleProps) {
 
 interface Props {
   messages: Message[]
+  otherName?: string
   hasMore: boolean
   busy: boolean
   thinking: boolean
@@ -34,7 +40,7 @@ interface Props {
 }
 
 export function MessageList(props: Props) {
-  const { messages, hasMore, busy, thinking, partialReply, onLoadOlder, showChange } = props
+  const { messages, otherName, hasMore, busy, thinking, partialReply, onLoadOlder, showChange } = props
   const list = useRef<HTMLDivElement>(null)
   const isAtEnd = useRef(true)
   const last = messages.at(-1)
@@ -84,11 +90,12 @@ export function MessageList(props: Props) {
         </button>
       )}
       {messages.map((message, index) => (
-        // An answer already rose into place as the thinking line it replaces.
+        // The agent's answer already rose into place as the thinking line it replaces.
         <MessageBubble
           key={message.id}
           role={message.role}
-          rises={message.role === 'user' && isNew(index)}
+          otherName={otherName}
+          rises={isNew(index) && (message.role === 'user' || otherName !== undefined)}
         >
           <p>{message.content}</p>
           {showChange && message.changes?.map((change) => showChange(change, isNew(index)))}

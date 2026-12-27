@@ -35,6 +35,20 @@
   text-decoration-thickness: 2px;
 }
 
+/* Above the area of the button that opens the person. */
+.connections .primary {
+  position: relative;
+  z-index: 1;
+}
+
+.connection-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-m);
+  align-self: end;
+  justify-self: end;
+}
+
 .connection-status {
   font-weight: 500;
 }
@@ -50,11 +64,6 @@
 
 .connections dt {
   color: var(--grey);
-}
-
-.connections .link {
-  align-self: end;
-  justify-self: end;
 }
 
 .people li {
@@ -138,7 +147,7 @@
     margin-bottom: var(--space-s);
   }
 
-  .connections .link {
+  .connection-actions {
     justify-self: start;
   }
 }

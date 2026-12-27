@@ -41,6 +41,8 @@ PRIVATE = [
     ("POST", "/api/connections/{id}/decline", None),
     ("POST", "/api/connections/{id}/confirm", None),
     ("POST", "/api/connections/{id}/reject", None),
+    ("GET", "/api/connections/{id}/messages", None),
+    ("POST", "/api/connections/{id}/messages", {"content": "Hi"}),
 ]
 
 

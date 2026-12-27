@@ -21,8 +21,10 @@ LIMITS = {
     "messages-user": {MINUTE: 15, DAY: 100},
     "recordings-user": {MINUTE: 15, DAY: 100},
     "searches-user": {MINUTE: 3, DAY: 10},
+    "direct-messages-user": {MINUTE: 30, DAY: 1000},
 }
 TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again."
+TOO_MANY_MESSAGES = "You have sent too many messages. Please wait and try again."
 
 Database = asyncpg.Pool | asyncpg.Connection
 
@@ -50,8 +52,12 @@ async def check_messages(pool: asyncpg.Pool, user_id: UUID) -> None:
         pool,
         "messages-user",
         str(user_id),
-        "You have sent too many messages. Please wait and try again.",
+        TOO_MANY_MESSAGES,
     )
+
+
+async def check_direct_messages(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "direct-messages-user", str(user_id), TOO_MANY_MESSAGES)
 
 
 async def check_recordings(pool: asyncpg.Pool, user_id: UUID) -> None:

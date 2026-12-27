@@ -6,10 +6,12 @@ interface Props {
   busy: boolean
   onAct: (action: RequestAction) => void
   onOpenInterview: () => void
+  onOpenChat: () => void
 }
 
 /** Where a request stands, and what this user can do next. */
-export function RequestPanel({ connection, busy, onAct, onOpenInterview }: Props) {
+export function RequestPanel(props: Props) {
+  const { connection, busy, onAct, onOpenInterview, onOpenChat } = props
   const { person, status, sent_by_me, introduction, result } = connection
   const mustAnswer = status === 'pending' && !sent_by_me
   const mustDecide = status === 'interviewed' && sent_by_me
@@ -56,6 +58,11 @@ export function RequestPanel({ connection, busy, onAct, onOpenInterview }: Props
       {status === 'interviewing' && !sent_by_me && (
         <button className="primary" onClick={onOpenInterview} disabled={busy}>
           Continue the interview
+        </button>
+      )}
+      {status === 'accepted' && (
+        <button className="primary" onClick={onOpenChat}>
+          Chat with {person.name}
         </button>
       )}
     </section>

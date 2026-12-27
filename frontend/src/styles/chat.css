@@ -79,6 +79,10 @@
   padding-block: var(--space-l) var(--space-m);
 }
 
+.chat-empty {
+  padding-top: var(--space-l);
+}
+
 .messages:focus-visible {
   outline-offset: -2px;
 }

@@ -13,9 +13,10 @@ interface Props {
   draft: Draft
   /** Blocks sending, while the user can keep typing. */
   locked: boolean
-  savingNotes: boolean
+  savingNotes?: boolean
   onSend: (content: string) => Promise<boolean>
-  onOpenVoice: () => void
+  /** Left out where only typing is possible. */
+  onOpenVoice?: () => void
 }
 
 export function Composer({ draft, locked, savingNotes, onSend, onOpenVoice }: Props) {
@@ -58,15 +59,17 @@ export function Composer({ draft, locked, savingNotes, onSend, onOpenVoice }: Pr
           onChange={({ target }) => draft.setText(() => target.value)}
           onKeyDown={handleKeyDown}
         />
-        <button
-          className="voice-button"
-          type="button"
-          aria-label="Talk instead of typing"
-          disabled={locked}
-          onClick={onOpenVoice}
-        >
-          <Mic />
-        </button>
+        {onOpenVoice && (
+          <button
+            className="voice-button"
+            type="button"
+            aria-label="Talk instead of typing"
+            disabled={locked}
+            onClick={onOpenVoice}
+          >
+            <Mic />
+          </button>
+        )}
         <button className="primary" type="submit" disabled={locked || !draft.text.trim()}>
           Send
         </button>

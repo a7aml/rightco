@@ -9,7 +9,13 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.database import create_pool
 from app.errors import AppError
-from app.routes import auth_routes, cofounder_routes, conversation_routes, profile_routes
+from app.routes import (
+    auth_routes,
+    cofounder_routes,
+    conversation_routes,
+    direct_message_routes,
+    profile_routes,
+)
 from app.services.mock_openai_service import MockOpenAIService
 from app.services.openai_service import OpenAIService
 from app.services.spending_service import SpendingService
@@ -46,7 +52,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 # Without an openapi_url there are no public API docs either.
 app = FastAPI(title="Rightco", lifespan=lifespan, openapi_url=None)
-for routes in (auth_routes, conversation_routes, profile_routes, cofounder_routes):
+for routes in (
+    auth_routes,
+    conversation_routes,
+    profile_routes,
+    cofounder_routes,
+    direct_message_routes,
+):
     app.include_router(routes.router, prefix="/api")
 
 
