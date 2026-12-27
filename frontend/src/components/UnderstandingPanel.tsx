@@ -46,7 +46,6 @@ export function UnderstandingPanel({ profile, fresh, settle, error, retry }: Pro
                   <TopicSummary
                     key={topic.summary + understanding}
                     text={topic.summary}
-                    understood={understanding === 'enough'}
                     fresh={fresh.includes(name)}
                     onPlayed={() => settle(name)}
                   />

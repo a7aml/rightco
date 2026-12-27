@@ -14,7 +14,7 @@ export interface Suggestion {
   introduction: string
 }
 
-/** What both people read after the interview. */
+/** What one of the two people reads after the interview. */
 export interface InterviewSummary {
   alignment: 'aligned' | 'partly' | 'not_aligned'
   summary: string
@@ -33,8 +33,13 @@ export interface Connection {
     | 'rejected'
     | 'closed'
   introduction: string
-  /** What they are building, or null while they are changing their profile. */
+  /** Short phrases for both sides, or null for older connections. */
+  user_brings: string | null
+  person_brings: string | null
+  /** From the last confirmed profile, or null when nothing is shared yet. */
   project: string | null
+  /** The profile has changed since it was last confirmed. */
+  is_updating: boolean
   /** Only set for the person who is interviewed. */
   interview_id: string | null
   result: InterviewSummary | null
@@ -47,8 +52,11 @@ export interface Cofounders {
 
 export interface Overview {
   person: Person
+  is_updating: boolean
   summaries: Partial<Record<TopicName, string>>
 }
+
+export const firstName = (name: string) => name.split(' ')[0]
 
 export const getCofounders = () => request<Cofounders>('/cofounders')
 

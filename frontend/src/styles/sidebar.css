@@ -6,10 +6,13 @@
 
 .page {
   min-width: 0;
+  background: var(--mist);
 }
 
 .page-body {
-  max-width: 64rem;
+  --link: var(--navy);
+  --focus: var(--navy);
+  max-width: 84rem;
   margin: 0 auto;
   padding: var(--space-l) var(--gutter);
   outline: none;
@@ -20,19 +23,6 @@
   font-size: var(--text-title);
   line-height: 1.15;
   letter-spacing: -0.02em;
-}
-
-.missing {
-  display: grid;
-  gap: var(--space-m);
-  justify-items: start;
-  max-width: 34rem;
-  font-size: var(--text-lead);
-  line-height: 1.4;
-}
-
-.missing .primary {
-  font-size: var(--text-body);
 }
 
 .sidebar {
@@ -75,7 +65,8 @@
   line-height: 1.75rem;
 }
 
-/* Every item is 3rem high, with 1rem more below the first. The marker relies on it. */
+/* Every item is 3rem high with a gap of 0.25rem, and 1rem below the first. The marker relies
+   on it. */
 .sidebar nav {
   position: relative;
   flex: 1;
@@ -83,11 +74,10 @@
 
 .side-marker {
   position: absolute;
-  top: 0.5rem;
-  left: calc(-1 * var(--space-s));
-  width: 0.25rem;
-  height: 2rem;
-  background: var(--white);
+  inset: 0 0 auto;
+  height: 3rem;
+  border-radius: var(--radius);
+  background: rgb(196 222 253 / 0.2);
   transform: translateY(var(--marker));
   transition: transform var(--motion-move) ease-out;
 }
@@ -109,9 +99,48 @@
   white-space: nowrap;
 }
 
+.side-item + .side-item {
+  margin-top: 0.25rem;
+}
+
 .side-item.primary {
   margin-bottom: 1rem;
   background: var(--blue);
+}
+
+.side-item.primary + .side-item {
+  margin-top: 0;
+}
+
+.side-item.primary[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--white);
+}
+
+.side-item .count {
+  margin-left: auto;
+}
+
+.collapsed .side-item .count {
+  position: absolute;
+  top: 0.125rem;
+  right: 0;
+}
+
+.count {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+  color: var(--white);
+  background: var(--blue);
+}
+
+.on-navy .count {
+  color: var(--navy);
+  background: var(--white);
 }
 
 .side-item[aria-current] {
@@ -152,8 +181,15 @@
   font-size: var(--text-small);
 }
 
+.side-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  padding: 0 0.25rem;
+}
+
 .side-name {
-  padding: 0 0.875rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -173,6 +209,21 @@
   gap: 0.5rem;
   height: var(--bar);
   padding: 0 0.5rem;
+}
+
+/* Unread messages, while the menu that counts them is closed. */
+.phone-bar .icon-button {
+  position: relative;
+}
+
+.dot {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.375rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--white);
 }
 
 .phone-title {

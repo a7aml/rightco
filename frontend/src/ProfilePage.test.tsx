@@ -34,17 +34,38 @@ function openProfile(routes: Parameters<typeof mockServer>[0] = {}, hash = '#pro
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
 const click = (name: string) => fireEvent.click(button(name))
 
-test('shows the real need, then the stated need, then the topics', async () => {
+test('shows who the user is, the real need and every topic', async () => {
   openProfile()
   await screen.findByText('Someone who sells.')
   const titles = screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)
-  expect(titles.slice(0, 3)).toEqual([
+  expect(titles).toEqual([
+    'Mock Person',
     'What you really need',
     'What you said you need',
     'Your story',
+    'Skills',
+    'Project',
+    'Goals',
+    'Commitment',
+    'Working style',
+    'Money',
   ])
-  expect(titles).toHaveLength(9)
+  screen.getByText('3 of 9 parts filled in')
+  const update = screen.getByRole('link', { name: 'Update with Rightco AI' })
+  expect(update.getAttribute('href')).toBe('#chat')
+  expect(document.querySelectorAll('mark')).toHaveLength(1)
   expect(screen.getByRole('main').className).not.toContain('reveal')
+})
+
+test('the user can read what others see', async () => {
+  const shared = { summaries: { story: 'Mock bakes.' }, money_summary: 'Mock has savings.' }
+  openProfile({
+    [PROFILE]: () => Response.json({ ...makeProfile('completed'), confirmed: true }),
+    'GET /shared-profile': () => Response.json(shared),
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'See what others see' }))
+  await screen.findByText('Mock bakes.')
+  screen.getByText('only your co-founder')
 })
 
 test('the reveal plays only when coming from the chat', async () => {
@@ -57,7 +78,7 @@ test('the reveal plays only when coming from the chat', async () => {
 test('a failed edit keeps the text and can be tried again', async () => {
   const bodies: unknown[] = []
   const server = openProfile({ [EDIT]: failed })
-  await screen.findByText('You bake.')
+  await screen.findAllByText('You bake.')
   click('Edit Your story')
   const field = screen.getByLabelText('Your story') as HTMLTextAreaElement
   expect(document.activeElement).toBe(field)
@@ -74,7 +95,8 @@ test('a failed edit keeps the text and can be tried again', async () => {
   }
   click('Try again')
   await waitFor(() => expect(document.activeElement).toBe(button('Edit Your story')))
-  expect(screen.getByText('You bake bread.').tagName).toBe('P')
+  expect(screen.getAllByText('You bake bread.')).toHaveLength(2)
+  expect(document.querySelector('.just-saved')?.textContent).toContain('You bake bread.')
   expect(screen.getByText('Saved')).toBeTruthy()
   expect(bodies).toEqual([{ summary: 'You bake bread.' }])
   expect(button('Confirm my profile').disabled).toBe(false)
@@ -82,7 +104,7 @@ test('a failed edit keeps the text and can be tried again', async () => {
 
 test('confirms, and an edit afterwards asks for confirmation again', async () => {
   openProfile({ [CONFIRM]: done, [EDIT]: done })
-  await screen.findByText('You bake.')
+  await screen.findAllByText('You bake.')
   click('Confirm my profile')
   await screen.findByText('Your profile is confirmed. You can now find a co-founder.')
   click('Edit Your story')
@@ -115,24 +137,24 @@ test('an unfinished profile can be filled in, and the real need stays hidden', a
       return done()
     },
   })
-  await screen.findByText('Your agent tells you this when the chat is finished.')
+  await screen.findByText('You will see this when your talk with Rightco AI is finished.')
   expect(screen.queryByRole('button', { name: /What you really need/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Confirm my profile' })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Continue the chat' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Continue with Rightco AI' })).toBeTruthy()
   click('Add Your story')
   fireEvent.change(screen.getByLabelText('Your story'), { target: { value: 'I bake.' } })
   click('Save')
   await waitFor(() => button('Edit Your story'))
 
   // The chat uses the same profile.
-  fireEvent.click(screen.getByRole('link', { name: 'Continue the chat' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Continue with Rightco AI' }))
   await screen.findByRole('complementary')
   expect(screen.getByText('I bake.')).toBeTruthy()
 })
 
 test('an edit is kept while the user visits another page', async () => {
   openProfile()
-  await screen.findByText('You bake.')
+  await screen.findAllByText('You bake.')
   const leave = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
   click('Edit Your story')
   expect(leave()).toBe(false)
@@ -144,6 +166,6 @@ test('an edit is kept while the user visits another page', async () => {
   const field = (await screen.findByLabelText('Your story')) as HTMLTextAreaElement
   expect(field.value).toBe('Half a thou')
   click('Cancel')
-  await screen.findByText('You bake.')
+  await screen.findAllByText('You bake.')
   expect(leave()).toBe(false)
 })

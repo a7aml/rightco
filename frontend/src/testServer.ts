@@ -43,6 +43,7 @@ export function mockServer(routes: Record<string, Handler>) {
   const all: Record<string, Handler> = {
     'POST /auth/refresh': () => session(),
     'GET /conversations/abc/profile': () => Response.json(makeProfile('active')),
+    'GET /chats': () => Response.json([]),
     'GET /cofounders': () => Response.json({ suggestions: [], connections: [] }),
     ...routes,
   }

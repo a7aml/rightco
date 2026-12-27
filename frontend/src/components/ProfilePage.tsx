@@ -1,5 +1,7 @@
+import { BookOpen, CalendarClock, Hammer, Handshake, Target, Wallet, Wrench } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { TOPIC_LABELS, describeMissing, findTopic, labelOf } from '../api/profile'
+import { describeMissing, findTopic, labelOf } from '../api/profile'
 import type { Profile, TopicName } from '../api/profile'
 import type { ConversationState } from '../hooks/useConversation'
 import type { Drafts } from '../hooks/useDrafts'
@@ -9,18 +11,28 @@ import { LoadedProfile } from './LoadedProfile'
 import { LogOutButton } from './LogOutButton'
 import { Missing } from './Missing'
 import { ProfileField } from './ProfileField'
+import { ProfileHeader } from './ProfileHeader'
 
-const OTHER_TOPICS = TOPIC_LABELS.map(([name]) => name).filter((name) => name !== 'real_need')
+const TOPICS: { name: TopicName; Icon: LucideIcon; note?: string }[] = [
+  { name: 'story', Icon: BookOpen },
+  { name: 'skills_and_experience', Icon: Wrench },
+  { name: 'project_and_stage', Icon: Hammer },
+  { name: 'long_term_goals', Icon: Target },
+  { name: 'time_commitment', Icon: CalendarClock },
+  { name: 'working_style', Icon: Handshake },
+  { name: 'money_and_equity', Icon: Wallet, note: 'Only your co-founder can read this' },
+]
 
 interface Props {
   chat: ConversationState
   state: ProfileState
   drafts: Drafts
+  userName: string
   /** Play the "real need" moment, which only follows the end of a conversation. */
   reveal: boolean
 }
 
-export function ProfilePage({ chat, state, drafts, reveal }: Props) {
+export function ProfilePage({ chat, state, drafts, userName, reveal }: Props) {
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => main.current?.focus({ preventScroll: true }), [])
@@ -40,40 +52,53 @@ export function ProfilePage({ chat, state, drafts, reveal }: Props) {
       <LoadedProfile chat={chat} state={state}>
         {(profile) => {
           const isFinished = profile.status === 'completed'
-          const topics: TopicName[] = ['real_need', 'stated_need', ...OTHER_TOPICS]
+          const statedNeed = (
+            <ProfileField
+              label={labelOf('stated_need')}
+              className="stated"
+              {...field(profile, 'stated_need')}
+            />
+          )
           return (
             <>
+              <ProfileHeader profile={profile} userName={userName} />
               {isFinished ? (
                 <ProfileField
                   label="What you really need"
-                  className="real"
-                  isUnderstood
+                  className="card real"
+                  isMarked
                   {...field(profile, 'real_need')}
-                />
+                >
+                  {statedNeed}
+                </ProfileField>
               ) : (
-                <section className="field real">
+                <section className="card field real">
                   <div className="field-title">
                     <h2>What you really need</h2>
                   </div>
-                  <p className="muted">Your agent tells you this when the chat is finished.</p>
+                  <p className="muted">You will see this when your talk with Rightco AI is finished.</p>
+                  {statedNeed}
                 </section>
               )}
-              <ProfileField
-                label={labelOf('stated_need')}
-                className="stated"
-                {...field(profile, 'stated_need')}
-              />
-              {OTHER_TOPICS.map((name) => (
-                <ProfileField key={name} label={labelOf(name)} {...field(profile, name)} />
-              ))}
+              <div className="cards two">
+                {TOPICS.map(({ name, ...look }) => (
+                  <ProfileField
+                    key={name}
+                    label={labelOf(name)}
+                    className="card"
+                    {...look}
+                    {...field(profile, name)}
+                  />
+                ))}
+              </div>
               {isFinished ? (
                 <ConfirmProfile
                   confirmed={profile.confirmed}
-                  editing={topics.some((name) => drafts.read(name) !== undefined)}
+                  editing={profile.topics.some(({ topic }) => drafts.read(topic) !== undefined)}
                   onConfirm={state.confirm}
                 />
               ) : (
-                <Missing href="#chat" action="Continue the chat">
+                <Missing href="#chat" action="Continue with Rightco AI">
                   {describeMissing(profile)}
                 </Missing>
               )}

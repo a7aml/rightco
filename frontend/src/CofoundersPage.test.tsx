@@ -21,25 +21,28 @@ const PERSON = 'GET /cofounders/p1'
 const person = { id: 'p1', name: 'Sara Mock', is_mock: true }
 const suggestion: Suggestion = {
   person,
-  reason: 'She sells to bakeries.',
-  concern: 'She has few hours.',
-  introduction: 'Hello from the agent.',
+  reason: 'Sara sells to bakeries.',
+  concern: 'Sara has few hours.',
+  introduction: 'Mock builds an app.',
 }
 const connection = (changes: Partial<Connection> = {}): Connection => ({
   id: 'c1',
   person,
   sent_by_me: true,
   status: 'pending',
-  introduction: 'Hello from the agent.',
-  project: 'You sell ovens.',
+  introduction: 'Mock builds an app.',
+  user_brings: 'A finished app',
+  person_brings: 'Years of selling',
+  project: 'Sara sells ovens.',
+  is_updating: false,
   interview_id: null,
   result: null,
   ...changes,
 })
 const list = (changes: Partial<Cofounders> = {}) =>
   Response.json({ suggestions: [], connections: [], ...changes })
-const overview = (summaries: object = { story: 'You sold ovens.' }) =>
-  Response.json({ person, summaries })
+const overview = (summaries: object = { story: 'Sara sold ovens.' }) =>
+  Response.json({ person, summaries, is_updating: false })
 const done = () => new Response(null, { status: 204 })
 
 afterEach(cleanup)
@@ -62,13 +65,14 @@ function openPage(routes: Parameters<typeof mockServer>[0] = {}, hash = '#find')
   return server
 }
 
+const follow = async (name: string) => fireEvent.click(await screen.findByRole('link', { name }))
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 
 test('searching shows the suggestions, marked as mock', async () => {
   openPage({ [SEARCH]: () => list({ suggestions: [suggestion] }) })
   await click('Search')
-  await screen.findByText('She sells to bakeries.')
-  screen.getByText('To talk about: She has few hours.')
+  await screen.findByText('Sara sells to bakeries.')
+  screen.getByText('To talk about: Sara has few hours.')
   screen.getByText('Mock')
 })
 
@@ -78,7 +82,7 @@ test('a failed search can be tried again', async () => {
   await screen.findByText('No luck.')
   server.routes[SEARCH] = () => list({ suggestions: [suggestion] })
   await click('Search')
-  await screen.findByText('She sells to bakeries.')
+  await screen.findByText('Sara sells to bakeries.')
   expect(screen.queryByText('No luck.')).toBeNull()
 })
 
@@ -90,14 +94,14 @@ test('nothing is sent before the user has seen what is shared', async () => {
     server.routes[LIST] = () => list({ suggestions: [suggestion], connections: [connection()] })
     return done()
   }
-  await click("See Sara Mock's profile")
-  await screen.findByText('You sold ovens.')
-  await click('Connect')
-  screen.getByText('Hello from the agent.')
+  await follow('See profile: Sara Mock')
+  await screen.findByText('Sara sold ovens.')
+  await click('Connect with Sara')
+  screen.getByText('Mock builds an app.')
   screen.getByText(/Your money details stay hidden/)
   expect(server.calls).not.toContain(CONNECT)
   await click('Send request')
-  await screen.findByText('Your request is sent. Waiting for Sara Mock to answer.')
+  await screen.findByText('Your request is sent. Waiting for Sara to answer.')
   expect(bodies).toEqual([{ person_id: 'p1' }])
 })
 
@@ -124,7 +128,7 @@ test('agreeing opens the interview, and finishing it shows the summary', async (
     return stream.response
   }
   await screen.findByText('Wants to connect with you')
-  await click('Open Sara Mock')
+  await follow('Answer request: Sara Mock')
   await click('Agree and start interview')
   await screen.findByText('How many hours can you give?')
   await chatIsReady()
@@ -133,7 +137,7 @@ test('agreeing opens the interview, and finishing it shows the summary', async (
   await click('See the summary')
   await screen.findByText('Interview result: Partly aligned')
   screen.getByText('Goals fit, but hours are few.')
-  await screen.findByText('Your interview is done. Waiting for Sara Mock to decide.')
+  await screen.findByText('Your interview is done. Waiting for Sara to decide.')
   expect(screen.queryByRole('button', { name: 'Become co-founders' })).toBeNull()
 })
 
@@ -143,22 +147,20 @@ test('an interview can be left and continued without losing the answer', async (
     [LIST]: () => list({ connections: [interviewing] }),
     'GET /conversations/i1': () => conversation('active', GREETING),
   }, '#connections')
-  await screen.findByText('Their agent has questions for you')
-  await click('Open Sara Mock')
-  await click('Continue the interview')
+  await screen.findByText('Your interview is open')
+  await click('Continue interview: Sara Mock')
   await screen.findByText('What are you working on?')
   await chatIsReady()
   fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Half an answer' } })
   fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
   await screen.findByRole('heading', { name: 'Your profile' })
   fireEvent.click(screen.getByRole('link', { name: 'Connections' }))
-  await click('Open Sara Mock')
-  await click('Continue the interview')
+  await click('Continue interview: Sara Mock')
   expect(((await screen.findByLabelText('Your message')) as HTMLTextAreaElement).value).toBe(
     'Half an answer',
   )
   await click('Continue later')
-  await screen.findByRole('button', { name: 'Continue the interview' })
+  await screen.findByRole('button', { name: 'Continue interview' })
 })
 
 test('the sender reads the summary and makes them co-founders', async () => {
@@ -166,18 +168,18 @@ test('the sender reads the summary and makes them co-founders', async () => {
   const server = openPage({ [LIST]: () => list({ connections: [interviewed] }) }, '#connections')
   server.routes['POST /connections/c1/confirm'] = () => {
     server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'accepted' }] })
-    server.routes[PERSON] = () => overview({ money_and_equity: 'You have savings.' })
+    server.routes[PERSON] = () => overview({ money_and_equity: 'Sara has savings.' })
     return done()
   }
-  await screen.findByText('The interview is done. Your decision')
-  await click('Open Sara Mock')
+  await screen.findByText('Your decision')
+  await follow('Make your decision: Sara Mock')
   await screen.findByText('Goals fit, but hours are few.')
   await click('Become co-founders')
-  await screen.findByText('You have savings.')
-  await click('Back to all people')
+  await screen.findByText('Sara has savings.')
+  await follow('Back to all people')
   await screen.findByText('Your co-founder')
   fireEvent.click(screen.getByRole('link', { name: 'Find a co-founder' }))
-  await screen.findByText(/You and Sara Mock are co-founders/)
+  await screen.findByText(/You and Sara are co-founders, so/)
   expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
 })
 
@@ -188,24 +190,37 @@ test('the sender can decide it is not a fit', async () => {
     server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'rejected' }] })
     return done()
   }
-  await click('Open Sara Mock')
+  await follow('Make your decision: Sara Mock')
   await click('Not a fit')
   await screen.findByText('You decided not to continue.')
 })
 
-test('the list says what they do and why they match, from real data only', async () => {
+test('a card shows what both people bring, from real data only', async () => {
+  const old = { user_brings: null, person_brings: null }
   const connections = [
-    connection(),
-    connection({ id: 'c2', person: { ...person, id: 'p2', name: 'Omar Mock' }, project: null }),
+    connection({ status: 'accepted', is_updating: true }),
+    connection({ id: 'c2', person: { ...person, id: 'p2', name: 'Omar Mock' }, project: null, ...old }),
   ]
-  openPage({ [LIST]: () => list({ connections, suggestions: [suggestion] }) }, '#connections')
-  await screen.findByText('“You sell ovens.”')
-  screen.getByText('Why you match')
-  screen.getByText('She sells to bakeries.')
-  // Without a match reason or a project, the page says what it does have.
-  screen.getByText('Your agent wrote')
-  screen.getByText('Hello from the agent.')
-  screen.getByText('They are changing their profile right now.')
+  openPage({ [LIST]: () => list({ connections }) }, '#connections')
+  await screen.findByText('Sara sells ovens.')
+  screen.getByText('Sara is updating this profile')
+  expect(screen.getByText('You bring').nextSibling?.textContent).toBe('A finished app')
+  expect(screen.getByText('Sara brings').nextSibling?.textContent).toBe('Years of selling')
+  const chat = screen.getByRole('link', { name: 'Open chat: Sara Mock' })
+  expect(chat.getAttribute('href')).toBe('#chats/c1')
+  // An older connection has one text for both people, and nothing is made up.
+  screen.getByText('Omar has not shared a project yet.')
+  screen.getByText('Your message to Omar')
+  screen.getByText('Mock builds an app.')
+  expect(screen.queryByRole('link', { name: 'Open chat: Omar Mock' })).toBeNull()
+})
+
+test('the details have their own link', async () => {
+  openPage({ [LIST]: () => list({ connections: [connection()] }) }, '#connections/p1')
+  await screen.findByText('Sara sold ovens.')
+  await follow('Back to all people')
+  await screen.findByRole('link', { name: 'See details: Sara Mock' })
+  expect(location.hash).toBe('#connections')
 })
 
 test('declining a request returns to the list without it', async () => {
@@ -214,9 +229,9 @@ test('declining a request returns to the list without it', async () => {
     server.routes[LIST] = () => list()
     return done()
   }
-  await click('Open Sara Mock')
+  await follow('Answer request: Sara Mock')
   await click('Decline')
-  await screen.findByText(/You have no connections yet/)
+  await screen.findByText('No connections yet')
 })
 
 test('text from another person is never treated as HTML', async () => {
@@ -225,8 +240,9 @@ test('text from another person is never treated as HTML', async () => {
     [LIST]: () => list({ suggestions: [{ ...suggestion, reason: attack }] }),
     [PERSON]: () => overview({ story: attack }),
   })
-  await click("See Sara Mock's profile")
-  expect(await screen.findAllByText(attack)).toHaveLength(2)
+  await follow('See profile: Sara Mock')
+  await screen.findByRole('heading', { name: 'Story' })
+  expect(screen.getAllByText(attack)).toHaveLength(2)
   expect(document.querySelector('img[src="x"]')).toBeNull()
 })
 
@@ -234,8 +250,8 @@ test.each([
   [
     'unfinished',
     { ...makeProfile('active', { story: { understanding: 'enough' } }) },
-    /still has to learn more about: skills, project, goals, commitment, money, and working style/,
-    'Continue the chat',
+    /Rightco AI still has to learn more about: skills, project, goals, commitment, money, and working style/,
+    'Continue with Rightco AI',
     '#chat',
   ],
   [

@@ -1,3 +1,4 @@
+import { firstName } from '../api/cofounders'
 import type { CofoundersState } from '../hooks/useCofounders'
 import type { ConversationState } from '../hooks/useConversation'
 import type { Drafts } from '../hooks/useDrafts'
@@ -12,19 +13,26 @@ interface Props {
   drafts: Drafts
   chat: ConversationState
   profile: ProfileState
+  openId: string | null
 }
 
-export function FindPage({ state, drafts, chat, profile }: Props) {
+export function FindPage({ state, drafts, chat, profile, openId }: Props) {
   const { busy, search } = state
 
   return (
-    <CofoundersPage title="Find a co-founder" state={state} drafts={drafts}>
-      {({ suggestions, connections }, open) => {
+    <CofoundersPage
+      page="find"
+      title="Find a co-founder"
+      state={state}
+      drafts={drafts}
+      openId={openId}
+    >
+      {({ suggestions, connections }) => {
         const cofounder = connections.find((connection) => connection.status === 'accepted')
         if (cofounder) {
           return (
             <Missing href="#connections" action="See your connections">
-              You and {cofounder.person.name} are co-founders, so your search is finished.
+              You and {firstName(cofounder.person.name)} are co-founders, so your search is finished.
             </Missing>
           )
         }
@@ -33,9 +41,9 @@ export function FindPage({ state, drafts, chat, profile }: Props) {
           <>
             <ReadyProfile chat={chat} state={profile}>
               {isFirst && (
-                <div className="missing">
+                <div className="card missing">
                   <p>
-                    Your agent compares your profile with other people and suggests the best five.
+                    Rightco AI compares your profile with other people and suggests the best five.
                   </p>
                   <button className="primary" onClick={search} disabled={busy !== null}>
                     Search
@@ -47,7 +55,6 @@ export function FindPage({ state, drafts, chat, profile }: Props) {
               <SuggestionList
                 suggestions={suggestions}
                 searching={busy === 'search'}
-                onOpen={open}
               >
                 {profile.profile?.confirmed && !isFirst && (
                   <button className="primary" onClick={search} disabled={busy !== null}>

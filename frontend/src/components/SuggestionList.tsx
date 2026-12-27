@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react'
 import type { Suggestion } from '../api/cofounders'
+import { Avatar } from './Avatar'
 import { PersonName } from './PersonName'
 import { ThinkingLine } from './ThinkingLine'
 
 interface Props {
   suggestions: Suggestion[]
   searching: boolean
-  onOpen: (personId: string) => void
   /** The button that searches again. */
   children: ReactNode
 }
 
-export function SuggestionList({ suggestions, searching, onOpen, children }: Props) {
+export function SuggestionList({ suggestions, searching, children }: Props) {
   return (
     <section className="people">
       {suggestions.length > 0 && (
@@ -26,21 +26,24 @@ export function SuggestionList({ suggestions, searching, onOpen, children }: Pro
           <ThinkingLine label="Searching" />
         </>
       ) : (
-        <ol>
+        <ol className="cards">
           {suggestions.map(({ person, reason, concern }) => (
-            <li key={person.id}>
-              <h3>
-                <PersonName person={person} />
-              </h3>
+            <li key={person.id} className="card">
+              <div className="person-head">
+                <Avatar name={person.name} />
+                <h3>
+                  <PersonName person={person} />
+                </h3>
+              </div>
               <p>{reason}</p>
               <p className="muted">To talk about: {concern}</p>
-              <button
-                className="link"
-                aria-label={`See ${person.name}'s profile`}
-                onClick={() => onOpen(person.id)}
+              <a
+                className="primary"
+                href={`#find/${person.id}`}
+                aria-label={`See profile: ${person.name}`}
               >
                 See profile
-              </button>
+              </a>
             </li>
           ))}
         </ol>

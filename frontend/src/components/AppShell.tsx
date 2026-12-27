@@ -5,17 +5,14 @@ import { TABLET, useMedia } from '../hooks/useMedia'
 import { useSidebar } from '../hooks/useSidebar'
 import type { Page } from '../hooks/useView'
 import { Sidebar } from './Sidebar'
+import type { NavigationProps } from './Sidebar'
 
 const TITLES: Record<Page, string> = {
-  chat: 'Chat',
+  chat: 'Rightco AI',
+  chats: 'Chats',
   profile: 'Profile',
   find: 'Find',
   connections: 'Connections',
-}
-
-interface NavigationProps {
-  page: Page
-  userName: string
 }
 
 /** The navigation around every page of a logged-in user. */
@@ -49,10 +46,11 @@ function PhoneBar(props: NavigationProps) {
     <header className="phone-bar on-navy">
       <button
         className="icon-button"
-        aria-label="Open the menu"
+        aria-label={props.unread > 0 ? 'Open the menu, unread messages' : 'Open the menu'}
         onClick={() => menu.current?.showModal()}
       >
         <Menu />
+        {props.unread > 0 && <span className="dot" />}
       </button>
       <span className="phone-title">{TITLES[props.page]}</span>
       <a className="primary" href="#find" aria-label="Find a co-founder">

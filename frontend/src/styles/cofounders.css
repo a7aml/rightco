@@ -7,116 +7,75 @@
   margin-bottom: var(--space-m);
 }
 
-.missing + .people {
-  margin-top: var(--space-l);
-}
-
-.connections > .muted {
-  margin-bottom: var(--space-m);
-}
-
-.connections li {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--space-m);
-  padding: var(--space-m) 0;
-  border-top: 1px solid var(--line);
-}
-
-/* The button covers the whole row, so a click anywhere on it opens the person. */
-.connections .link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.connections li:hover .link {
-  text-decoration-thickness: 2px;
-}
-
-/* Above the area of the button that opens the person. */
-.connections .primary {
-  position: relative;
-  z-index: 1;
-}
-
-.connection-actions {
+.person-head {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-m);
-  align-self: end;
-  justify-self: end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
 }
 
-.connection-status {
-  font-weight: 500;
+.person-head :is(h2, h3) {
+  font-size: var(--text-lead);
+  line-height: 1.3;
 }
 
-.connections dl {
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: var(--space-s) var(--space-m);
-  max-width: var(--measure);
-  margin-top: var(--space-s);
-  overflow-wrap: anywhere;
-}
-
-.connections dt {
-  color: var(--grey);
-}
-
-.people li {
-  padding: var(--space-m) 0;
-  border-top: 1px solid var(--line);
-}
-
-.people > ol,
-.people > ul {
-  margin: var(--space-s) 0;
-}
-
-.people p,
-.cofounders blockquote {
-  max-width: var(--measure);
-  overflow-wrap: anywhere;
-}
-
-.person {
-  margin-top: var(--space-s);
+.person-head .person {
   font-size: var(--text-title);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
-.person + .muted {
-  margin-bottom: var(--space-m);
+.person-head > div {
+  flex: 1;
+  min-width: 12rem;
 }
 
-.why {
-  margin: var(--space-m) 0;
+.connection {
+  display: grid;
+  gap: var(--space-m);
+}
+
+.brings {
+  display: grid;
+  gap: var(--space-s);
+  margin-top: var(--space-s);
+}
+
+.brings > div {
+  padding: var(--space-s) 1rem;
+  border-radius: var(--radius);
+  background: var(--mist);
+}
+
+.brings dt {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.people .card > p,
+.cofounders blockquote {
+  max-width: var(--measure);
+}
+
+.people .card > p {
+  margin-top: var(--space-s);
+}
+
+.people .card > .primary {
+  margin-top: var(--space-m);
+}
+
+.result {
   padding: var(--space-m);
   border-radius: var(--radius);
 }
 
-.cofounders .field {
-  grid-template-columns: 14rem minmax(0, 1fr);
-}
-
-.cofounders .field h3 {
-  font-size: var(--text-body);
-}
-
 .cofounders blockquote {
   margin: 0;
-  padding-left: var(--space-m);
-  border-left: 1px solid var(--navy);
-}
-
-.choices {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-m);
+  padding: var(--space-s) 1rem;
+  border-radius: var(--radius);
+  background: var(--mist);
+  overflow-wrap: anywhere;
 }
 
 .mock {
@@ -132,22 +91,12 @@
   background: var(--pale-blue);
 }
 
-@media (max-width: 56rem) {
-  .cofounders .field,
-  .connections li,
-  .connections dl {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 40rem) {
+  .connection .badge {
+    margin-left: auto;
   }
 
-  .connections dl {
-    row-gap: 0;
-  }
-
-  .connections dd {
-    margin-bottom: var(--space-s);
-  }
-
-  .connection-actions {
-    justify-self: start;
+  .brings {
+    grid-template-columns: 1fr 1fr;
   }
 }

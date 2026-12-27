@@ -1,22 +1,15 @@
-import type { AnimationEvent } from 'react'
-
 interface Props {
   text: string
-  understood: boolean
-  /** Learned just now, so it is worth animating. */
+  /** Learned just now, so it is worth pointing out. */
   fresh: boolean
   /** The animation has ended and must not play again. */
   onPlayed: () => void
 }
 
-export function TopicSummary({ text, understood, fresh, onPlayed }: Props) {
-  function handleEnd(event: AnimationEvent) {
-    if (event.animationName === (understood ? 'marker-sweep' : 'appear')) onPlayed()
-  }
-
+export function TopicSummary({ text, fresh, onPlayed }: Props) {
   return (
-    <p className={fresh ? 'learned' : undefined} onAnimationEnd={handleEnd}>
-      {understood ? <mark>{text}</mark> : text}
+    <p className={fresh ? 'learned' : undefined} onAnimationEnd={onPlayed}>
+      {text}
     </p>
   )
 }

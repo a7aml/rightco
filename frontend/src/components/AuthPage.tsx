@@ -40,9 +40,9 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
         <span className="brand">Rightco</span>
         <Headline as="p" />
         <div className="auth-example">
-          <p>What Rightco understood about a mock founder</p>
+          <p>What a mock founder really needs</p>
           <p>
-            <mark>You need someone who can sell, so you can keep building.</mark>
+            <mark>Someone who can sell the finished app.</mark>
           </p>
         </div>
       </header>

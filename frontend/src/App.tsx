@@ -9,7 +9,7 @@ import { useDrafts } from './hooks/useDrafts'
 import { findPage, useView } from './hooks/useView'
 
 export default function App() {
-  const { view, openView, openChatInstead } = useView()
+  const { view, openId, openView, openChatInstead } = useView()
   const { user, testMode, loading, error, retry } = useAuth()
   // Kept here, so typed text survives when a login ends and the user logs in again.
   const drafts = useDrafts(user?.id)
@@ -27,6 +27,7 @@ export default function App() {
         <Workspace
           key={user.id}
           page={page ?? 'chat'}
+          openId={openId}
           openView={openView}
           userName={user.name}
           drafts={drafts}

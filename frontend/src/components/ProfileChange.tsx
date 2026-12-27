@@ -38,7 +38,7 @@ export function ProfileChange({ change, isNew, onUndo }: Props) {
         {label} {change.undone ? 'is back to what it was' : 'changed'}
       </p>
       <p className={isNew ? 'learned' : undefined}>
-        {change.undone ? <s>{change.summary}</s> : <mark>{change.summary}</mark>}
+        {change.undone ? <s>{change.summary}</s> : change.summary}
       </p>
       {onUndo && !change.undone && (
         <button

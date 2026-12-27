@@ -1,0 +1,151 @@
+/* The list and the open conversation, each scrolling on its own. */
+.chats-page {
+  --link: var(--navy);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: calc(100dvh - var(--bar));
+}
+
+.chats-list {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-m) var(--space-s);
+}
+
+.chats-list h1 {
+  padding: 0 var(--space-s);
+  margin-bottom: var(--space-s);
+  font-size: var(--text-lead);
+}
+
+.chat-rows a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-s);
+  padding: var(--space-s);
+  border-radius: var(--radius-card);
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.chat-rows a:hover {
+  background: var(--white);
+}
+
+.chat-rows [aria-current] {
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.chat-rows .avatar {
+  grid-row: span 2;
+}
+
+.chat-name {
+  font-weight: 700;
+}
+
+.chat-name,
+.chat-last {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-last,
+.chat-rows time,
+.direct time {
+  font-size: var(--text-small);
+  color: var(--grey);
+}
+
+.direct {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--white);
+}
+
+.direct > * {
+  padding-inline: max(var(--space-m), (100% - var(--measure)) / 2);
+}
+
+.direct > .direct-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--line);
+}
+
+.direct-head h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.direct-head .link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.direct-empty {
+  padding-block: var(--space-xl) 0;
+  font-size: var(--text-lead);
+  text-align: center;
+}
+
+.direct .message {
+  width: fit-content;
+  max-width: 85%;
+  margin-bottom: var(--space-s);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-card);
+}
+
+.direct .message.agent {
+  background: var(--mist);
+}
+
+.direct .message p {
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.direct .message time {
+  display: block;
+  text-align: right;
+}
+
+/* The colour of older text, on a blue that needs a darker one. */
+.direct .message.user time {
+  color: var(--navy);
+}
+
+.direct .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 40rem) {
+  .chats-page {
+    grid-template-columns: clamp(16rem, 28vw, 24rem) minmax(0, 1fr);
+  }
+
+  .phone-only {
+    display: none;
+  }
+}
+
+/* Phones show either the list or the open chat. */
+@media (max-width: 39.99rem) {
+  .chat-open .chats-list {
+    display: none;
+  }
+}

@@ -19,8 +19,8 @@ export function LoadedProfile({ chat, state, children }: Props) {
 
   if (!conversation && !chat.busy && !chat.error) {
     return (
-      <Missing href="#chat" action="Start the chat">
-        Your agent does not know you yet. Tell it about yourself first.
+      <Missing href="#chat" action="Talk to Rightco AI">
+        Rightco AI does not know you yet. Start with a short conversation about you.
       </Missing>
     )
   }

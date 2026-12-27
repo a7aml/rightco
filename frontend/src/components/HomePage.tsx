@@ -29,8 +29,8 @@ export function HomePage({ loading, onOpen, account, notice }: Props) {
           <div>
             <Headline />
             <p className="lead">
-              Talk to an AI agent that gets to know you, challenges your thinking, and shows you who
-              you really need.
+              Talk to Rightco AI. It gets to know you, challenges your thinking, and shows you who you
+              really need.
             </p>
             {action}
             {notice}

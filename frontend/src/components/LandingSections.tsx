@@ -42,7 +42,7 @@ const STEPS = [
       <dl className="preview-list">
         <dt>Skills</dt>
         <dd>
-          <mark>You build apps on your own, start to finish.</mark>
+          You build apps on your own, start to finish.
         </dd>
         <dt>Real need</dt>
         <dd>
@@ -79,13 +79,13 @@ export function LandingSections({ action }: { action: ReactNode }) {
         </div>
         <dl className="contrast">
           <div>
-            <dt>What a mock founder asked for</dt>
+            <dt>What Omar, a mock founder, asked for</dt>
             <dd>
               A technical <span className="nowrap">co-founder</span>
             </dd>
           </div>
           <div>
-            <dt>What they really need</dt>
+            <dt>What Omar really needs</dt>
             <dd>
               <mark>Someone who can sell</mark>
             </dd>

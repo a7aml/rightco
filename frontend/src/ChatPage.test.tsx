@@ -67,7 +67,6 @@ test('the panel shows eight topics and marks only what is new', async () => {
   const panel = within(screen.getByRole('complementary'))
   const story = await panel.findByText('You bake.')
   expect(panel.getAllByRole('listitem')).toHaveLength(8)
-  expect(story.tagName).toBe('MARK')
   expect(story.closest('.learned')).toBeNull()
 
   server.routes[PROFILE] = () =>
@@ -85,10 +84,10 @@ test('the panel shows eight topics and marks only what is new', async () => {
   stream.send({ type: 'done', reply: { status: 'active', message } })
 
   const savings = await panel.findByText('You have savings.')
-  expect(savings.closest('.learned')).not.toBeNull()
+  expect(savings.className).toBe('learned')
   // jsdom has no animation events, so React listens for the older name here.
   const ended = new Event('webkitAnimationEnd', { bubbles: true })
-  fireEvent(savings, Object.assign(ended, { animationName: 'marker-sweep' }))
+  fireEvent(savings, Object.assign(ended, { animationName: 'flash' }))
   expect(savings.closest('.learned')).toBeNull()
   expect(panel.getByText('You decide fast.').tagName).toBe('P')
   expect(panel.getByText('You bake.').closest('.learned')).toBeNull()
@@ -146,7 +145,7 @@ const log = () => within(screen.getByRole('log'))
 
 test('a change to the profile is shown in the chat and can be undone', async () => {
   const server = await openChat({ ...changedChat, [UNDO]: () => new Response(null, { status: 204 }) })
-  expect(log().getByText('10 hours a week').tagName).toBe('MARK')
+  log().getByText('10 hours a week')
   await screen.findByRole('button', { name: 'Undo the change to Commitment' })
 
   server.routes[PROFILE] = commitment('Full-time')

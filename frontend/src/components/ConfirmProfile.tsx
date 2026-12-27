@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { messageOf } from '../errors'
 import { ErrorNotice } from './ErrorNotice'
+import { SharedPreview } from './SharedPreview'
 
 interface Props {
   confirmed: boolean
@@ -25,16 +26,25 @@ export function ConfirmProfile({ confirmed, editing, onConfirm }: Props) {
   }
 
   return (
-    <div className="finish">
+    <div className="card finish">
       <div role="status">
         {confirmed && <p>Your profile is confirmed. You can now find a co-founder.</p>}
+        {!confirmed && (
+          <p>
+            When you confirm, your matches can read everything here except Money. Only your
+            co-founder can read Money.
+          </p>
+        )}
         {!confirmed && editing && <p>Save or cancel your edit before you confirm.</p>}
       </div>
       {error && <ErrorNotice message={error} />}
       {confirmed && (
-        <a className="primary" href="#find">
-          Find a co-founder
-        </a>
+        <div className="choices">
+          <a className="primary" href="#find">
+            Find a co-founder
+          </a>
+          <SharedPreview />
+        </div>
       )}
       {!confirmed && (
         <button className="primary" onClick={confirm} disabled={saving || editing}>

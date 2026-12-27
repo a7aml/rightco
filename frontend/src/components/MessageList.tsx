@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Message, ProfileChange } from '../api/conversations'
+import { formatFull } from '../time'
 import { ThinkingLine } from './ThinkingLine'
 
-const AGENT_NAME = 'Rightco'
+const AGENT_NAME = 'Rightco AI'
 const NEAR_END_PX = 80
 
 interface BubbleProps {
@@ -98,6 +99,9 @@ export function MessageList(props: Props) {
           rises={isNew(index) && (message.role === 'user' || otherName !== undefined)}
         >
           <p>{message.content}</p>
+          {message.created_at && (
+            <time dateTime={message.created_at}>{formatFull(message.created_at)}</time>
+          )}
           {showChange && message.changes?.map((change) => showChange(change, isNew(index)))}
         </MessageBubble>
       ))}

@@ -1,27 +1,34 @@
-import { MessageCircle, Search, UserRound, UsersRound } from 'lucide-react'
+import { Compass, MessagesSquare, Search, UserRound, UsersRound } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Page } from '../hooks/useView'
+import { Avatar } from './Avatar'
 import { LogOutButton } from './LogOutButton'
 
 const LINKS = [
-  { page: 'chat', label: 'Chat', Icon: MessageCircle },
+  { page: 'chat', label: 'Rightco AI', Icon: Compass },
+  { page: 'chats', label: 'Chats', Icon: MessagesSquare },
   { page: 'profile', label: 'Profile', Icon: UserRound },
   { page: 'connections', label: 'Connections', Icon: UsersRound },
 ] as const
 
 /** How far down the marker sits, in rem. It matches the heights in sidebar.css. */
-const MARKER: Record<Page, number> = { find: 0, chat: 4, profile: 7, connections: 10 }
+const MARKER: Record<Page, number> = { find: 0, chat: 4, chats: 7.25, profile: 10.5, connections: 13.75 }
 
-interface Props {
+export interface NavigationProps {
   page: Page
   userName: string
+  /** Messages from co-founders that the user has not seen. */
+  unread: number
+}
+
+interface Props extends NavigationProps {
   /** Shows only icons. The labels become tooltips. */
   collapsed?: boolean
   /** The button that collapses or closes this. */
   children: ReactNode
 }
 
-export function Sidebar({ page, userName, collapsed = false, children }: Props) {
+export function Sidebar({ page, userName, unread, collapsed = false, children }: Props) {
   const current = (name: Page) => (name === page ? 'page' : undefined)
 
   return (
@@ -42,11 +49,19 @@ export function Sidebar({ page, userName, collapsed = false, children }: Props) 
           <a key={name} className="side-item" href={`#${name}`} aria-current={current(name)}>
             <Icon />
             <span className="side-label">{label}</span>
+            {name === 'chats' && unread > 0 && (
+              <span className="count">
+                {unread} <span className="sr-only">unread</span>
+              </span>
+            )}
           </a>
         ))}
       </nav>
       <div className="side-foot">
-        <p className="side-name">{userName}</p>
+        <div className="side-user">
+          <Avatar name={userName} />
+          <span className="side-name">{userName}</span>
+        </div>
         <LogOutButton />
       </div>
     </div>

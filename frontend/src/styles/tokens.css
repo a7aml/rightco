@@ -12,6 +12,10 @@
   --pale-blue: #c4defd;
   --yellow: #ffe492;
   --white: #ffffff;
+  /* Behind the cards. Blue is too light for small text on it, so links there are navy. */
+  --mist: #f0f6ff;
+  --shadow: 0 1px 2px rgb(4 56 115 / 0.08), 0 6px 20px rgb(4 56 115 / 0.07);
+  --shadow-raised: 0 2px 4px rgb(4 56 115 / 0.1), 0 12px 28px rgb(4 56 115 / 0.12);
   --grey: #595959;
 
   /* These change on the navy and pale blue areas. */
@@ -36,6 +40,7 @@
   --hero-gap: clamp(2rem, 3.2vw, 3.75rem);
   --band-space: clamp(4rem, 8vw, 8.75rem);
   --radius: 0.5rem;
+  --radius-card: 1rem;
 
   /* The height of the bar at the top of phones. */
   --bar: 0rem;
@@ -45,6 +50,7 @@
   --motion-press: 150ms;
   --motion-move: 200ms;
   --motion-short: 300ms;
+  --flash-hold: 900ms;
   --motion-marker: 600ms;
   --motion-thinking: 1400ms;
   --reveal-fade: 700ms;

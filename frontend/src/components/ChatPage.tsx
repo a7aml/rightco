@@ -53,7 +53,7 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
 
   return (
     <div className="chat">
-      <h1 className="sr-only">Chat</h1>
+      <h1 className="sr-only">Rightco AI</h1>
       <div className="toolbar">
         <ChatHistory
           currentId={conversation?.id}

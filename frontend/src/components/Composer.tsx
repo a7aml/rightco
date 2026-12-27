@@ -14,12 +14,14 @@ interface Props {
   /** Blocks sending, while the user can keep typing. */
   locked: boolean
   savingNotes?: boolean
+  /** The last message was not sent, and is back in the box. */
+  failed?: boolean
   onSend: (content: string) => Promise<boolean>
   /** Left out where only typing is possible. */
   onOpenVoice?: () => void
 }
 
-export function Composer({ draft, locked, savingNotes, onSend, onOpenVoice }: Props) {
+export function Composer({ draft, locked, savingNotes, failed, onSend, onOpenVoice }: Props) {
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export function Composer({ draft, locked, savingNotes, onSend, onOpenVoice }: Pr
           </button>
         )}
         <button className="primary" type="submit" disabled={locked || !draft.text.trim()}>
-          Send
+          {failed ? 'Try again' : 'Send'}
         </button>
       </div>
       <p className="muted">{savingNotes && 'Saving notes. You can keep typing.'}</p>

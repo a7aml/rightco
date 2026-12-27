@@ -31,7 +31,7 @@ async function pollForReply(id: string): Promise<Conversation> {
     const conversation = await api.getConversation(id)
     if (!isWaiting(conversation)) return conversation
   }
-  throw new ApiError(0, 'The agent is taking too long. Please try again.')
+  throw new ApiError(0, 'Rightco AI is taking too long. Please try again.')
 }
 
 async function answer(

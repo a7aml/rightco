@@ -1,10 +1,11 @@
+import { firstName } from '../api/cofounders'
 import { useConversation } from '../hooks/useConversation'
 import { ChatThread } from './ChatThread'
 import type { Draft } from './Composer'
 
 interface Props {
   interviewId: string
-  /** The person whose agent asks the questions. */
+  /** The co-founder this interview is for. */
   name: string
   draft: Draft
   onClose: () => void
@@ -17,7 +18,7 @@ export function InterviewPage({ interviewId, name, draft, onClose }: Props) {
   return (
     <div className="chat">
       <div className="toolbar">
-        <h1>Interview with {name}’s agent</h1>
+        <h1>Interview about building with {firstName(name)}</h1>
         {!isFinished && (
           <div className="toolbar-end">
             <button className="tool" onClick={onClose}>

@@ -24,6 +24,7 @@ export function useDirectChat(connectionId: string) {
   const [page, setPage] = useState<MessagePage | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sendFailed, setSendFailed] = useState(false)
 
   const load = useCallback(async () => {
     const latest = await getDirectMessages(connectionId)
@@ -71,11 +72,14 @@ export function useDirectChat(connectionId: string) {
     }
   }
 
-  const send = (content: string) =>
-    run(async () => {
+  async function send(content: string) {
+    const sent = await run(async () => {
       const message = await sendDirectMessage(connectionId, content)
       setPage((known) => known && { ...known, messages: addMessages(known.messages, [message]) })
     })
+    setSendFailed(!sent)
+    return sent
+  }
 
   const loadOlder = () =>
     run(async () => {
@@ -95,5 +99,5 @@ export function useDirectChat(connectionId: string) {
     void loadFirst()
   }
 
-  return { page, busy, error, send, loadOlder, retry }
+  return { page, busy, error, sendFailed, send, loadOlder, retry }
 }

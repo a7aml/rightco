@@ -16,6 +16,8 @@ export interface Message {
   role: 'user' | 'agent'
   content: string
   changes?: ProfileChange[]
+  /** Only known in a chat between co-founders. */
+  created_at?: string
 }
 
 export interface Conversation {
