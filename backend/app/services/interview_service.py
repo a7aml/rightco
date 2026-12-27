@@ -11,6 +11,7 @@ from app.services.interview_prompt import INTERVIEW_INSTRUCTIONS, MAX_INTERVIEW_
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.reply_stream import Answer, OnText
 from app.services.search_service import hide_private
+from app.services.wording import fill_name, find_wording_problem
 
 
 async def answer(
@@ -20,8 +21,16 @@ async def answer(
     if turn.next_move == "ask":
         return Answer(turn.reply, "active")
 
+    # Each summary is about the other person.
+    outcome = turn.result.model_copy(
+        update={
+            "founder_summary": fill_name(turn.result.founder_summary, interview.candidate_name),
+            "candidate_summary": fill_name(turn.result.candidate_summary, interview.founder_name),
+        }
+    )
+
     async def save(conn: asyncpg.Connection, _message_id: int) -> None:
-        await interview_model.save_result(conn, interview.connection_id, turn.result)
+        await interview_model.save_result(conn, interview.connection_id, outcome)
 
     return Answer(turn.reply, "completed", save)
 
@@ -63,4 +72,6 @@ async def next_turn(
 def find_problem(turn: InterviewTurn, questions_left: int) -> str | None:
     if turn.next_move == "ask":
         return None if questions_left > 0 else "you have no questions left, so finish."
-    return None if turn.result else "you finished without a result."
+    if turn.result is None:
+        return "you finished without a result."
+    return find_wording_problem(turn.result.founder_summary, turn.result.candidate_summary)

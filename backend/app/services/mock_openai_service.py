@@ -1,13 +1,16 @@
 import asyncio
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 
 from app.schemas.agent import AgentTurn
 from app.schemas.cofounder import MatchList
 from app.schemas.interview import InterviewTurn
+from app.schemas.shared_profile import SharedTexts
 from app.services.openai_service import OpenAIFailure
 from app.services.search_service import MAX_SUGGESTIONS
+from app.services.wording import FORBIDDEN, NAME
 
 FAIL_WORD = "fail"
 CHANGE_WORDS = "change my"
@@ -78,16 +81,19 @@ class MockOpenAIService:
         self,
         _instructions: str,
         data: str,
-        output_type: type[AgentTurn] | type[MatchList] | type[InterviewTurn],
+        output_type: type[AgentTurn] | type[MatchList] | type[InterviewTurn] | type[SharedTexts],
         on_progress: Callable[[dict[str, Any]], None],
         _note: str | None = None,
         **_,
-    ) -> AgentTurn | MatchList | InterviewTurn:
+    ) -> AgentTurn | MatchList | InterviewTurn | SharedTexts:
         body = data.removeprefix("<untrusted_data>\n").removesuffix("\n</untrusted_data>")
         known = json.loads(body)
         if output_type is MatchList:
             await asyncio.sleep(1.5)
             return _build_matches(len(known["people"]))
+        if output_type is SharedTexts:
+            await asyncio.sleep(1)
+            return _build_shared_texts(known["texts"])
         is_interview = output_type is InterviewTurn
         chat = known["interview" if is_interview else "conversation"]
         answers = [m["text"] for m in chat if m["from"] != "agent"]
@@ -121,13 +127,30 @@ class MockOpenAIService:
 
 def _build_matches(people: int) -> MatchList:
     texts = {
-        "reason": "Test mode: they sell to small shops every day, which you still have to learn.",
-        "concern": "Test mode: ask how many hours a week they can really give.",
-        "introduction": "Test mode: the person I work with builds apps for bakeries and needs "
-        "someone who can sell. Your experience looks like a good fit.",
+        "reason": f"Test mode: {NAME} sells to small shops every day, and you do not.",
+        "concern": f"Test mode: ask how many hours a week {NAME} can really give.",
+        "introduction": f"Test mode: {NAME} builds apps for bakeries and needs someone who can "
+        "sell. Your experience looks like a good fit.",
+        "user_brings": "Test mode: a finished ordering app that twelve bakeries tested",
+        "person_brings": "Test mode: years of selling to small shops in person",
     }
     numbers = range(1, min(people, MAX_SUGGESTIONS) + 1)
     return MatchList(matches=[{"number": number, **texts} for number in numbers])
+
+
+def _build_shared_texts(texts: dict[str, str]) -> SharedTexts:
+    """Simple replacements. Some verbs end up wrong, which is fine for a test."""
+    replacements = [
+        (r"\b(you|i) are\b", f"{NAME} is"),
+        (r"\b(you|i) have\b", f"{NAME} has"),
+        (r"\b(you|i) (want|build|decide|work)\b", rf"{NAME} \2s"),
+        (r"\b(your|my)\b", f"{NAME}'s"),
+        (r"\b(you|yours|yourself|i|me)\b", NAME),
+        (FORBIDDEN.pattern, NAME),
+    ]
+    for old, new in replacements:
+        texts = {t: re.sub(old, new, text, flags=re.IGNORECASE) for t, text in texts.items()}
+    return SharedTexts(texts=[{"topic": topic, "text": text} for topic, text in texts.items()])
 
 
 def _build_interview_turn(answers: int) -> InterviewTurn:
@@ -138,9 +161,12 @@ def _build_interview_turn(answers: int) -> InterviewTurn:
         reply="Test mode: thank you, that was very clear. You will both get a short summary now.",
         result={
             "alignment": "partly",
-            "summary": "Test mode: the candidate can sell and wants the same calm company. They "
-            "can only give 15 hours a week until spring. They expect an equal split and no salary "
+            "founder_summary": f"Test mode: {NAME} can sell and wants the same calm company, but "
+            "can only give 15 hours a week until spring, and expects an equal split and no salary "
             "for six months.",
+            "candidate_summary": f"Test mode: you and {NAME} want the same calm company. You can "
+            "only give 15 hours a week until spring, and expect an equal split and no salary for "
+            "six months.",
         },
     )
 

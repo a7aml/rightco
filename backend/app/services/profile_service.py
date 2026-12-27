@@ -3,11 +3,20 @@ from uuid import UUID
 import asyncpg
 
 from app.errors import AppError
-from app.models import conversation_model, profile_change_model, profile_model
+from app.models import (
+    conversation_model,
+    profile_change_model,
+    profile_model,
+    shared_profile_model,
+    user_model,
+)
 from app.schemas.conversation import Status
 from app.schemas.knowledge import Topic
 from app.schemas.profile import Profile
+from app.schemas.shared_profile import SharedProfile
+from app.services import share_service
 from app.services.conversation_service import NOT_FOUND, require_open, require_status
+from app.services.openai_service import OpenAIFailure, OpenAIService
 
 
 async def load(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> Profile:
@@ -44,11 +53,42 @@ async def undo(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID, change_
         await profile_model.clear_confirmation(conn, conversation_id)
 
 
-async def confirm(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None:
+async def confirm(
+    pool: asyncpg.Pool, openai: OpenAIService, conversation_id: UUID, user_id: UUID
+) -> None:
+    """Share the profile as it is now. Later edits stay private until the next confirmation."""
     async with pool.acquire() as conn, conn.transaction():
-        if await _require_profile(conn, conversation_id, user_id) != "completed":
-            raise AppError(409, "Finish the conversation before you confirm your profile.")
+        profile = await _get_finished_profile(conn, conversation_id, user_id)
+        name = await user_model.get_name(conn, user_id)
+    if profile.confirmed:
+        return
+    try:
+        shared = await share_service.rewrite(openai, name, _summaries(profile))
+    except OpenAIFailure as error:
+        raise AppError(503, "We could not confirm your profile just now. Try again.") from error
+    async with pool.acquire() as conn, conn.transaction():
+        now = await _get_finished_profile(conn, conversation_id, user_id)
+        if _summaries(now) != _summaries(profile):
+            raise AppError(409, "Your profile has just changed. Please read and confirm it again.")
         await profile_model.confirm(conn, conversation_id)
+        await shared_profile_model.save(conn, user_id, shared)
+
+
+async def load_shared(pool: asyncpg.Pool, user_id: UUID) -> SharedProfile | None:
+    async with pool.acquire() as conn:
+        return await shared_profile_model.get(conn, user_id)
+
+
+async def _get_finished_profile(
+    conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID
+) -> Profile:
+    if await _require_profile(conn, conversation_id, user_id) != "completed":
+        raise AppError(409, "Finish the conversation before you confirm your profile.")
+    return await profile_model.get_profile(conn, conversation_id, user_id)
+
+
+def _summaries(profile: Profile) -> dict[Topic, str]:
+    return {topic.topic: topic.summary for topic in profile.topics}
 
 
 def _hide_real_need(profile: Profile) -> None:

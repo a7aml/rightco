@@ -20,6 +20,10 @@ async def create_user(
     )
 
 
+async def get_name(conn: asyncpg.Connection, user_id: UUID) -> str:
+    return await conn.fetchval("select name from users where id = $1", user_id)
+
+
 async def lock_user(conn: asyncpg.Connection, user_id: UUID) -> None:
     """Make this user's other requests that also lock wait until the transaction ends."""
     await conn.execute("select from users where id = $1 for no key update", user_id)

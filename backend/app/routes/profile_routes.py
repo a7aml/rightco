@@ -1,9 +1,9 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Depends, Path
 
-from app.routes.dependencies import Pool, UserId
+from app.routes.dependencies import OpenAI, Pool, UserId, limit_confirmations
 from app.schemas.knowledge import Topic
 from app.schemas.profile import Profile, SummaryEdit
 from app.services import profile_service
@@ -33,6 +33,8 @@ async def undo_change(
     await profile_service.undo(pool, conversation_id, user_id, change_id)
 
 
-@router.post("/confirm", status_code=204)
-async def confirm_profile(conversation_id: UUID, pool: Pool, user_id: UserId) -> None:
-    await profile_service.confirm(pool, conversation_id, user_id)
+@router.post("/confirm", status_code=204, dependencies=[Depends(limit_confirmations)])
+async def confirm_profile(
+    conversation_id: UUID, pool: Pool, openai: OpenAI, user_id: UserId
+) -> None:
+    await profile_service.confirm(pool, openai, conversation_id, user_id)

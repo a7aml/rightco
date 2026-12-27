@@ -35,7 +35,7 @@ CHATS_PAGE_SIZE = 20
 CONTEXT_MESSAGES = 20
 # Writes the next reply of whichever agent leads this conversation.
 Answerer = Callable[[OpenAIService, list[Message], OnText], Awaitable[Answer]]
-STILL_ANSWERING = "The agent is still answering."
+STILL_ANSWERING = "Rightco AI is still answering."
 NOT_FOUND = "We could not find this conversation."
 
 
@@ -183,7 +183,7 @@ async def _generate_reply(
             await conversation_model.release_reply(conn, conversation_id)
         if isinstance(error, OpenAIFailure):
             raise AppError(
-                503, "The agent could not answer just now. Your message is saved."
+                503, "Rightco AI could not answer just now. Your message is saved."
             ) from error
         raise
 

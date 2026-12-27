@@ -3,7 +3,7 @@ from uuid import UUID
 
 import asyncpg
 
-from app.models.cofounder_model import CONFIRMED_SUMMARIES, PERSON
+from app.models.cofounder_model import IS_UPDATING, PERSON
 from app.schemas.cofounder import Connection, ConnectionStatus
 from app.schemas.interview import InterviewResult
 
@@ -27,31 +27,23 @@ async def has_cofounder(conn: asyncpg.Connection, user_id: UUID) -> bool:
     )
 
 
-async def are_cofounders(conn: asyncpg.Connection, user_id: UUID, person_id: UUID) -> bool:
-    return await conn.fetchval(
-        """
-        select exists (
-            select 1 from connections where status = 'accepted'
-                and $1 in (sender_id, receiver_id) and $2 in (sender_id, receiver_id)
-        )
-        """,
-        user_id,
-        person_id,
-    )
-
-
 async def create(
-    conn: asyncpg.Connection, sender_id: UUID, receiver_id: UUID, introduction: str
+    conn: asyncpg.Connection, sender_id: UUID, receiver_id: UUID, suggestion: asyncpg.Record
 ) -> bool:
     """Return False when these two people already have a connection."""
     created = await conn.fetchval(
         """
-        insert into connections (sender_id, receiver_id, introduction) values ($1, $2, $3)
+        insert into connections (
+            sender_id, receiver_id, introduction, sender_brings, receiver_brings
+        )
+        values ($1, $2, $3, $4, $5)
         on conflict do nothing returning true
         """,
         sender_id,
         receiver_id,
-        introduction,
+        suggestion["introduction"],
+        suggestion["user_brings"],
+        suggestion["person_brings"],
     )
     return bool(created)
 
@@ -61,14 +53,22 @@ async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) 
     rows = await conn.fetch(
         f"""
         select c.id, {PERSON} as person, c.sender_id = $1 as sent_by_me, c.status, c.introduction,
-            c.alignment, c.interview_summary,
+            case when c.sender_id = $1 then c.sender_brings else c.receiver_brings end
+                as user_brings,
+            case when c.sender_id = $1 then c.receiver_brings else c.sender_brings end
+                as person_brings,
+            c.alignment,
+            case when c.sender_id = $1 then c.interview_summary
+                else coalesce(c.receiver_interview_summary, c.interview_summary) end
+                as interview_summary,
             -- Everyone listed here can already read this on the other person's profile.
-            {CONFIRMED_SUMMARIES} ->> 'project_and_stage' as project,
+            s.summaries ->> 'project_and_stage' as project, {IS_UPDATING} as is_updating,
             -- Only the person who was interviewed can open the interview.
             (select id from conversations where connection_id = c.id and user_id = $1)
                 as interview_id
         from connections c
         join users u on u.id = case when c.sender_id = $1 then c.receiver_id else c.sender_id end
+        left join shared_profiles s on s.user_id = u.id
         where c.sender_id = $1 or (c.receiver_id = $1 and c.status not in ('declined', 'closed'))
         order by c.status = 'accepted' desc, c.created_at desc limit $2
         """,

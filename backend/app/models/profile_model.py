@@ -13,7 +13,9 @@ async def get_profile(
         """
         select json_build_object(
             'status', status,
-            'confirmed', profile_confirmed_at is not null,
+            -- Profiles confirmed before there was a shared copy need a new confirmation.
+            'confirmed', profile_confirmed_at is not null
+                and exists (select 1 from shared_profiles where user_id = $2),
             'topics', (
                 select coalesce(json_agg(t), '[]') from (
                     select topic, understanding, summary

@@ -12,6 +12,8 @@ ConnectionStatus = Literal[
 ]
 MatchText = Annotated[str, limited(600, min_length=1)]
 
+BringsText = Annotated[str, limited(200, min_length=1)]
+
 
 class Match(BaseModel):
     """One person the model picked. `number` is their place in the list it was given."""
@@ -20,6 +22,8 @@ class Match(BaseModel):
     reason: MatchText
     concern: MatchText
     introduction: MatchText
+    user_brings: BringsText
+    person_brings: BringsText
 
 
 class MatchList(BaseModel):
@@ -30,6 +34,7 @@ class MatchList(BaseModel):
 
 class Candidate(BaseModel):
     id: UUID
+    name: str
     summaries: dict[Topic, str]
 
 
@@ -44,6 +49,9 @@ class Suggestion(BaseModel):
     reason: str
     concern: str
     introduction: str
+    # Nothing in suggestions from before both sides had a text.
+    user_brings: str | None
+    person_brings: str | None
 
 
 class Connection(BaseModel):
@@ -52,8 +60,11 @@ class Connection(BaseModel):
     sent_by_me: bool
     status: ConnectionStatus
     introduction: str
-    # Nothing while they are changing their profile.
+    user_brings: str | None
+    person_brings: str | None
+    # From the last confirmed profile, or nothing when there is no shared copy yet.
     project: str | None
+    is_updating: bool
     interview_id: UUID | None
     result: InterviewResult | None
 
@@ -67,6 +78,8 @@ class Overview(BaseModel):
     """What one person may see of another. Never contains an email address."""
 
     person: Person
+    # The person has changed something since the last confirmation.
+    is_updating: bool
     summaries: dict[Topic, str]
 
 

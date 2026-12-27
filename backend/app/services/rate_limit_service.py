@@ -21,6 +21,7 @@ LIMITS = {
     "messages-user": {MINUTE: 15, DAY: 100},
     "recordings-user": {MINUTE: 15, DAY: 100},
     "searches-user": {MINUTE: 3, DAY: 10},
+    "confirmations-user": {MINUTE: 5, DAY: 30},
     "direct-messages-user": {MINUTE: 30, DAY: 1000},
 }
 TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again."
@@ -67,6 +68,10 @@ async def check_recordings(pool: asyncpg.Pool, user_id: UUID) -> None:
         str(user_id),
         "You have sent too many recordings. Please wait and try again.",
     )
+
+
+async def check_confirmations(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "confirmations-user", str(user_id), TOO_MANY_ATTEMPTS)
 
 
 async def check_searches(pool: asyncpg.Pool, user_id: UUID) -> None:

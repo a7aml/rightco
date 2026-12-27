@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends
 
 from app.routes.dependencies import OpenAI, Pool, UserId, limit_searches
 from app.schemas.cofounder import Cofounders, ConnectRequest, Overview
-from app.services import connection_service, search_service
+from app.schemas.shared_profile import SharedProfile
+from app.services import connection_service, profile_service, search_service
 
 router = APIRouter()
 
@@ -18,6 +19,12 @@ async def get_cofounders(pool: Pool, user_id: UserId) -> Cofounders:
 async def search_cofounders(pool: Pool, openai: OpenAI, user_id: UserId) -> Cofounders:
     await search_service.search(pool, openai, user_id)
     return await connection_service.load(pool, user_id)
+
+
+@router.get("/shared-profile")
+async def get_shared_profile(pool: Pool, user_id: UserId) -> SharedProfile | None:
+    """What the user shares, exactly as other people read it."""
+    return await profile_service.load_shared(pool, user_id)
 
 
 @router.get("/cofounders/{person_id}")

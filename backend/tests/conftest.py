@@ -1,5 +1,7 @@
 import asyncio
+import json
 import os
+import re
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -26,6 +28,7 @@ from app.main import app
 from app.schemas.agent import AgentTurn
 from app.schemas.cofounder import MatchList
 from app.schemas.knowledge import KnownTopic, Topic
+from app.schemas.shared_profile import SharedTexts
 from app.services.openai_service import OpenAIFailure
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
@@ -41,8 +44,10 @@ def new_browser() -> httpx2.AsyncClient:
     )
 
 
-async def sign_up(browser: httpx2.AsyncClient, email: str = "mock@example.com") -> httpx2.Response:
-    body = {"name": "Mock Person", "email": email, "password": PASSWORD}
+async def sign_up(
+    browser: httpx2.AsyncClient, email: str = "mock@example.com", name: str = "Mock Person"
+) -> httpx2.Response:
+    body = {"name": name, "email": email, "password": PASSWORD}
     response = await browser.post("/api/auth/signup", json=body)
     if response.status_code == 201:
         browser.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
@@ -63,6 +68,8 @@ class FakeOpenAI:
         self.calls.append({"instructions": instructions, "data": data, "note": note, "kind": kind})
         if self.during_call:
             await self.during_call()
+        if output_type is SharedTexts and not self.results:
+            return rewrite_for_others(data)
         result = self.results.pop(0) if self.results else OpenAIFailure()
         if isinstance(result, Exception):
             raise result
@@ -77,6 +84,14 @@ class FakeOpenAI:
         if isinstance(self.transcript, Exception):
             raise self.transcript
         return self.transcript
+
+
+def rewrite_for_others(data: str) -> SharedTexts:
+    texts = json.loads(data[data.index("{") : data.rindex("}") + 1])["texts"]
+    people = re.compile(r"\b(you|your|i|my|me|they)\b", re.IGNORECASE)
+    return SharedTexts(
+        texts=[{"topic": t, "text": people.sub("[name]", text)} for t, text in texts.items()]
+    )
 
 
 def make_turn(**changes) -> AgentTurn:

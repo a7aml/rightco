@@ -12,10 +12,16 @@ import asyncpg
 
 from app.config import get_settings
 from app.database import create_pool
+from app.models import shared_profile_model
 from app.schemas.knowledge import Topic
+from app.schemas.shared_profile import SharedProfile
 from app.services.password_service import hash_password
+from app.services.search_service import PRIVATE_TOPIC
+from app.services.wording import fill_name
 
 PEOPLE_FILE = Path(__file__).parent / "mock_people.csv"
+# The same people in the same order, written for other readers.
+SHARED_FILE = Path(__file__).parent / "mock_people_shared.csv"
 LOGINS_FILE = Path(__file__).parents[2] / "table.txt"
 FIRST_MESSAGE = "Hi, I'm Rightco. This is a mock conversation, made for testing."
 LAST_MESSAGE = "I have what I need. Your profile is ready."
@@ -24,15 +30,32 @@ LAST_MESSAGE = "I have what I need. Your profile is ready."
 async def load(pool: asyncpg.Pool, logins_file: Path) -> int:
     if await pool.fetchval("select exists (select 1 from users where is_mock)"):
         raise SystemExit("The mock people are already in the database.")
-    with PEOPLE_FILE.open(encoding="utf-8", newline="") as file:
-        people = list(csv.DictReader(file, delimiter="|"))
+    people = _read(PEOPLE_FILE)
     logins = [(p["name"], email_of(p["name"]), secrets.token_urlsafe(12)) for p in people]
     hashes = await asyncio.gather(*[hash_password(password) for _, _, password in logins])
     async with pool.acquire() as conn, conn.transaction():
         ids = await _add_users(conn, logins, hashes)
         await _add_topics(conn, ids, people)
+        await add_shared_profiles(conn)
         # Written before the commit, so the accounts never exist without their passwords.
         await asyncio.to_thread(logins_file.write_text, format_table(logins), "utf-8")
+    return len(people)
+
+
+def _read(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file, delimiter="|"))
+
+
+async def add_shared_profiles(conn: asyncpg.Connection) -> int:
+    """Return how many mock people now have the text that others read."""
+    ids = dict(await conn.fetch("select email, id from users where is_mock"))
+    people = [p for p in _read(SHARED_FILE) if email_of(p["name"]) in ids]
+    for person in people:
+        summaries = {topic: fill_name(person[topic], person["name"]) for topic in Topic}
+        money = summaries.pop(PRIVATE_TOPIC)
+        shared = SharedProfile(summaries=summaries, money_summary=money)
+        await shared_profile_model.save(conn, ids[email_of(person["name"])], shared)
     return len(people)
 
 

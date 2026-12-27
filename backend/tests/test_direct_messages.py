@@ -83,3 +83,51 @@ async def test_messages_are_limited_per_user(chat, monkeypatch):
     monkeypatch.setitem(rate_limit_service.LIMITS, "direct-messages-user", {60: 1})
     assert [(await send(user, url)).status_code for _ in range(2)] == [201, 429]
     assert (await send(cofounder, url)).status_code == 201
+
+
+async def chats(browser) -> list[dict]:
+    return (await browser.get("/api/chats")).json()
+
+
+async def test_the_list_shows_the_last_message_and_what_is_unread(chat):
+    user, cofounder, url = chat
+    [row] = await chats(user)
+    assert (row["last_message"], row["unread"]) == (None, 0)
+    assert set(row["person"]) == {"id", "name", "is_mock"}
+
+    await send(user, url, "Hi")
+    last = (await send(user, url, "Are you there?")).json()
+    mine, theirs = (await chats(user))[0], (await chats(cofounder))[0]
+    assert (mine["unread"], theirs["unread"]) == (0, 2)
+    assert mine["last_message"] == last
+    assert theirs["last_message"] == {**last, "is_mine": False}
+
+    assert (await cofounder.post(f"{url}/read", json={"message_id": last["id"]})).status_code == 204
+    await cofounder.post(f"{url}/read", json={"message_id": 1})
+    assert (await chats(cofounder))[0]["unread"] == 0
+    await send(user, url, "Hello?")
+    assert (await chats(cofounder))[0]["unread"] == 1
+
+
+async def test_a_third_person_sees_no_chat_and_cannot_mark_it_read(chat, pool):
+    user, cofounder, url = chat
+    await send(user, url)
+    async with new_browser() as stranger:
+        await sign_up(stranger, "stranger@example.com")
+        assert await chats(stranger) == []
+        response = await stranger.post(f"{url}/read", json={"message_id": 1})
+        assert response.status_code == 404
+    assert (await chats(cofounder))[0]["unread"] == 1
+
+
+async def test_only_accepted_connections_are_listed(chat, pool):
+    user, _, _ = chat
+    await pool.execute("update connections set status = 'interviewed'")
+    assert await chats(user) == []
+
+
+@pytest.mark.parametrize("message_id", [0, -1, 2**63, "x"])
+async def test_invalid_read_marks_are_refused(chat, message_id):
+    user, _, url = chat
+    response = await user.post(f"{url}/read", json={"message_id": message_id})
+    assert response.status_code == 422

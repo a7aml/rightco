@@ -3,13 +3,19 @@ from uuid import UUID
 import asyncpg
 
 from app.errors import AppError
-from app.models import cofounder_model, connection_model, conversation_model, message_model
+from app.models import (
+    cofounder_model,
+    connection_model,
+    conversation_model,
+    message_model,
+    user_model,
+)
 from app.schemas.cofounder import Cofounders, Overview
 from app.services.interview_prompt import INTERVIEW_OPENING
-from app.services.search_service import hide_private
+from app.services.wording import fill_name
 
 MAX_CONNECTIONS = 50
-UNKNOWN_PERSON = "We could not find this person."
+UNKNOWN_PERSON = "We could not find this co-founder."
 UNKNOWN_REQUEST = "We could not find this request."
 CLOSED_REQUEST = "This request is no longer open."
 
@@ -25,10 +31,8 @@ async def load(pool: asyncpg.Pool, user_id: UUID) -> Cofounders:
 async def load_overview(pool: asyncpg.Pool, viewer_id: UUID, person_id: UUID) -> Overview:
     async with pool.acquire() as conn:
         overview = await cofounder_model.get_overview(conn, viewer_id, person_id)
-        if overview is None:
-            raise AppError(404, UNKNOWN_PERSON)
-        if not await connection_model.are_cofounders(conn, viewer_id, person_id):
-            overview.summaries = hide_private(overview.summaries)
+    if overview is None:
+        raise AppError(404, UNKNOWN_PERSON)
     return overview
 
 
@@ -36,14 +40,14 @@ async def connect(pool: asyncpg.Pool, user_id: UUID, person_id: UUID) -> None:
     """Send the introduction the user has just read to someone who was suggested to them."""
     async with pool.acquire() as conn, conn.transaction():
         await connection_model.lock_users(conn, user_id, person_id)
-        introduction = await cofounder_model.get_introduction(conn, user_id, person_id)
-        if introduction is None:
+        suggestion = await cofounder_model.find_suggestion(conn, user_id, person_id)
+        if suggestion is None:
             raise AppError(404, UNKNOWN_PERSON)
         if await cofounder_model.get_confirmed_summaries(conn, user_id) is None:
             raise AppError(409, "Please confirm your profile first.")
         await _require_both_free(conn, user_id, person_id)
-        if not await connection_model.create(conn, user_id, person_id, introduction):
-            raise AppError(409, "You already have a request with this person.")
+        if not await connection_model.create(conn, user_id, person_id, suggestion):
+            raise AppError(409, "You already have a request with this co-founder.")
 
 
 async def answer_request(
@@ -62,7 +66,9 @@ async def answer_request(
             interview_id = await conversation_model.create_conversation(
                 conn, user_id, connection_id
             )
-            await message_model.add_message(conn, interview_id, "agent", INTERVIEW_OPENING)
+            name = await user_model.get_name(conn, sender_id)
+            opening = fill_name(INTERVIEW_OPENING, name)
+            await message_model.add_message(conn, interview_id, "agent", opening)
 
 
 async def decide(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID, *, accept: bool) -> None:
@@ -84,4 +90,4 @@ async def _require_both_free(conn: asyncpg.Connection, user_id: UUID, person_id:
     if await connection_model.has_cofounder(conn, user_id):
         raise AppError(409, "You already have a co-founder.")
     if await connection_model.has_cofounder(conn, person_id):
-        raise AppError(409, "This person has just found a co-founder.")
+        raise AppError(409, "This co-founder is no longer free.")
