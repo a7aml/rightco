@@ -92,21 +92,9 @@
   text-align: center;
 }
 
-.direct .message {
-  width: fit-content;
-  max-width: 85%;
-  margin-bottom: var(--space-s);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-card);
-}
-
-.direct .message.agent {
+/* This page is white, so the other person's messages get the light blue. */
+.direct .agent > .bubble {
   background: var(--mist);
-}
-
-.direct .message p {
-  font-size: var(--text-body);
-  line-height: 1.5;
 }
 
 .direct .message time {
@@ -114,7 +102,7 @@
   text-align: right;
 }
 
-/* The colour of older text, on a blue that needs a darker one. */
+/* Grey is too light on this blue. */
 .direct .message.user time {
   color: var(--navy);
 }

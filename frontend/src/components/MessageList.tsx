@@ -1,3 +1,4 @@
+import { Compass } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Message, ProfileChange } from '../api/conversations'
@@ -13,18 +14,28 @@ interface BubbleProps {
   otherName?: string
   children: ReactNode
   hidden?: boolean
+  /** The message above is from the same person, so the name is not shown again. */
+  follows?: boolean
   /** Moves up into place, for a message that was not there before. */
   rises?: boolean
 }
 
 export function MessageBubble(props: BubbleProps) {
-  const { role, otherName = AGENT_NAME, children, hidden, rises } = props
+  const { role, otherName, children, hidden, follows, rises } = props
+  const isOwn = role === 'user'
+  const isRightco = !isOwn && otherName === undefined
+  const look = [role, isRightco && 'rightco', follows && 'follows', rises && 'rises']
   return (
-    <div className={`message ${role} ${rises ? 'rises' : ''}`} aria-hidden={hidden}>
-      <span className={role === 'user' ? 'sr-only' : 'name'}>
-        {role === 'user' ? 'You' : otherName}
+    <div className={`message ${look.filter(Boolean).join(' ')}`} aria-hidden={hidden}>
+      {isRightco && !follows && (
+        <span className="badge-icon" aria-hidden="true">
+          <Compass />
+        </span>
+      )}
+      <span className={isOwn || follows ? 'sr-only' : 'name'}>
+        {isOwn ? 'You' : (otherName ?? AGENT_NAME)}
       </span>
-      {children}
+      <div className="bubble">{children}</div>
     </div>
   )
 }
@@ -96,6 +107,7 @@ export function MessageList(props: Props) {
           key={message.id}
           role={message.role}
           otherName={otherName}
+          follows={messages[index - 1]?.role === message.role}
           rises={isNew(index) && (message.role === 'user' || otherName !== undefined)}
         >
           <p>{message.content}</p>

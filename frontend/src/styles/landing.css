@@ -41,12 +41,12 @@
 }
 
 .sample figcaption {
-  margin-bottom: var(--space-m);
   font-size: var(--text-small);
   color: var(--grey);
 }
 
 .sample-note {
+  margin-top: var(--space-m);
   padding-top: var(--space-m);
   border-top: 1px solid var(--pale-blue);
 }
@@ -118,10 +118,6 @@
   content: counter(step) ' ';
   margin-right: 0.35em;
   font-weight: 400;
-}
-
-.steps .message:last-child {
-  margin-bottom: 0;
 }
 
 .preview-list dt,
