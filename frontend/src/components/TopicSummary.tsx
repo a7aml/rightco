@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { AnimationEvent } from 'react'
 
 interface Props {
@@ -6,18 +5,17 @@ interface Props {
   understood: boolean
   /** Learned just now, so it is worth animating. */
   fresh: boolean
+  /** The animation has ended and must not play again. */
+  onPlayed: () => void
 }
 
-export function TopicSummary({ text, understood, fresh }: Props) {
-  // Remembered because reopening the panel would otherwise play the animation again.
-  const [played, setPlayed] = useState(false)
-
+export function TopicSummary({ text, understood, fresh, onPlayed }: Props) {
   function handleEnd(event: AnimationEvent) {
-    if (event.animationName === (understood ? 'marker-sweep' : 'appear')) setPlayed(true)
+    if (event.animationName === (understood ? 'marker-sweep' : 'appear')) onPlayed()
   }
 
   return (
-    <p className={fresh && !played ? 'learned' : undefined} onAnimationEnd={handleEnd}>
+    <p className={fresh ? 'learned' : undefined} onAnimationEnd={handleEnd}>
       {understood ? <mark>{text}</mark> : text}
     </p>
   )

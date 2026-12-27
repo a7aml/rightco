@@ -105,7 +105,9 @@ export function ProfileField(props: Props) {
       ) : (
         <>
           {text ? (
-            <p>{isUnderstood ? <mark>{text}</mark> : text}</p>
+            <p className={saved ? 'learned' : undefined}>
+              {isUnderstood ? <mark>{text}</mark> : text}
+            </p>
           ) : (
             <p className="muted">Nothing here yet</p>
           )}

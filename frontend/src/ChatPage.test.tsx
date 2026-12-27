@@ -84,7 +84,12 @@ test('the panel shows eight topics and marks only what is new', async () => {
   const message = { id: 3, role: 'agent', content: 'And then?' }
   stream.send({ type: 'done', reply: { status: 'active', message } })
 
-  expect((await panel.findByText('You have savings.')).closest('.learned')).not.toBeNull()
+  const savings = await panel.findByText('You have savings.')
+  expect(savings.closest('.learned')).not.toBeNull()
+  // jsdom has no animation events, so React listens for the older name here.
+  const ended = new Event('webkitAnimationEnd', { bubbles: true })
+  fireEvent(savings, Object.assign(ended, { animationName: 'marker-sweep' }))
+  expect(savings.closest('.learned')).toBeNull()
   expect(panel.getByText('You decide fast.').tagName).toBe('P')
   expect(panel.getByText('You bake.').closest('.learned')).toBeNull()
   expect(panel.getByText('2 of 8 understood')).toBeTruthy()
@@ -149,6 +154,23 @@ test('a change to the profile is shown in the chat and can be undone', async () 
   await log().findByText('Commitment is back to what it was')
   await within(screen.getByRole('complementary')).findByText('Full-time')
   expect(screen.queryByRole('button', { name: 'Undo the change to Commitment' })).toBeNull()
+})
+
+test('only a message or change that has just arrived moves', async () => {
+  const change = { ...CHANGE, id: 8, summary: '20 hours a week' }
+  const message = { id: 4, role: 'agent', content: 'Noted again.', changes: [change] }
+  const stream = controlledStream()
+  await openChat({ ...changedChat, 'POST /conversations/abc/messages': () => stream.response })
+  type('Make it 20')
+  fireEvent.click(sendButton())
+  expect((await log().findByText('Make it 20')).closest('.rises')).toBeTruthy()
+  stream.send({ type: 'done', reply: { status: 'completed', message } })
+
+  const summary = await log().findByText('20 hours a week')
+  expect(summary.closest('.learned')).toBeTruthy()
+  expect(summary.closest('.rises')).toBeNull()
+  expect(log().getByText('10 hours a week').closest('.learned')).toBeNull()
+  expect(screen.getByText(GREETING.content).closest('.rises')).toBeNull()
 })
 
 test('a failed undo says so and can be tried again', async () => {

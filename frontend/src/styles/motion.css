@@ -24,13 +24,42 @@
   animation: marker-sweep var(--motion-marker) calc(4.5 * var(--sample-beat)) ease-out both;
 }
 
+/* Pages: the content comes in while the sidebar stays still. */
+.page > * {
+  animation: rise var(--motion-move) ease-out;
+}
+
+.message.rises {
+  animation: rise var(--motion-move) ease-out;
+}
+
+/* Panels come from the edge they sit on. */
+.sheet[open] {
+  animation: slide-up var(--motion-move) ease-out;
+}
+
+.menu[open] {
+  animation: slide-from-left var(--motion-move) ease-out;
+}
+
+.sheet::backdrop,
+.menu::backdrop {
+  animation: appear var(--motion-move);
+}
+
+@media (min-width: 72rem) {
+  .sheet[open] {
+    animation-name: slide-from-right;
+  }
+}
+
 /* Learned: the new line appears, then the marker sweeps across it. */
 .learned {
   animation: appear var(--motion-short) both;
 }
 
 .learned mark {
-  animation: marker-sweep var(--motion-marker) var(--motion-short) ease-out both;
+  animation: marker-sweep var(--motion-short) var(--motion-short) ease-out both;
 }
 
 /* Real need: what they said fades back, then what they really need takes its place. */
@@ -49,6 +78,31 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes slide-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes slide-from-right {
+  from {
+    transform: translateX(100%);
   }
 }
 
@@ -80,6 +134,43 @@
   }
 }
 
+/* Buttons and icons answer the pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  .primary,
+  .link,
+  .tool,
+  .lucide {
+    transition:
+      transform var(--motion-press) ease-out,
+      opacity var(--motion-press) ease-out;
+  }
+
+  .primary:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* Not a transform, because the click area of some links reaches beyond them. */
+  .link:active:not(:disabled),
+  .tool:active:not(:disabled) {
+    opacity: 0.6;
+  }
+
+  :is(a, button):active:not(:disabled) > .lucide {
+    transform: scale(0.9);
+  }
+}
+
+/* Touch screens keep the hover after a tap. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .primary:hover:not(:disabled, :active) {
+    transform: scale(1.02);
+  }
+
+  :is(a, button):hover:not(:disabled, :active) > .lucide {
+    transform: scale(1.1);
+  }
+}
+
 /* The headline moves while the rest changes, and nothing blocks clicks meanwhile. */
 ::view-transition {
   pointer-events: none;
@@ -94,9 +185,11 @@
 @media (prefers-reduced-motion: reduce) {
   *,
   ::after,
+  ::backdrop,
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+    transition: none !important;
   }
 }

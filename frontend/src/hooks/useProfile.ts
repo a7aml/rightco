@@ -49,6 +49,10 @@ export function useProfile(id: string | null, version: string) {
   const change = (update: (profile: Profile) => Profile) =>
     setLoaded((now) => now && { ...now, profile: update(now.profile), fresh: [] })
 
+  /** The user has seen this topic change. */
+  const settle = (name: TopicName) =>
+    setLoaded((now) => now && { ...now, fresh: now.fresh.filter((topic) => topic !== name) })
+
   async function save(name: TopicName, summary: string) {
     if (!id) return
     await api.saveSummary(id, name, summary)
@@ -71,6 +75,7 @@ export function useProfile(id: string | null, version: string) {
   return {
     profile: current?.profile ?? null,
     fresh: current?.fresh ?? [],
+    settle,
     error,
     save,
     confirm,

@@ -39,12 +39,13 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
     setTurn((now) => now + 1)
   }
 
-  function showChange(change: Change) {
+  function showChange(change: Change, isNew: boolean) {
     const isCurrent = profile && findTopic(profile, change.topic)?.summary === change.summary
     return (
       <ProfileChange
         key={change.id}
         change={change}
+        isNew={isNew}
         onUndo={isCurrent ? () => chat.undo(change.id).finally(state.retry) : undefined}
       />
     )

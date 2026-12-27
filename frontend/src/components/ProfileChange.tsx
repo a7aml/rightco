@@ -5,12 +5,14 @@ import { messageOf } from '../errors'
 
 interface Props {
   change: Change
+  /** Changed just now, so it is worth animating. */
+  isNew?: boolean
   /** Left out when the profile has moved on, or the chat can only be read. */
   onUndo?: () => Promise<void>
 }
 
 /** What a reply changed in the profile, shown below it. */
-export function ProfileChange({ change, onUndo }: Props) {
+export function ProfileChange({ change, isNew, onUndo }: Props) {
   const line = useRef<HTMLParagraphElement>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +37,9 @@ export function ProfileChange({ change, onUndo }: Props) {
       <p ref={line} className="change-label" tabIndex={-1} role="status">
         {label} {change.undone ? 'is back to what it was' : 'changed'}
       </p>
-      <p>{change.undone ? <s>{change.summary}</s> : <mark>{change.summary}</mark>}</p>
+      <p className={isNew ? 'learned' : undefined}>
+        {change.undone ? <s>{change.summary}</s> : <mark>{change.summary}</mark>}
+      </p>
       {onUndo && !change.undone && (
         <button
           className="link"

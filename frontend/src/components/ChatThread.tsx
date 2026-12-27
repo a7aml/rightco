@@ -14,7 +14,7 @@ interface Props {
   draft: Draft
   /** Nothing more can be said, as after an interview. */
   ended?: boolean
-  showChange?: (change: ProfileChange) => ReactNode
+  showChange?: (change: ProfileChange, isNew: boolean) => ReactNode
   /** What to show below the messages once the conversation has stopped or finished. */
   children: ReactNode
 }

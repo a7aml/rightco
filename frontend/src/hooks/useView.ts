@@ -25,11 +25,14 @@ export function useView() {
   }, [])
 
   const openView = useCallback((next: View) => {
-    if (next === readView()) return
+    const current = readView()
+    if (next === current) return
     history.pushState(null, '', next === 'home' ? location.pathname : `#${next}`)
     // The browser needs the new page drawn before the callback ends to animate towards it.
     const update = () => flushSync(() => setView(next))
-    if (!('startViewTransition' in document)) return update()
+    // Between the pages of a logged-in user only the page moves, and CSS does that.
+    const staysInside = findPage(current) && findPage(next)
+    if (staysInside || !('startViewTransition' in document)) return update()
     // Rejects when the tab is hidden. The view has still changed, only without the motion.
     document.startViewTransition(update).ready.catch(() => {})
   }, [])

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Message, ProfileChange } from '../api/conversations'
 import { ThinkingLine } from './ThinkingLine'
@@ -10,11 +10,13 @@ interface BubbleProps {
   role: Message['role']
   children: ReactNode
   hidden?: boolean
+  /** Moves up into place, for a message that was not there before. */
+  rises?: boolean
 }
 
-export function MessageBubble({ role, children, hidden }: BubbleProps) {
+export function MessageBubble({ role, children, hidden, rises }: BubbleProps) {
   return (
-    <div className={`message ${role}`} aria-hidden={hidden}>
+    <div className={`message ${role} ${rises ? 'rises' : ''}`} aria-hidden={hidden}>
       <span className={role === 'user' ? 'sr-only' : 'name'}>{NAMES[role]}</span>
       {children}
     </div>
@@ -28,7 +30,7 @@ interface Props {
   thinking: boolean
   partialReply: string
   onLoadOlder: () => void
-  showChange?: (change: ProfileChange) => ReactNode
+  showChange?: (change: ProfileChange, isNew: boolean) => ReactNode
 }
 
 export function MessageList(props: Props) {
@@ -37,6 +39,10 @@ export function MessageList(props: Props) {
   const isAtEnd = useRef(true)
   const last = messages.at(-1)
   const lastId = last?.id
+  // Messages after this one arrived while the list was open.
+  const [firstLastId] = useState(lastId)
+  const newFrom = messages.findIndex((message) => message.id === firstLastId) + 1
+  const isNew = (index: number) => newFrom > 0 && index >= newFrom
   const isOwn = last?.role === 'user'
 
   useEffect(() => {
@@ -77,15 +83,20 @@ export function MessageList(props: Props) {
           Show earlier messages
         </button>
       )}
-      {messages.map((message) => (
-        <MessageBubble key={message.id} role={message.role}>
+      {messages.map((message, index) => (
+        // An answer already rose into place as the thinking line it replaces.
+        <MessageBubble
+          key={message.id}
+          role={message.role}
+          rises={message.role === 'user' && isNew(index)}
+        >
           <p>{message.content}</p>
-          {showChange && message.changes?.map(showChange)}
+          {showChange && message.changes?.map((change) => showChange(change, isNew(index)))}
         </MessageBubble>
       ))}
       {thinking && (
         // Screen readers get the finished message instead of every piece of it.
-        <MessageBubble role="agent" hidden={partialReply !== ''}>
+        <MessageBubble role="agent" hidden={partialReply !== ''} rises>
           {partialReply ? <p>{partialReply}</p> : <ThinkingLine label="is thinking" />}
         </MessageBubble>
       )}

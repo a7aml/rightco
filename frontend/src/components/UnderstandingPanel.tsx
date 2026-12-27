@@ -6,7 +6,7 @@ import { TopicSummary } from './TopicSummary'
 
 const STATUS = { none: 'not started', partial: 'learning', enough: 'understood' }
 
-export function UnderstandingPanel({ profile, fresh, error, retry }: ProfileState) {
+export function UnderstandingPanel({ profile, fresh, settle, error, retry }: ProfileState) {
   const understood = profile ? countUnderstood(profile) : 0
   const isEmpty = profile?.topics.every((topic) => topic.understanding === 'none')
 
@@ -48,6 +48,7 @@ export function UnderstandingPanel({ profile, fresh, error, retry }: ProfileStat
                     text={topic.summary}
                     understood={understanding === 'enough'}
                     fresh={fresh.includes(name)}
+                    onPlayed={() => settle(name)}
                   />
                 )}
               </li>
