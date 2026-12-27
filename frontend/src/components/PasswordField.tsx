@@ -24,7 +24,7 @@ export function PasswordField({ isNew }: { isNew: boolean }) {
           required
         />
         <button
-          className="link"
+          className="link inline"
           type="button"
           aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => setVisible(!visible)}

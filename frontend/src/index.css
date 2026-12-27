@@ -33,6 +33,7 @@ ul {
 
 .on-navy {
   --link: var(--white);
+  --link-hover: rgb(196 222 253 / 0.3);
   --line: var(--blue);
   --focus: var(--white);
   color: var(--white);
@@ -40,7 +41,8 @@ ul {
 }
 
 .on-pale {
-  --link: var(--navy);
+  --link-hover: var(--white);
+  --tint: rgb(255 255 255 / 0.5);
   --line: var(--white);
   --focus: var(--navy);
   color: var(--navy);
@@ -120,15 +122,35 @@ button:disabled {
   background: none;
 }
 
+/* A quiet button, for everything beside the main action. */
 .link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
+  padding: 0 1rem;
   border: 0;
-  padding: 0;
-  background: none;
+  border-radius: var(--radius);
+  font-weight: 500;
   color: var(--link);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  background: var(--tint);
+  text-decoration: none;
+}
+
+.link:hover:not(:disabled) {
+  background: var(--link-hover);
+}
+
+/* Inside a sentence or a field, where only the weight sets it apart. */
+.link.inline {
+  padding: 0 0.25rem;
+  font-weight: 700;
+  background: none;
+}
+
+.link.inline:hover {
+  background: var(--tint);
 }
 
 .muted {

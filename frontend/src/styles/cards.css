@@ -1,5 +1,4 @@
 .card {
-  --link: var(--blue);
   --focus: var(--blue);
   padding: var(--space-m);
   border-radius: var(--radius-card);
@@ -129,13 +128,6 @@
 
 a:is(.icon-button, .tool) {
   color: inherit;
-}
-
-.card-actions .link,
-.choices .link,
-.page-body > .tool {
-  display: inline-flex;
-  align-items: center;
 }
 
 @media (min-width: 56rem) {

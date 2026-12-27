@@ -41,8 +41,10 @@ export function Sidebar({ page, userName, unread, collapsed = false, children }:
       </div>
       <nav aria-label="Main" style={{ '--marker': `${MARKER[page]}rem` } as CSSProperties}>
         <span className="side-marker" />
-        <a className="side-item primary" href="#find" aria-current={current('find')}>
-          <Search />
+        <a className="side-item find" href="#find" aria-current={current('find')}>
+          <span className="find-icon">
+            <Search />
+          </span>
           <span className="side-label">Find a co-founder</span>
         </a>
         {LINKS.map(({ page: name, label, Icon }) => (

@@ -75,7 +75,7 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
         </form>
         <p>
           {isSignup ? 'Already have an account? ' : 'New to Rightco? '}
-          <button className="link" onClick={onSwitch}>
+          <button className="link inline" onClick={onSwitch}>
             {isSignup ? 'Log in' : 'Create an account'}
           </button>
         </p>

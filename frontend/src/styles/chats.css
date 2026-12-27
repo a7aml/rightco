@@ -1,6 +1,5 @@
 /* The list and the open conversation, each scrolling on its own. */
 .chats-page {
-  --link: var(--navy);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: calc(100dvh - var(--bar));
@@ -87,11 +86,6 @@
   overflow-wrap: anywhere;
 }
 
-.direct-head .link {
-  display: inline-flex;
-  align-items: center;
-}
-
 .direct-empty {
   padding-block: var(--space-xl) 0;
   font-size: var(--text-lead);
@@ -145,6 +139,16 @@
 
 /* Phones show either the list or the open chat. */
 @media (max-width: 39.99rem) {
+  .direct > .direct-head {
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .direct-head .link {
+    padding: 0 0.75rem;
+    font-size: var(--text-small);
+  }
+
   .chat-open .chats-list {
     display: none;
   }

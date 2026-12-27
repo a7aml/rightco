@@ -10,7 +10,6 @@
 }
 
 .page-body {
-  --link: var(--navy);
   --focus: var(--navy);
   max-width: 84rem;
   margin: 0 auto;
@@ -79,7 +78,9 @@
   border-radius: var(--radius);
   background: rgb(196 222 253 / 0.2);
   transform: translateY(var(--marker));
-  transition: transform var(--motion-move) ease-out;
+  transition:
+    transform var(--motion-move) ease-out,
+    opacity var(--motion-press) ease-out;
 }
 
 .side-item {
@@ -103,17 +104,46 @@
   margin-top: 0.25rem;
 }
 
-.side-item.primary {
+.side-item.find {
   margin-bottom: 1rem;
-  background: var(--blue);
+  padding: 0 0.5rem;
 }
 
-.side-item.primary + .side-item {
+.side-item.find + .side-item {
   margin-top: 0;
 }
 
-.side-item.primary[aria-current] {
-  box-shadow: inset 0 0 0 2px var(--white);
+/* The strongest item: white on navy, like the cards on the page. */
+.find {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 1.5rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--white);
+  text-decoration: none;
+}
+
+.find:hover,
+.find[aria-current] {
+  background: var(--pale-blue);
+}
+
+.find-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--white);
+  background: var(--blue);
+}
+
+/* The button shows by itself that its page is open. */
+nav:has(.find[aria-current]) .side-marker {
+  opacity: 0;
 }
 
 .side-item .count {
@@ -147,14 +177,15 @@
   font-weight: 700;
 }
 
-.side-item:hover .side-label {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.side-item:not(.find):hover {
+  background: rgb(196 222 253 / 0.12);
 }
 
 /* Waits until the opening sidebar has room for it. */
 .sidebar:not(.collapsed) .side-label {
-  transition: opacity var(--motion-press) var(--motion-press);
+  transition:
+    opacity var(--motion-press) var(--motion-press),
+    transform var(--motion-press) ease-out;
 }
 
 /* Only out of sight, so screen readers still hear it. */
@@ -174,7 +205,6 @@
 .collapsed .side-item:hover .side-label,
 .collapsed .side-item:focus-visible .side-label {
   opacity: 1;
-  text-decoration: none;
 }
 
 .side-foot {
@@ -231,9 +261,10 @@
   font-weight: 700;
 }
 
-.phone-bar > .primary {
-  min-height: 2.75rem;
-  padding-block: 0;
+.phone-bar > .find {
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1rem 0 0.375rem;
 }
 
 .menu {

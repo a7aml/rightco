@@ -175,15 +175,18 @@
   .primary,
   .link,
   .tool,
+  .side-item,
+  .find,
   .lucide,
   .page-body .card {
     transition:
+      background-color var(--motion-press) ease-out,
       box-shadow var(--motion-press) ease-out,
       transform var(--motion-press) ease-out,
       opacity var(--motion-press) ease-out;
   }
 
-  .primary:active:not(:disabled) {
+  :is(.primary, .find):active:not(:disabled) {
     transform: scale(0.97);
   }
 
@@ -211,6 +214,14 @@
 
   :is(a, button):hover:not(:disabled, :active) > .lucide {
     transform: scale(1.1);
+  }
+
+  .sidebar:not(.collapsed) .side-item:not(.find):hover > :not(.count) {
+    transform: translateX(3px);
+  }
+
+  .find:hover .lucide {
+    transform: rotate(-12deg);
   }
 }
 

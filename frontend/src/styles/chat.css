@@ -31,16 +31,19 @@
   gap: 0.5rem;
   min-width: 2.75rem;
   min-height: 2.75rem;
-  padding: 0;
+  /* The hover reaches beyond the text, which stays in line with the page. */
+  margin-inline: -0.75rem;
+  padding: 0 0.75rem;
   border: 0;
+  border-radius: var(--radius);
   background: none;
   font-size: var(--text-small);
   font-weight: 500;
+  text-decoration: none;
 }
 
-.tool:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.tool:hover:not(:disabled) {
+  background: var(--tint);
 }
 
 /* Phones only have room for the text. */
@@ -260,16 +263,16 @@ dialog {
 .chats button {
   display: grid;
   width: 100%;
-  padding: var(--space-s) 0;
+  padding: var(--space-s);
+  border-radius: var(--radius);
   border: 0;
   background: none;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
-.chats button:hover .chat-title {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.chats button:hover {
+  background: var(--tint);
 }
 
 .chats [aria-current] .chat-title {

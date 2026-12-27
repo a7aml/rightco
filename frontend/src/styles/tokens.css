@@ -19,7 +19,10 @@
   --grey: #595959;
 
   /* These change on the navy and pale blue areas. */
-  --link: var(--blue);
+  --link: var(--navy);
+  --link-hover: var(--pale-blue);
+  /* A light layer for quiet buttons and hovers. It works on white, light blue and navy. */
+  --tint: rgb(196 222 253 / 0.35);
   --line: var(--pale-blue);
   --focus: var(--blue);
 

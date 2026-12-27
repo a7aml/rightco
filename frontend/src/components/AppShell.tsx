@@ -53,8 +53,10 @@ function PhoneBar(props: NavigationProps) {
         {props.unread > 0 && <span className="dot" />}
       </button>
       <span className="phone-title">{TITLES[props.page]}</span>
-      <a className="primary" href="#find" aria-label="Find a co-founder">
-        <Search />
+      <a className="find" href="#find" aria-label="Find a co-founder">
+        <span className="find-icon">
+          <Search />
+        </span>
         Find
       </a>
       {/* A click on a link or beside the menu closes it. The keyboard has Escape and the button. */}

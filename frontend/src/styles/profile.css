@@ -70,7 +70,6 @@
   padding: 0.25rem 1rem var(--space-s);
   border-radius: var(--radius);
   background: var(--mist);
-  --link: var(--navy);
 }
 
 .profile-foot {
