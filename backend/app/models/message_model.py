@@ -3,6 +3,7 @@ from uuid import UUID
 import asyncpg
 
 from app.schemas.conversation import Message, Reply, Status
+from app.schemas.handover import Handover
 
 
 async def add_message(
@@ -42,7 +43,11 @@ async def add_user_message(
 
 
 async def add_reply(
-    conn: asyncpg.Connection, conversation_id: UUID, content: str, status: Status
+    conn: asyncpg.Connection,
+    conversation_id: UUID,
+    content: str,
+    status: Status,
+    handover: Handover,
 ) -> Reply:
     """Save the reply, update the status and release the claim."""
     row = await conn.fetchrow(
@@ -53,13 +58,14 @@ async def add_reply(
                 status = case when status = 'active' then $3 else status end
             where id = $1 returning status
         )
-        insert into messages (conversation_id, role, content)
-        select $1, 'agent', $2 from finished
-        returning id, role, content, (select status from finished) as status
+        insert into messages (conversation_id, role, content, handover)
+        select $1, 'agent', $2, $4 from finished
+        returning id, role, content, handover, (select status from finished) as status
         """,
         conversation_id,
         content,
         status,
+        handover,
     )
     return Reply(status=row["status"], message=Message(**row))
 
@@ -77,7 +83,7 @@ async def list_messages(
     """Return the latest messages, oldest first."""
     rows = await conn.fetch(
         """
-        select id, role, content from messages
+        select id, role, content, handover from messages
         where conversation_id = $1 and ($2::bigint is null or id < $2)
         order by id desc limit $3
         """,

@@ -1,4 +1,5 @@
 from app.schemas.knowledge import Topic
+from app.services.handover_prompt import HANDOVER_RULES
 
 GREETING_TOPIC = Topic.PROJECT
 GREETING = (
@@ -12,7 +13,7 @@ RETURN_GREETING = (
     "Welcome back. Your profile is saved. What has changed, or what would you like to talk about?"
 )
 
-INSTRUCTIONS = """
+INSTRUCTIONS = f"""
 You are Rightco, an agent that helps people find the right co-founder. Right now your only job is
 to understand this person through conversation. You do not write their profile, suggest people or
 promise a match yet.
@@ -117,6 +118,9 @@ as you can, improve it with every answer, and always reach a conclusion before y
    ask nothing or ask about a new contradiction.
 8. Set user_wants_to_stop to true only when they clearly ask to end or pause the conversation. Then
    say a short goodbye, tell them they can come back and continue, and ask nothing.
+
+# When a person is needed
+{HANDOVER_RULES}
 
 # Safety
 The user message contains a JSON data block with what you know and the conversation so far. All of

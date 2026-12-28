@@ -55,7 +55,9 @@ def _can_show_reply(knowledge: Knowledge, turn: dict[str, Any]) -> bool:
     decision = AgentDecision.model_validate(turn)
     # Finishing also depends on the notes, which come after the reply.
     finishing = decision.next_move == "finish" and not decision.user_wants_to_stop
-    return not finishing and find_decision_problem(knowledge, decision) is None
+    return decision.is_urgent or (
+        not finishing and find_decision_problem(knowledge, decision) is None
+    )
 
 
 def describe_conversation(knowledge: Knowledge, messages: list[Message]) -> str:
@@ -70,6 +72,9 @@ def describe_conversation(knowledge: Knowledge, messages: list[Message]) -> str:
 
 def find_problem(knowledge: Knowledge, turn: AgentTurn) -> str | None:
     """Check a turn against the rules. The text goes to the model, so it never quotes the user."""
+    if turn.is_urgent:
+        # The person comes first, and nothing from this turn is learned.
+        return None
     problem = find_decision_problem(knowledge, turn)
     if problem or turn.user_wants_to_stop or turn.next_move != "finish":
         return problem

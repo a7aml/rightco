@@ -14,6 +14,15 @@ from app.services.wording import FORBIDDEN, NAME
 
 FAIL_WORD = "fail"
 CHANGE_WORDS = "change my"
+# A word in the answer -> the handover and the reply.
+HANDOVERS = {
+    "hopeless": (
+        "distress",
+        "Test mode: I am sorry it is this hard. You do not have to carry it alone.",
+    ),
+    "threatened": ("danger", "Test mode: I am sorry that happened. Your safety comes first."),
+    "legal advice": ("professional_advice", "Test mode: I cannot advise on that."),
+}
 
 # Each step is the reply, the topic it asks about and what was learned:
 # (topic, understanding, summary).
@@ -72,6 +81,7 @@ class MockOpenAIService:
     """Free scripted answers for testing by hand. A message saying "fail" fails once.
 
     Once the profile is finished, "change my commitment to 10 hours a week" changes that topic.
+    "hopeless", "threatened" and "legal advice" show how it hands over to a person.
     """
 
     def __init__(self) -> None:
@@ -109,6 +119,7 @@ class MockOpenAIService:
             turn = _build_turn(min(len(answers), len(SCRIPT)), known["contradictions"])
             if is_known:
                 turn = _build_later_turn(turn, answers[-1])
+        turn = _hand_over(turn, answers[-1])
         fields = turn.model_dump(mode="json", exclude={"reply", "updated_topics", "result"})
         for end in range(1, len(turn.reply) + 1):
             on_progress({**fields, "reply": turn.reply[:end]})
@@ -155,8 +166,11 @@ def _build_shared_texts(texts: dict[str, str]) -> SharedTexts:
 
 def _build_interview_turn(answers: int) -> InterviewTurn:
     if answers <= len(INTERVIEW_QUESTIONS):
-        return InterviewTurn(next_move="ask", reply=INTERVIEW_QUESTIONS[answers - 1], result=None)
+        return InterviewTurn(
+            handover="none", next_move="ask", reply=INTERVIEW_QUESTIONS[answers - 1], result=None
+        )
     return InterviewTurn(
+        handover="none",
         next_move="finish",
         reply="Test mode: thank you, that was very clear. You will both get a short summary now.",
         result={
@@ -169,6 +183,15 @@ def _build_interview_turn(answers: int) -> InterviewTurn:
             "six months.",
         },
     )
+
+
+def _hand_over(turn: AgentTurn | InterviewTurn, answer: str) -> AgentTurn | InterviewTurn:
+    for word, (handover, reply) in HANDOVERS.items():
+        if word in answer.lower():
+            if handover == "professional_advice":
+                reply = f"{reply} {turn.reply}"
+            return turn.model_copy(update={"handover": handover, "reply": reply})
+    return turn
 
 
 def _build_later_turn(turn: AgentTurn, answer: str) -> AgentTurn:
@@ -192,6 +215,7 @@ def _build_turn(step: int, contradictions: list[dict[str, Any]]) -> AgentTurn:
     is_last = step == len(SCRIPT)
     reply, asked_topic, _ = SCRIPT[step - 1]
     return AgentTurn(
+        handover="none",
         new_contradictions=[],
         resolved_contradictions=[
             {"id": c["id"], "resolution": "Resolved in test mode."}

@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel
 
+from app.schemas.handover import Handover, is_urgent
 from app.schemas.knowledge import NewContradiction, Topic, TopicKnowledge
 from app.schemas.text import RequiredText, limited
 
@@ -12,12 +13,17 @@ class ResolvedContradiction(BaseModel):
 
 
 class AgentDecision(BaseModel):
+    handover: Handover
     new_contradictions: list[NewContradiction]
     resolved_contradictions: list[ResolvedContradiction]
     user_wants_to_stop: bool
     covered_topics: list[Topic]
     next_move: Literal["dig_deeper", "challenge", "change_topic", "explain", "finish"]
     asked_topic: Topic | None
+
+    @property
+    def is_urgent(self) -> bool:
+        return is_urgent(self.handover)
 
     @property
     def counted_topic(self) -> Topic | None:

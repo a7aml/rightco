@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 
 from app.config import get_settings
 from app.errors import AppError
+from app.models import user_model
 from app.services import rate_limit_service, token_service
 from app.services.openai_service import OpenAIService
 
@@ -53,6 +54,12 @@ ClientIp = Annotated[str, Depends(get_client_ip)]
 UserId = Annotated[UUID, Depends(get_user_id)]
 
 
+async def require_admin(user_id: UserId, pool: Pool) -> None:
+    """Asked on every request, so taking the right away works at once."""
+    if not await user_model.is_admin(pool, user_id):
+        raise AppError(404, "We could not find this page.")
+
+
 async def limit_messages(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_messages(pool, user_id)
 
@@ -71,3 +78,15 @@ async def limit_confirmations(user_id: UserId, pool: Pool) -> None:
 
 async def limit_direct_messages(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_direct_messages(pool, user_id)
+
+
+async def limit_reports(user_id: UserId, pool: Pool) -> None:
+    await rate_limit_service.check_reports(pool, user_id)
+
+
+async def limit_exports(user_id: UserId, pool: Pool) -> None:
+    await rate_limit_service.check_exports(pool, user_id)
+
+
+async def limit_deletions(user_id: UserId, pool: Pool) -> None:
+    await rate_limit_service.check_deletions(pool, user_id)

@@ -47,7 +47,7 @@ def new_browser() -> httpx2.AsyncClient:
 async def sign_up(
     browser: httpx2.AsyncClient, email: str = "mock@example.com", name: str = "Mock Person"
 ) -> httpx2.Response:
-    body = {"name": name, "email": email, "password": PASSWORD}
+    body = {"name": name, "email": email, "password": PASSWORD, "accepts_privacy": True}
     response = await browser.post("/api/auth/signup", json=body)
     if response.status_code == 201:
         browser.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
@@ -96,6 +96,7 @@ def rewrite_for_others(data: str) -> SharedTexts:
 
 def make_turn(**changes) -> AgentTurn:
     defaults = {
+        "handover": "none",
         "updated_topics": [],
         "new_contradictions": [],
         "resolved_contradictions": [],

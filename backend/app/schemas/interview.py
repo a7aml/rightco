@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.schemas.handover import Handover, is_urgent
 from app.schemas.knowledge import Topic
 from app.schemas.text import limited
 
@@ -28,9 +29,14 @@ class InterviewOutcome(BaseModel):
 class InterviewTurn(BaseModel):
     """What the model must return. Field order matters: it decides before it replies."""
 
+    handover: Handover
     next_move: Literal["ask", "finish"]
     reply: Annotated[str, limited(2000, min_length=1)]
     result: InterviewOutcome | None
+
+    @property
+    def is_urgent(self) -> bool:
+        return is_urgent(self.handover)
 
 
 class Interview(BaseModel):

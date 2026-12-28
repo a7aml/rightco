@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, EmailStr, SecretStr, StringConstraints
@@ -13,6 +13,7 @@ class SignupRequest(BaseModel):
     name: Annotated[str, user_text(100)]
     email: Email
     password: NewPassword
+    accepts_privacy: Literal[True]
 
 
 class LoginRequest(BaseModel):
@@ -20,10 +21,15 @@ class LoginRequest(BaseModel):
     password: Annotated[SecretStr, StringConstraints(min_length=1, max_length=128)]
 
 
+class PasswordCheck(BaseModel):
+    password: Annotated[SecretStr, StringConstraints(min_length=1, max_length=128)]
+
+
 class User(BaseModel):
     id: UUID
     name: str
     email: str
+    is_admin: bool = False
 
 
 class Session(BaseModel):

@@ -86,6 +86,18 @@ async def decide(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID, *, acce
             await connection_model.close_open(conn, user_id, receiver_id)
 
 
+async def end(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID) -> None:
+    """Either person can leave. The row stays, so these two are never brought together again."""
+    async with pool.acquire() as conn, conn.transaction():
+        other_id = await connection_model.find_other(conn, connection_id, user_id)
+        if other_id is None:
+            raise AppError(404, UNKNOWN_REQUEST)
+        await connection_model.lock_users(conn, user_id, other_id)
+        if not await connection_model.end(conn, connection_id):
+            raise AppError(409, "This connection has already ended.")
+        await cofounder_model.forget_suggestions(conn, user_id, other_id)
+
+
 async def _require_both_free(conn: asyncpg.Connection, user_id: UUID, person_id: UUID) -> None:
     if await connection_model.has_cofounder(conn, user_id):
         raise AppError(409, "You already have a co-founder.")

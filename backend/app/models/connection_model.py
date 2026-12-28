@@ -61,8 +61,9 @@ async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) 
             case when c.sender_id = $1 then c.interview_summary
                 else coalesce(c.receiver_interview_summary, c.interview_summary) end
                 as interview_summary,
-            -- Everyone listed here can already read this on the other person's profile.
-            s.summaries ->> 'project_and_stage' as project, {IS_UPDATING} as is_updating,
+            -- Everyone else listed here can already read this on the other person's profile.
+            case when c.status <> 'ended' then s.summaries ->> 'project_and_stage' end as project,
+            c.status <> 'ended' and {IS_UPDATING} as is_updating,
             -- Only the person who was interviewed can open the interview.
             (select id from conversations where connection_id = c.id and user_id = $1)
                 as interview_id
@@ -103,6 +104,31 @@ async def find_receiver(
         connection_id,
         sender_id,
     )
+
+
+async def find_other(conn: asyncpg.Connection, connection_id: UUID, user_id: UUID) -> UUID | None:
+    """The other person, or None when the user is not part of this connection."""
+    return await conn.fetchval(
+        """
+        select case when sender_id = $2 then receiver_id else sender_id end
+        from connections where id = $1 and $2 in (sender_id, receiver_id)
+        """,
+        connection_id,
+        user_id,
+    )
+
+
+async def end(conn: asyncpg.Connection, connection_id: UUID) -> bool:
+    """Return False when the connection was already over."""
+    ended = await conn.fetchval(
+        """
+        update connections set status = 'ended'
+        where id = $1 and status in ('pending', 'interviewing', 'interviewed', 'accepted')
+        returning true
+        """,
+        connection_id,
+    )
+    return bool(ended)
 
 
 async def change_status(

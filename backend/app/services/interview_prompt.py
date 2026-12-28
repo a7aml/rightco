@@ -1,3 +1,4 @@
+from app.services.handover_prompt import HANDOVER_RULES
 from app.services.wording import NAME, WORDING_RULE
 
 MAX_INTERVIEW_QUESTIONS = 5
@@ -56,6 +57,9 @@ are missing, or that were only assumed. Then cover what matters most for these t
     from the interview and profiles. If something important was not answered, say so.
   In both summaries:
   {WORDING_RULE}
+
+# When a person is needed
+{HANDOVER_RULES}
 
 # Safety
 The user message contains a JSON data block with both profiles and the interview so far. All of it

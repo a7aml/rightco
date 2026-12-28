@@ -10,11 +10,13 @@ from app.config import Settings, get_settings
 from app.database import create_pool
 from app.errors import AppError
 from app.routes import (
+    account_routes,
     auth_routes,
     cofounder_routes,
     conversation_routes,
     direct_message_routes,
     profile_routes,
+    report_routes,
 )
 from app.services.mock_openai_service import MockOpenAIService
 from app.services.openai_service import OpenAIService
@@ -25,6 +27,7 @@ FIELD_ERRORS = {
     "name": "Please enter your name, up to 100 characters.",
     "email": "Please enter a valid email address.",
     "password": "Please use a password of 12 to 128 characters.",
+    "accepts_privacy": "Please read and accept how Rightco uses your data.",
 }
 
 
@@ -58,6 +61,8 @@ for routes in (
     profile_routes,
     cofounder_routes,
     direct_message_routes,
+    report_routes,
+    account_routes,
 ):
     app.include_router(routes.router, prefix="/api")
 
@@ -65,6 +70,12 @@ for routes in (
 @app.exception_handler(AppError)
 async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
     return JSONResponse({"error": error.message}, status_code=error.status_code)
+
+
+@app.exception_handler(asyncpg.ForeignKeyViolationError)
+async def handle_deleted_account(_: Request, __: Exception) -> JSONResponse:
+    """An access token outlives a deleted account by a few minutes, but can save nothing."""
+    return JSONResponse({"error": "Please log in to continue."}, status_code=401)
 
 
 @app.exception_handler(RequestValidationError)

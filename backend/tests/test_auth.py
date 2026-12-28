@@ -56,10 +56,11 @@ async def test_simultaneous_signups_create_one_account(visitor, pool):
         ({"password": "1Qaz2wsx3edc"}, "too common"),
         ({"email": "not-an-email"}, "valid email"),
         ({"name": "  "}, "your name"),
+        ({"accepts_privacy": False}, "uses your data"),
     ],
 )
 async def test_invalid_signups_explain_what_to_fix(visitor, change, error):
-    body = {"name": "Mock Person", **LOGIN, **change}
+    body = {"name": "Mock Person", **LOGIN, "accepts_privacy": True, **change}
     response = await visitor.post("/api/auth/signup", json=body)
     assert response.status_code == 422
     assert error in response.json()["error"]
@@ -210,7 +211,7 @@ async def test_other_websites_cannot_use_the_cookie(client, path, headers):
 async def test_auth_rate_limits(client, pool, monkeypatch, limit, path):
     await pool.execute("delete from rate_limits")
     monkeypatch.setitem(rate_limit_service.LIMITS, limit, {60: 1})
-    body = {"name": "Mock Person", **LOGIN}
+    body = {"name": "Mock Person", **LOGIN, "accepts_privacy": True}
     assert (await client.post(f"/api/auth/{path}", json=body)).status_code != 429
     response = await client.post(f"/api/auth/{path}", json=body)
     assert response.status_code == 429
@@ -231,7 +232,7 @@ async def test_expired_logins_are_removed_at_the_next_login(client, pool):
 
 async def test_sql_in_an_email_or_name_is_only_text(visitor, pool):
     attack = "x'); drop table users; --"
-    body = {"name": attack, **LOGIN}
+    body = {"name": attack, **LOGIN, "accepts_privacy": True}
     response = await visitor.post("/api/auth/signup", json=body)
     assert response.json()["user"]["name"] == attack
     assert await pool.fetchval("select count(*) from users") == 1

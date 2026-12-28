@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import asyncpg
 
 
@@ -20,3 +22,7 @@ async def count_request(
         client,
         window_seconds,
     )
+
+
+async def forget_user(conn: asyncpg.Connection, user_id: UUID) -> None:
+    await conn.execute("delete from rate_limits where client like '%:' || $1::text", str(user_id))

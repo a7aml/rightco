@@ -55,3 +55,8 @@ async def confirm(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
 @router.post("/connections/{connection_id}/reject", status_code=204)
 async def reject(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
     await connection_service.decide(pool, user_id, connection_id, accept=False)
+
+
+@router.post("/connections/{connection_id}/end", status_code=204)
+async def end(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
+    await connection_service.end(pool, user_id, connection_id)

@@ -80,13 +80,13 @@ async def answer(browser, word):
     return await browser.post(f"/api/connections/{connection['id']}/{word}")
 
 
-ASK = InterviewTurn(next_move="ask", reply="What salary do you need?", result=None)
+ASK = InterviewTurn(handover="none", next_move="ask", reply="What salary do you need?", result=None)
 OUTCOME = {
     "alignment": "partly",
     "founder_summary": "Goals fit, but [name] has few hours.",
     "candidate_summary": "You have few hours, and [name] works full-time.",
 }
-FINISH = InterviewTurn(next_move="finish", reply="Thank you.", result=OUTCOME)
+FINISH = InterviewTurn(handover="none", next_move="finish", reply="Thank you.", result=OUTCOME)
 MY_RESULT = "Goals fit, but Person"
 THEIR_RESULT = "You have few hours, and Mock works full-time."
 

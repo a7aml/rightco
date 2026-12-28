@@ -21,6 +21,11 @@ SECRET = get_settings().jwt_secret.get_secret_value()
 
 ID = str(uuid4())
 PRIVATE = [
+    ("GET", "/api/reports", None),
+    ("POST", "/api/reports", {"category": "other", "details": "Hi"}),
+    ("GET", "/api/admin/reports", None),
+    ("GET", "/api/account/export", None),
+    ("POST", "/api/account/delete", {"password": "x"}),
     ("GET", "/api/shared-profile", None),
     ("GET", "/api/chats", None),
     ("GET", "/api/cofounders", None),
@@ -43,6 +48,8 @@ PRIVATE = [
     ("POST", "/api/connections/{id}/decline", None),
     ("POST", "/api/connections/{id}/confirm", None),
     ("POST", "/api/connections/{id}/reject", None),
+    ("POST", "/api/connections/{id}/end", None),
+    ("PATCH", "/api/admin/reports/{id}", {"status": "solved", "answer": ""}),
     ("GET", "/api/connections/{id}/messages", None),
     ("POST", "/api/connections/{id}/messages/read", {"message_id": 1}),
     ("POST", "/api/connections/{id}/messages", {"content": "Hi"}),
@@ -160,7 +167,7 @@ async def test_logout_everywhere_needs_a_token(client):
     assert response.status_code == 401
 
 
-@pytest.mark.parametrize(("method", "path", "body"), PRIVATE[8:])
+@pytest.mark.parametrize(("method", "path", "body"), [p for p in PRIVATE if "{id}" in p[1]])
 async def test_other_peoples_data_does_not_exist(client, openai, pool, method, path, body):
     conversation = (await client.post("/api/conversations")).json()["id"]
     await pool.execute("update conversations set status = 'completed', reply_started_at = null")

@@ -153,10 +153,14 @@ async def _answer_profile_chat(
     on_text: OnText,
 ) -> Answer:
     turn = await agent_service.next_turn(openai, knowledge, messages, on_text)
+    if turn.is_urgent:
+        # Nothing is saved to the profile, whatever the model returned.
+        status = "stopped" if turn.user_wants_to_stop else "active"
+        return Answer(turn.reply, status, handover=turn.handover)
     save = partial(
         learning_service.save, conversation_id=conversation_id, known=knowledge, turn=turn
     )
-    return Answer(turn.reply, _status_after(turn), save)
+    return Answer(turn.reply, _status_after(turn), save, turn.handover)
 
 
 async def _generate_reply(
@@ -172,7 +176,7 @@ async def _generate_reply(
         result = await answer(openai, messages, on_text)
         async with pool.acquire() as conn, conn.transaction():
             reply = await message_model.add_reply(
-                conn, conversation_id, result.reply, result.status
+                conn, conversation_id, result.reply, result.status, result.handover
             )
             await result.save(conn, reply.message.id)
             await _add_changes(conn, [reply.message], reply.status)

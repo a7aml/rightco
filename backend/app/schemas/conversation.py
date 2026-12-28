@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel
 
+from app.schemas.handover import Handover
 from app.schemas.knowledge import Topic
 from app.schemas.text import user_text
 
@@ -23,6 +24,7 @@ class Message(BaseModel):
     role: Literal["user", "agent"]
     content: str
     changes: list[ProfileChange] = []
+    handover: Handover = "none"
 
 
 class NewMessage(BaseModel):

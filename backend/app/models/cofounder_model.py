@@ -77,6 +77,18 @@ async def replace_suggestions(
     )
 
 
+async def forget_suggestions(conn: asyncpg.Connection, user_id: UUID, person_id: UUID) -> None:
+    """Remove these two people from each other's suggestions."""
+    await conn.execute(
+        """
+        delete from suggestions
+        where (user_id = $1 and person_id = $2) or (user_id = $2 and person_id = $1)
+        """,
+        user_id,
+        person_id,
+    )
+
+
 async def list_suggestions(conn: asyncpg.Connection, user_id: UUID) -> list[Suggestion]:
     rows = await conn.fetch(
         f"""
@@ -123,9 +135,9 @@ async def get_overview(
             exists (select 1 from suggestions where user_id = $1 and person_id = $2)
             or exists (
                 select 1 from connections
-                where (sender_id = $1 and receiver_id = $2)
+                where (sender_id = $1 and receiver_id = $2 and status <> 'ended')
                     or (sender_id = $2 and receiver_id = $1
-                        and status not in ('declined', 'closed'))
+                        and status not in ('declined', 'closed', 'ended'))
             )
         )
         """,

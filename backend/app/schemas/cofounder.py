@@ -8,7 +8,7 @@ from app.schemas.knowledge import Topic
 from app.schemas.text import limited
 
 ConnectionStatus = Literal[
-    "pending", "interviewing", "interviewed", "accepted", "declined", "rejected", "closed"
+    "pending", "interviewing", "interviewed", "accepted", "declined", "rejected", "closed", "ended"
 ]
 MatchText = Annotated[str, limited(600, min_length=1)]
 

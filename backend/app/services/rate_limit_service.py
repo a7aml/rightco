@@ -23,6 +23,9 @@ LIMITS = {
     "searches-user": {MINUTE: 3, DAY: 10},
     "confirmations-user": {MINUTE: 5, DAY: 30},
     "direct-messages-user": {MINUTE: 30, DAY: 1000},
+    "reports-user": {HOUR: 5, DAY: 20},
+    "exports-user": {HOUR: 5},
+    "deletions-user": {15 * MINUTE: 5},
 }
 TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again."
 TOO_MANY_MESSAGES = "You have sent too many messages. Please wait and try again."
@@ -81,6 +84,18 @@ async def check_searches(pool: asyncpg.Pool, user_id: UUID) -> None:
         str(user_id),
         "You have searched too many times. Please wait and try again.",
     )
+
+
+async def check_reports(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "reports-user", str(user_id), TOO_MANY_MESSAGES)
+
+
+async def check_exports(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "exports-user", str(user_id), TOO_MANY_ATTEMPTS)
+
+
+async def check_deletions(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "deletions-user", str(user_id), TOO_MANY_ATTEMPTS)
 
 
 async def _check(database: Database, name: str, who: str, message: str) -> None:
