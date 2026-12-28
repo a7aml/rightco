@@ -17,7 +17,6 @@ router = APIRouter(prefix="/auth", dependencies=[Depends(require_our_frontend)])
 
 
 def send_tokens(response: Response, tokens: Tokens) -> Session:
-    response.headers["Cache-Control"] = "no-store"
     if tokens.refresh_token:
         response.set_cookie(
             COOKIE,

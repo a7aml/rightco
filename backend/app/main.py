@@ -5,10 +5,12 @@ import asyncpg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from app.config import Settings, get_settings
 from app.database import create_pool
 from app.errors import AppError
+from app.middleware import SecurityMiddleware
 from app.routes import (
     account_routes,
     auth_routes,
@@ -55,6 +57,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 # Without an openapi_url there are no public API docs either.
 app = FastAPI(title="Rightco", lifespan=lifespan, openapi_url=None)
+app.add_middleware(SecurityMiddleware)
 for routes in (
     auth_routes,
     conversation_routes,
@@ -70,6 +73,11 @@ for routes in (
 @app.exception_handler(AppError)
 async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
     return JSONResponse({"error": error.message}, status_code=error.status_code)
+
+
+@app.exception_handler(HTTPException)
+async def handle_http_error(_: Request, error: HTTPException) -> JSONResponse:
+    return JSONResponse({"error": error.detail}, error.status_code, error.headers)
 
 
 @app.exception_handler(asyncpg.ForeignKeyViolationError)
