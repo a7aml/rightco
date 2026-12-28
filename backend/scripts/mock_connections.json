@@ -1,0 +1,203 @@
+[
+  {
+    "sender": "Daniel Okoro", "receiver": "Mei Tanaka",
+    "introduction": "Daniel has a tested plan for tracking hospital equipment, and one hospital has agreed to a trial. You already have a working low-cost tracking tag, so the two could fit well.",
+    "sender_brings": "A hospital ready for a trial, and years of buying experience",
+    "receiver_brings": "A working tracking tag, and three devices taken to mass production",
+    "alignment": "aligned",
+    "sender_summary": "Mei has the working tag your trial needs, and you both prefer written plans. The biggest risk is time, because Mei can give 30 hours a week until summer. Mei is flexible about shares.",
+    "receiver_summary": "Daniel brings the hospital and buyers that your tag is missing, and you both prefer written plans. The biggest risk is time, because Daniel works 20 hours a week until the trial ends. Daniel prefers an equal split.",
+    "unread": 1,
+    "messages": [
+      ["sender", 270, "Hi Mei, I'm glad we're doing this. The hospital wants to start with one floor and 60 infusion pumps."],
+      ["receiver", 268, "Great size for a first test. What are the walls made of? Concrete cuts the range of my tag by about half."],
+      ["sender", 245, "Mostly concrete, and there's a lift shaft in the middle. I can send you the floor plan."],
+      ["receiver", 243, "Please do. I'll mark where the readers should go before we promise anything."],
+      ["sender", 150, "The head nurse asked if the tags survive cleaning with alcohol."],
+      ["receiver", 146, "Not yet. The case opens at the seam after about 50 wipes. I'm testing a sealed one this week."],
+      ["sender", 53, "I wrote down what the trial must prove: find any pump in under two minutes, for four weeks. Do you agree?"],
+      ["receiver", 28, "Agreed. The sealed case passed 300 wipes today, so 20 tags can be ready by Friday."]
+    ]
+  },
+  {
+    "sender": "Kwame Boateng", "receiver": "Amina Diallo",
+    "introduction": "Kwame has built a payment ledger for market traders and needs someone traders trust. You have led 40 sales agents in the field, so you could bring the first traders in.",
+    "sender_brings": "A working payment ledger, and eight years in payments and security",
+    "receiver_brings": "Experience leading field sales teams and winning trust in person",
+    "alignment": "partly",
+    "sender_summary": "Amina knows how to win traders in person, which is what your ledger needs next. You still need to agree on contact, because Amina likes daily calls and you like quiet work. Amina wants 40 percent and a small salary later.",
+    "receiver_summary": "Kwame has the simple, strong product you were looking for. You still need to agree on contact, because Kwame prefers a call every two days. Kwame has nine months of savings and would split equally.",
+    "unread": 2,
+    "messages": [
+      ["receiver", 220, "Kwame! I went to the market this morning and showed your ledger to six traders."],
+      ["sender", 218, "Already? What did they say?"],
+      ["receiver", 217, "Four liked it. Two asked who else can see their numbers. That is the real question for them."],
+      ["sender", 196, "Only the trader can. I'll put that sentence on the first screen, in big letters."],
+      ["receiver", 172, "Good. Also, they write debts by nickname, not by phone number. \"Mama Blue\", \"Tall Joe\"."],
+      ["sender", 125, "Done. A phone number is optional now. Can we talk every two days instead of daily? I build better with quiet mornings."],
+      ["receiver", 122, "Deal, but I send voice notes when something is urgent."],
+      ["receiver", 8, "11 traders used it every day this week."],
+      ["receiver", 7, "One of them wants it for her sister's stall too. Can one phone hold two ledgers?"]
+    ]
+  },
+  {
+    "sender": "Fatima Zahra Idrissi", "receiver": "Isabel Romero",
+    "introduction": "Fatima runs a rug shop that makes 9,000 dollars a month, with everything done by hand. You love bringing order to a growing business, and Fatima is ready to let someone lead the operations.",
+    "sender_brings": "A profitable shop with 70 weavers and loyal customers",
+    "receiver_brings": "Clear processes, and experience running operations in four cities",
+    "alignment": "aligned",
+    "sender_summary": "Isabel can bring the order your shop needs, and has done it in four cities. The biggest risk is style, because you decide by instinct and Isabel by lists. Isabel wants 20 to 30 percent, which fits your offer.",
+    "receiver_summary": "Fatima has real sales and wants help with operations, which is what you were looking for. The biggest risk is style, because Fatima decides by instinct. Fatima would offer 30 percent.",
+    "unread": 0,
+    "messages": [
+      ["receiver", 300, "Hi Fatima! Before I change anything, can I follow one order from start to finish?"],
+      ["sender", 297, "Of course. A big one came in today, a blue rug for a customer in Lyon."],
+      ["receiver", 222, "I counted 14 steps, and you do 11 of them yourself. Three are the same address typed again."],
+      ["sender", 220, "I laughed and then I felt tired. Which one goes first?"],
+      ["receiver", 198, "The address. One shared order list, and the weavers get a photo with the size on it."],
+      ["sender", 101, "The weavers love the photos. But please, quality checks stay with me. I look at every knot."],
+      ["receiver", 99, "They stay with you. I'd only like us to write down what you look for, so you can take a day off one day."],
+      ["sender", 30, "A day off! Fine, let's write it on Thursday, with tea."],
+      ["receiver", 28, "Thursday it is. I'm bringing a very short list."]
+    ]
+  },
+  {
+    "sender": "Vera Morozova", "receiver": "Olivia Bennett",
+    "introduction": "Vera has a chess training app with 1,200 users, and 90 already pay. You want to grow a consumer app that people come back to, and this one already keeps its users.",
+    "sender_brings": "A chess app with 90 paying users and strong training content",
+    "receiver_brings": "Growth experience, from 5,000 to 400,000 users at a language app",
+    "alignment": "partly",
+    "sender_summary": "Olivia has grown a learning app before, and says openly what does not work. The biggest risk is your goals, because Olivia hopes for one big success and you want the best tool. Olivia needs 2,000 dollars a month and accepts 20 percent.",
+    "receiver_summary": "Vera has an app that users return to, and wants a partner who can disagree calmly. The biggest risk is your goals, because Vera cares more about quality than speed. The app earns 540 dollars a month, so your salary needs a plan.",
+    "unread": 1,
+    "messages": [
+      ["receiver", 195, "I looked at the numbers. People who solve three puzzles on day one stay. Most people never see a puzzle on day one."],
+      ["sender", 193, "Because they should read the introduction first. It explains the method."],
+      ["receiver", 192, "Only 1 in 10 finishes it. Can we test a puzzle first, for half of the new users, for two weeks?"],
+      ["sender", 170, "I don't like it. But I like guessing even less. Fine, two weeks."],
+      ["receiver", 74, "Halfway: 41 percent come back the next day with the puzzle first, and 23 percent without."],
+      ["sender", 71, "The sample is small."],
+      ["receiver", 70, "True. That's why we wait for the second week before we decide."],
+      ["sender", 5, "I made the first puzzle better. If we do this, we do it properly."]
+    ]
+  },
+  {
+    "sender": "Paula Costa", "receiver": "Renata Lima",
+    "introduction": "Paula has 220 paying members for online dance lessons and needs help to plan ahead. You bring order to real sales and messy numbers, and Paula is ready to share control.",
+    "sender_brings": "220 paying members and a community that stays together",
+    "receiver_brings": "Financial planning, clean numbers and growth experience",
+    "alignment": "partly",
+    "sender_summary": "Renata brings the planning and clean numbers that you are missing. The biggest risk is size, because Renata has never worked in a company this small. Renata wants 25 percent and can start full-time in three months.",
+    "receiver_summary": "Paula has real sales and a loyal community, and needs the order you bring. The biggest risk is style, because Paula is spontaneous and you like fixed plans. Paula offers 35 percent, which is more than you asked for.",
+    "unread": 0,
+    "messages": [
+      ["sender", 246, "Renata, I put all my receipts in one folder for you. Please don't be angry."],
+      ["receiver", 244, "I'm not angry. I am surprised that one of them is a birthday card."],
+      ["sender", 243, "That one is from Teresa, she is 81 and never misses a Tuesday class!"],
+      ["receiver", 173, "Then she can stay. Here is the short version: you earn 3,300 a month and pay 410 for tools you don't use."],
+      ["sender", 171, "410?! That is a whole new teacher for the Saturday class."],
+      ["receiver", 149, "Exactly. Cancel three of them this week, and we can afford the teacher from February."],
+      ["sender", 54, "Cancelled! And I asked Bruno to teach on Saturdays. He said yes before I finished the question."],
+      ["receiver", 51, "Good. Next time, let's agree on the pay before the question. I'll prepare a simple plan for three months."],
+      ["sender", 50, "Deal. And you are coming to one class. That is also in the plan."]
+    ]
+  },
+  {
+    "sender": "Ivan Kovac", "receiver": "Elena Sokolova",
+    "introduction": "Ivan has a plan for fair waiting-time payments and 200 drivers in a chat group. You want proven demand before you build, and these drivers are already waiting for a simple phone app.",
+    "sender_brings": "200 drivers waiting, and first-hand knowledge of transport",
+    "receiver_brings": "High-quality phone apps, and experience with two million users",
+    "alignment": "aligned",
+    "sender_summary": "Elena can build the simple phone app your drivers need, and you are both direct. The biggest risk is time, because you have 25 hours a week around your shifts. Elena only accepts equal shares, and you want half too.",
+    "receiver_summary": "Ivan brings 200 drivers with a clear problem, and you are both direct. The biggest risk is time, because Ivan has 25 hours a week around driving shifts. Ivan wants half, which matches your equal shares.",
+    "unread": 0,
+    "messages": [
+      ["receiver", 172, "Ivan, one question before I write any code. What does a driver do today when a warehouse makes them wait?"],
+      ["sender", 169, "Takes a photo of the clock. Sends it to the boss. The boss says there is no proof."],
+      ["receiver", 168, "So the app has one job: proof of when they arrived and when they left."],
+      ["sender", 167, "Yes. One big button. Drivers wear gloves."],
+      ["receiver", 100, "First version is ready: one button, the time and the place. It also works without internet."],
+      ["sender", 78, "Gave it to five drivers. Four are happy. One lost the button in the dark."],
+      ["receiver", 76, "Fair. I'll make it brighter at night."],
+      ["sender", 29, "Marko got paid for three hours of waiting. First time in two years. He showed everyone at the truck stop."],
+      ["receiver", 27, "That is the best bug report I've ever read. Send me the next ten drivers."]
+    ]
+  },
+  {
+    "sender": "Felix Wagner", "receiver": "Nina Johansson",
+    "introduction": "Felix has an invoice tool with 50 paying users and too little time for support. You turn users into loyal fans, and this tool needs exactly that to grow again.",
+    "sender_brings": "A finished invoice tool that earns 700 dollars a month",
+    "receiver_brings": "Customer care that kept 97 percent of customers",
+    "alignment": "aligned",
+    "sender_summary": "Nina enjoys the part you find boring: caring for users every day. The biggest risk is your time, because you have 20 hours a week next to the agency. Nina wants 30 to 50 percent, and you would give half.",
+    "receiver_summary": "Felix has a tool that people already pay for, and nobody to look after its users. The biggest risk is time, because Felix also runs an agency. Felix would give half, which fits what you want.",
+    "unread": 2,
+    "messages": [
+      ["receiver", 148, "Hi Felix! I wrote to all 50 customers yesterday, and 31 answered."],
+      ["sender", 146, "31? I didn't know they read emails. What do they want?"],
+      ["receiver", 145, "Nearly the same thing: a reminder when a client hasn't paid. 19 people asked for it."],
+      ["sender", 123, "That's one evening of work. I've been building a logo editor for a month..."],
+      ["receiver", 121, "The logo editor got one vote. It was a kind one, though."],
+      ["sender", 49, "Reminders are live. The logo editor is on holiday."],
+      ["receiver", 10, "Two people who had cancelled came back today, because of the reminders!"],
+      ["receiver", 9, "Can we agree that I pick the next feature from the answers, and you decide how to build it?"]
+    ]
+  },
+  {
+    "sender": "Stefan Marin", "receiver": "Anika Schmidt",
+    "introduction": "Stefan owns a garage, knows 45 garage owners and wants people to trust repairs again. You have a test that finds bad used batteries in ten minutes, and garages could be your first paying users.",
+    "sender_brings": "A garage for testing, and 45 garage owners who listen",
+    "receiver_brings": "A ten-minute battery test, and a year paid by a research grant",
+    "alignment": "partly",
+    "sender_summary": "Anika has a test that can make battery repairs honest, and you both value the truth. The biggest risk is the plan, because you started with repair prices and Anika starts with batteries. Anika wants 50 percent, and you want half too.",
+    "receiver_summary": "Stefan can put your test in front of real garages, and you both value the truth. The biggest risk is time, because Stefan has 15 hours a week beside the garage. Stefan wants half, and so do you.",
+    "unread": 1,
+    "messages": [
+      ["sender", 125, "Tried your tester on seven used batteries. It says two are bad. My old meter says all are fine."],
+      ["receiver", 123, "Then we have a good experiment. Can you put the two in cars you can watch for some days?"],
+      ["sender", 122, "One is in my own van. If I'm late tomorrow, you were right."],
+      ["receiver", 99, "Please note the temperature every morning. Cold makes the difference visible."],
+      ["sender", 34, "Van is dead. 3 degrees this morning. My wife is not a fan of science."],
+      ["receiver", 32, "I'm sorry about the van, and quite happy about the result."],
+      ["sender", 3, "Told two garage owners. Both asked what one test costs. What do I say?"]
+    ]
+  },
+  {
+    "sender": "Sara Nilsen", "receiver": "Adam Kowalski",
+    "introduction": "Sara is building a supplier price checker for small food shops and has signed 140 restaurants in person. You have a stock and ordering tool for small shops, and Sara could bring new shops to it.",
+    "sender_brings": "Face-to-face sales, with 140 restaurants signed in person",
+    "receiver_brings": "A stock and ordering tool that six shops already test",
+    "alignment": "aligned",
+    "sender_summary": "Adam has a working tool for the shops you know, and needs someone to sell it. The biggest risk is style, because you like calls and Adam likes short documents. Adam wants an equal split, and so do you.",
+    "receiver_summary": "Sara can bring the next shops to your tool, and has done it 140 times. The biggest risk is style, because Sara prefers calls to documents. Sara wants an equal split, and so do you.",
+    "unread": 1,
+    "messages": [
+      ["sender", 35, "Adam, I visited nine shops today. Three want to see your tool this week!"],
+      ["receiver", 34, "That's more than I found in two months. What did you tell them?"],
+      ["sender", 33, "That it shows what to order tomorrow, before the milk runs out. I never said \"stock management\"."],
+      ["receiver", 32, "I'll change the first screen to say exactly that."],
+      ["sender", 11, "One owner asked if it can compare supplier prices. That's my old idea inside your tool."],
+      ["receiver", 10, "It can. We already store every order, so the prices are there. I'll write one page about it."],
+      ["sender", 9, "One page is perfect. I'll call you after I read it."],
+      ["receiver", 4, "It's ready. Prices from the last five orders, side by side. Want to show it to those three shops?"]
+    ]
+  },
+  {
+    "sender": "Lina Petrova", "receiver": "Jamal Edwards",
+    "introduction": "Lina built a booking app for a hair salon and has 35 free users, but nobody pays yet. You run shops and have 40 barbers who want to try a booking tool.",
+    "sender_brings": "A finished booking app with 35 users",
+    "receiver_brings": "40 interested barbers, and experience running shops",
+    "alignment": "partly",
+    "sender_summary": "Jamal brings the barbers and sales experience that your app is missing. The biggest risk is style, because Jamal works best face to face and you prefer writing. Jamal wants an equal split.",
+    "receiver_summary": "Lina has the booking app your barbers are waiting for. The biggest risk is style, because Lina prefers writing to calls. Lina would split equally, like you.",
+    "unread": 1,
+    "messages": [
+      ["receiver", 24, "Hey Lina! I told my barbers about your app. The first question was: can clients pay when they book?"],
+      ["sender", 23, "Not yet, but I can add a deposit. Would they really use it?"],
+      ["receiver", 22, "Yes. An empty chair on a Saturday costs 30 dollars. A 5 dollar deposit fixes that."],
+      ["sender", 12, "Then I'll build the deposit first. Could you send me the questions in writing? I plan better that way."],
+      ["receiver", 11, "Sure. I talk, you write, we meet in the middle."],
+      ["sender", 6, "The deposit works in my test shop. Which three barbers should try it first?"]
+    ]
+  }
+]
