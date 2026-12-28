@@ -6,6 +6,7 @@ import { useRecorder } from '../hooks/useRecorder'
 import { useSpeech } from '../hooks/useSpeech'
 import type { Draft } from './Composer'
 import { ErrorNotice } from './ErrorNotice'
+import { HandoverNotice } from './HandoverNotice'
 import { VoiceOrb } from './VoiceOrb'
 import type { VoicePhase } from './VoiceOrb'
 import { VoiceReview } from './VoiceReview'
@@ -40,9 +41,9 @@ export function VoiceMode({ chat, draft, ended, onClose }: Props) {
 
   const { conversation, busy, waiting, partialReply } = chat
   const messages = conversation?.messages ?? []
-  const reply = waiting
-    ? partialReply
-    : (messages.findLast((message) => message.role === 'agent')?.content ?? '')
+  const lastReply = messages.findLast((message) => message.role === 'agent')
+  const reply = waiting ? partialReply : (lastReply?.content ?? '')
+  const handover = waiting ? undefined : lastReply?.handover
   // After a failed send the previous question returns, and must not be read out again.
   const speech = useSpeech(chat.error ? '' : reply)
   const recorder = useRecorder((audio) => (submitted.current ? void showWords(audio) : setUnsent(audio)))
@@ -149,6 +150,7 @@ export function VoiceMode({ chat, draft, ended, onClose }: Props) {
       <p className="voice-reply" aria-live="polite" aria-busy={busy}>
         {reply}
       </p>
+      {handover && handover !== 'none' && <HandoverNotice handover={handover} />}
       {words === null && (
         <VoiceOrb
           phase={phase}

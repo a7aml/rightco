@@ -5,7 +5,8 @@ export interface Credentials {
   password: string
 }
 
-export const signUp = (details: Credentials & { name: string }) => openSession('signup', details)
+export const signUp = (details: Credentials & { name: string; accepts_privacy: boolean }) =>
+  openSession('signup', details)
 
 export const logIn = (credentials: Credentials) => openSession('login', credentials)
 

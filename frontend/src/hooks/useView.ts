@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 /** The pages of a logged-in user. */
-const PAGES = ['chat', 'chats', 'profile', 'find', 'connections'] as const
-const VIEWS = ['home', 'signup', 'login', ...PAGES] as const
+const PAGES = ['chat', 'chats', 'profile', 'find', 'connections', 'help', 'reports'] as const
+const VIEWS = ['home', 'signup', 'login', 'privacy', ...PAGES] as const
 
 export type Page = (typeof PAGES)[number]
 export type View = (typeof VIEWS)[number]

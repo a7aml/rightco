@@ -89,5 +89,7 @@ function describe({ person, status, sent_by_me }: Connection): string {
       return sent_by_me ? 'You decided not to continue.' : `${name} decided not to continue.`
     case 'closed':
       return 'This request is closed.'
+    case 'ended':
+      return `Your connection with ${name} has ended.`
   }
 }

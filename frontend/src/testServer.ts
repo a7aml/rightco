@@ -28,10 +28,10 @@ export function makeProfile(
   }
 }
 
-export const session = (token = 'token', id = 'mock-user', testMode = false) =>
+export const session = (token = 'token', id = 'mock-user', testMode = false, isAdmin = false) =>
   Response.json({
     access_token: token,
-    user: { id, name: 'Mock Person', email: 'mock@example.com' },
+    user: { id, name: 'Mock Person', email: 'mock@example.com', is_admin: isAdmin },
     test_mode: testMode,
   })
 
@@ -45,6 +45,7 @@ export function mockServer(routes: Record<string, Handler>) {
     'GET /conversations/abc/profile': () => Response.json(makeProfile('active')),
     'GET /chats': () => Response.json([]),
     'GET /cofounders': () => Response.json({ suggestions: [], connections: [] }),
+    'GET /reports': () => Response.json([]),
     ...routes,
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {

@@ -135,6 +135,9 @@ export function LandingSections({ action }: { action: ReactNode }) {
       <section className="band on-navy last-call">
         <h2>It starts with one question.</h2>
         {action}
+        <a className="link" href="#privacy">
+          How Rightco uses your data
+        </a>
       </section>
     </>
   )

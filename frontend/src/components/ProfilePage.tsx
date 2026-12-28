@@ -6,9 +6,9 @@ import type { Profile, TopicName } from '../api/profile'
 import type { ConversationState } from '../hooks/useConversation'
 import type { Drafts } from '../hooks/useDrafts'
 import type { ProfileState } from '../hooks/useProfile'
+import { AccountData } from './AccountData'
 import { ConfirmProfile } from './ConfirmProfile'
 import { LoadedProfile } from './LoadedProfile'
-import { LogOutButton } from './LogOutButton'
 import { Missing } from './Missing'
 import { ProfileField } from './ProfileField'
 import { ProfileHeader } from './ProfileHeader'
@@ -106,9 +106,7 @@ export function ProfilePage({ chat, state, drafts, userName, reveal }: Props) {
           )
         }}
       </LoadedProfile>
-      <div className="profile-foot">
-        <LogOutButton everywhere />
-      </div>
+      <AccountData />
     </main>
   )
 }

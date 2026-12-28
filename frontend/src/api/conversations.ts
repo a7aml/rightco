@@ -11,11 +11,15 @@ export interface ProfileChange {
   undone: boolean
 }
 
+/** Why a person may be needed. The AI only raises the flag, and the app decides what to show. */
+export type Handover = 'distress' | 'danger' | 'professional_advice'
+
 export interface Message {
   id: number
   role: 'user' | 'agent'
   content: string
   changes?: ProfileChange[]
+  handover?: Handover | 'none'
   /** Only known in a chat between co-founders. */
   created_at?: string
 }

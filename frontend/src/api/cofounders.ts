@@ -32,6 +32,7 @@ export interface Connection {
     | 'declined'
     | 'rejected'
     | 'closed'
+    | 'ended'
   introduction: string
   /** Short phrases for both sides, or null for older connections. */
   user_brings: string | null
@@ -67,8 +68,11 @@ export const getOverview = (personId: string) => request<Overview>(`/cofounders/
 export const connect = (personId: string) =>
   request<void>('/connections', 'POST', { person_id: personId })
 
-/** The receiver accepts or declines, and after the interview the sender confirms or rejects. */
-export type RequestAction = 'accept' | 'decline' | 'confirm' | 'reject'
+/**
+ * The receiver accepts or declines, and after the interview the sender confirms or rejects. Both
+ * can end it at any time.
+ */
+export type RequestAction = 'accept' | 'decline' | 'confirm' | 'reject' | 'end'
 
 export const actOnRequest = (id: string, action: RequestAction) =>
   request<void>(`/connections/${id}/${action}`, 'POST')

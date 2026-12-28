@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { AuthPage } from './components/AuthPage'
 import { ErrorNotice } from './components/ErrorNotice'
 import { HomePage } from './components/HomePage'
+import { PrivacyPage } from './components/PrivacyPage'
 import { ThinkingLine } from './components/ThinkingLine'
 import { Workspace } from './components/Workspace'
 import { useAuth } from './hooks/useAuth'
@@ -15,12 +16,14 @@ export default function App() {
   const drafts = useDrafts(user?.id)
 
   const page = findPage(view)
-  const isPublicView = !page
+  // The privacy page is for everyone, also after logging in.
+  const isPublicView = !page && view !== 'privacy'
 
   useEffect(() => {
     if (user && isPublicView) openChatInstead()
   }, [user, isPublicView, openChatInstead])
 
+  if (view === 'privacy') return <PrivacyPage />
   if (user) {
     return (
       <>
@@ -30,6 +33,7 @@ export default function App() {
           openId={openId}
           openView={openView}
           userName={user.name}
+          isAdmin={user.is_admin}
           drafts={drafts}
         />
         {testMode && <p className="test-mode">Test mode</p>}

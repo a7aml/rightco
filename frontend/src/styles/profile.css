@@ -72,10 +72,6 @@
   background: var(--mist);
 }
 
-.profile-foot {
-  margin-top: var(--space-m);
-}
-
 @media (min-width: 72rem) {
   .profile-head {
     grid-template-columns: auto minmax(0, 1fr) 16rem;

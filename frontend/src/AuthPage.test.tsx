@@ -37,10 +37,18 @@ test('a visitor signs up and lands in the conversation', async () => {
   type('Name', 'Mock Person')
   type('Email', ' mock@example.com ')
   type('Password', 'mock horse battery staple')
+  const privacy = screen.getByRole('checkbox') as HTMLInputElement
+  expect(privacy.required).toBe(true)
+  fireEvent.click(privacy)
   submit('Create account')
   await screen.findByText(GREETING.content)
   expect(bodies).toEqual([
-    { name: 'Mock Person', email: 'mock@example.com', password: 'mock horse battery staple' },
+    {
+      name: 'Mock Person',
+      email: 'mock@example.com',
+      password: 'mock horse battery staple',
+      accepts_privacy: true,
+    },
   ])
   expect(localStorage).toHaveLength(0)
   expect(sessionStorage).toHaveLength(0)

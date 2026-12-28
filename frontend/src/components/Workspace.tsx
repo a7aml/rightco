@@ -10,7 +10,9 @@ import { ChatPage } from './ChatPage'
 import { ChatsPage } from './ChatsPage'
 import { ConnectionsPage } from './ConnectionsPage'
 import { FindPage } from './FindPage'
+import { HelpPage } from './HelpPage'
 import { ProfilePage } from './ProfilePage'
+import { ReportsPage } from './ReportsPage'
 
 interface Props {
   page: Page
@@ -18,11 +20,12 @@ interface Props {
   openId: string | null
   openView: (view: View) => void
   userName: string
+  isAdmin: boolean
   drafts: Drafts
 }
 
 /** Everything a logged-in user can see. */
-export function Workspace({ page, openId, openView, userName, drafts }: Props) {
+export function Workspace({ page, openId, openView, userName, isAdmin, drafts }: Props) {
   const chat = useConversation(page === 'chat')
   const cofounders = useCofounders(page)
   const directChats = useDirectChats(page)
@@ -81,11 +84,15 @@ export function Workspace({ page, openId, openView, userName, drafts }: Props) {
         )
       case 'connections':
         return <ConnectionsPage state={cofounders} drafts={drafts} openId={openId} />
+      case 'help':
+        return <HelpPage state={cofounders} drafts={drafts} openId={openId} />
+      case 'reports':
+        return <ReportsPage />
     }
   }
 
   return (
-    <AppShell page={page} userName={userName} unread={directChats.unread}>
+    <AppShell page={page} userName={userName} unread={directChats.unread} isAdmin={isAdmin}>
       {renderPage()}
     </AppShell>
   )

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Message, ProfileChange } from '../api/conversations'
 import { formatFull } from '../time'
+import { HandoverNotice } from './HandoverNotice'
 import { ThinkingLine } from './ThinkingLine'
 
 const AGENT_NAME = 'Rightco AI'
@@ -113,6 +114,9 @@ export function MessageList(props: Props) {
           <p>{message.content}</p>
           {message.created_at && (
             <time dateTime={message.created_at}>{formatFull(message.created_at)}</time>
+          )}
+          {message.handover && message.handover !== 'none' && (
+            <HandoverNotice handover={message.handover} />
           )}
           {showChange && message.changes?.map((change) => showChange(change, isNew(index)))}
         </MessageBubble>

@@ -13,6 +13,8 @@ const TITLES: Record<Page, string> = {
   profile: 'Profile',
   find: 'Find',
   connections: 'Connections',
+  help: 'Get help',
+  reports: 'Reports',
 }
 
 /** The navigation around every page of a logged-in user. */

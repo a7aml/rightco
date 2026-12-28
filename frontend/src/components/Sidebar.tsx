@@ -1,4 +1,4 @@
-import { Compass, MessagesSquare, Search, UserRound, UsersRound } from 'lucide-react'
+import { Compass, Inbox, LifeBuoy, MessagesSquare, Search, UserRound, UsersRound } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Page } from '../hooks/useView'
 import { Avatar } from './Avatar'
@@ -9,16 +9,29 @@ const LINKS = [
   { page: 'chats', label: 'Chats', Icon: MessagesSquare },
   { page: 'profile', label: 'Profile', Icon: UserRound },
   { page: 'connections', label: 'Connections', Icon: UsersRound },
+  { page: 'help', label: 'Get help', Icon: LifeBuoy },
 ] as const
 
+/** Only for people who answer reports. */
+const REVIEW = { page: 'reports', label: 'Reports', Icon: Inbox } as const
+
 /** How far down the marker sits, in rem. It matches the heights in sidebar.css. */
-const MARKER: Record<Page, number> = { find: 0, chat: 4, chats: 7.25, profile: 10.5, connections: 13.75 }
+const MARKER: Record<Page, number> = {
+  find: 0,
+  chat: 4,
+  chats: 7.25,
+  profile: 10.5,
+  connections: 13.75,
+  help: 17,
+  reports: 20.25,
+}
 
 export interface NavigationProps {
   page: Page
   userName: string
   /** Messages from co-founders that the user has not seen. */
   unread: number
+  isAdmin: boolean
 }
 
 interface Props extends NavigationProps {
@@ -28,7 +41,7 @@ interface Props extends NavigationProps {
   children: ReactNode
 }
 
-export function Sidebar({ page, userName, unread, collapsed = false, children }: Props) {
+export function Sidebar({ page, userName, unread, isAdmin, collapsed = false, children }: Props) {
   const current = (name: Page) => (name === page ? 'page' : undefined)
 
   return (
@@ -47,7 +60,7 @@ export function Sidebar({ page, userName, unread, collapsed = false, children }:
           </span>
           <span className="side-label">Find a co-founder</span>
         </a>
-        {LINKS.map(({ page: name, label, Icon }) => (
+        {[...LINKS, ...(isAdmin ? [REVIEW] : [])].map(({ page: name, label, Icon }) => (
           <a key={name} className="side-item" href={`#${name}`} aria-current={current(name)}>
             <Icon />
             <span className="side-label">{label}</span>

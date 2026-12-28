@@ -26,7 +26,7 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
     setSaving(true)
     setError(null)
     try {
-      await (isSignup ? signUp({ name: read('name'), ...credentials }) : logIn(credentials))
+      await (isSignup ? signUp({ name: read('name'), ...credentials, accepts_privacy: data.has('privacy') }) : logIn(credentials))
       onDone()
     } catch (failure) {
       setError(messageOf(failure))
@@ -68,6 +68,18 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
             />
           </div>
           <PasswordField isNew={isSignup} />
+          {isSignup && (
+            <label className="check">
+              <input name="privacy" type="checkbox" required />
+              <span>
+                I have read{' '}
+                <a href="#privacy" target="_blank">
+                  how Rightco uses my data
+                </a>
+                , including that OpenAI processes my answers
+              </span>
+            </label>
+          )}
           {error && <ErrorNotice message={error} />}
           <button className="primary" type="submit" disabled={saving}>
             {isSignup ? 'Create account' : 'Log in'}

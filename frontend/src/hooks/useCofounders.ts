@@ -14,7 +14,7 @@ export function useCofounders(page: Page) {
   const [error, setError] = useState<string | null>(null)
   const isRunning = useRef(false)
   const latest = useRef(0)
-  const isShown = page === 'find' || page === 'connections'
+  const isShown = page === 'find' || page === 'connections' || page === 'help'
 
   const settle = useCallback(async (action: () => Promise<Cofounders>) => {
     // An action can overtake a reload, whose older answer must then be ignored.

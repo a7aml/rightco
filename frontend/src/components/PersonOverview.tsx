@@ -9,6 +9,7 @@ import type { CofoundersState } from '../hooks/useCofounders'
 import { Avatar } from './Avatar'
 import { ConnectPanel } from './ConnectPanel'
 import { ErrorNotice } from './ErrorNotice'
+import { LeaveConnection } from './LeaveConnection'
 import { PersonName } from './PersonName'
 import { RequestPanel } from './RequestPanel'
 import { ThinkingLine } from './ThinkingLine'
@@ -19,6 +20,8 @@ interface Props {
   listHref: string
   onOpenInterview: () => void
 }
+
+const OPEN = ['pending', 'interviewing', 'interviewed', 'accepted']
 
 const TOPICS: TopicName[] = ['real_need', 'stated_need', ...TOPIC_LABELS.map(([name]) => name)]
 
@@ -109,6 +112,22 @@ export function PersonOverview(props: Props) {
                 <p>{overview.summaries[topic]}</p>
               </section>
             ))}
+          </div>
+          <div className="choices person-foot">
+            <a className="link" href={`#help/${personId}`}>
+              Report a problem with {name}
+            </a>
+            {connection && OPEN.includes(connection.status) && (
+              <LeaveConnection
+                connection={connection}
+                busy={busy !== null}
+                onEnd={() => {
+                  // The details of an ended connection can no longer be seen.
+                  location.hash = '#connections'
+                  void state.act(connection.id, 'end')
+                }}
+              />
+            )}
           </div>
         </>
       )}

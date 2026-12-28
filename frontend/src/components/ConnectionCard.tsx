@@ -14,6 +14,7 @@ const SENT: Record<Status, string> = {
   declined: 'Request declined',
   rejected: 'You decided not to continue',
   closed: 'Closed',
+  ended: 'Connection ended',
 }
 
 const RECEIVED: Record<Status, string> = {
@@ -45,12 +46,16 @@ export function ConnectionCard({ connection, reason, onOpenInterview }: Props) {
         </h2>
         <span className={`badge ${status}`}>{(sent_by_me ? SENT : RECEIVED)[status]}</span>
       </div>
-      <div>
-        <h3>Project</h3>
-        <p>{project ?? `${name} has not shared a project yet.`}</p>
-        {is_updating && <p className="muted small">{name} is updating this profile</p>}
-      </div>
-      <WhyYouMatch connection={connection} reason={reason} name={name} />
+      {status !== 'ended' && (
+        <>
+          <div>
+            <h3>Project</h3>
+            <p>{project ?? `${name} has not shared a project yet.`}</p>
+            {is_updating && <p className="muted small">{name} is updating this profile</p>}
+          </div>
+          <WhyYouMatch connection={connection} reason={reason} name={name} />
+        </>
+      )}
       <div className="card-actions">
         <MainAction
           connection={connection}
@@ -106,6 +111,17 @@ function MainAction({ connection, details, onOpenInterview }: ActionProps): Reac
     </a>
   )
 
+  if (status === 'ended') {
+    return (
+      <a
+        className="link"
+        href={`#help/${person.id}`}
+        aria-label={nameOf('Report a problem')}
+      >
+        Report a problem
+      </a>
+    )
+  }
   if (status === 'accepted') {
     return (
       <>

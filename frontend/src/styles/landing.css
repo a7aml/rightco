@@ -146,7 +146,7 @@
 
 .last-call {
   display: grid;
-  gap: var(--space-l);
+  gap: var(--space-m);
   justify-items: start;
 }
 

@@ -1,0 +1,53 @@
+# How Rightco keeps people safe
+
+Rightco AI interviews founders, finds who they really need, and suggests co-founders.
+**The AI suggests. People decide. A human steps in when something goes wrong.**
+
+## Human approval
+
+| Step | What the AI does | Who decides |
+|---|---|---|
+| Profile | Writes a summary | The user edits and confirms it |
+| Match | Suggests up to five people | The user chooses whom to contact, and sees the exact message first |
+| Interview | Asks at most five questions | The other person agrees first |
+| Co-founders | Writes a short summary | The person who sent the request decides |
+| Leaving | Nothing | Either person can end the connection at any time |
+
+## Escalation to a person
+
+1. The AI marks a message as distress, danger or a request for professional advice.
+2. The app shows a fixed text written by us, with a "Get help" button. The AI cannot send a report.
+3. The user writes a report and clicks Send. Chat messages are included only if the user ticks a box.
+4. A reviewer reads it, sets a status and answers. The user reads the answer in the app.
+
+After distress or danger, the AI saves nothing to the profile and cannot finish the interview. Those
+messages are also left out when the interview summary is written, because someone else reads it.
+
+## Data protection
+
+- Other people see only a profile its owner confirmed. Money is visible only to a co-founder.
+- The search never sends names, emails or Money to OpenAI.
+- Users can download their data and delete their account. Deletion removes it from the app immediately.
+- The privacy page explains what is stored, who sees it and what OpenAI receives.
+
+## Security
+
+- Passwords use Argon2id. Access tokens last 15 minutes, and a reused refresh token ends the login.
+- Every request checks who owns the data. Other people's data looks as if it does not exist.
+- What people write reaches the AI as marked data, never as instructions.
+- The AI's answers must match a fixed structure before they are saved.
+- Logins, messages, searches, reports and daily AI spending are limited.
+
+## Errors
+
+- A failed AI call never loses the user's message, which can be tried again.
+- An answer that breaks the rules gets one more attempt, and then stops safely.
+- Users see simple messages. Logs never contain what people wrote.
+
+## Known limits
+
+- The search suggests only mock people for now.
+- The AI can miss a sign of distress, so "Get help" is always in the menu.
+- Reviewers get no email about a new report. They have to open the Reports page.
+- Rightco is not an emergency service.
+- Emails are not verified, and there is no password reset yet.

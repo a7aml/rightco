@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Flag } from 'lucide-react'
 import { useEffect } from 'react'
 import { firstName } from '../api/cofounders'
 import type { Person } from '../api/cofounders'
@@ -47,6 +47,14 @@ export function DirectChat({ connectionId, person, draft, onChange }: Props) {
         </h2>
         <a className="link" href={`#connections/${person.id}`}>
           See details
+        </a>
+        <a
+          className="icon-button"
+          href={`#help/${person.id}`}
+          aria-label={`Report a problem with ${person.name}`}
+          title="Report a problem"
+        >
+          <Flag />
         </a>
       </header>
       {!page && !error && <ThinkingLine label="Opening your chat" />}

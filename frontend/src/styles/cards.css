@@ -82,7 +82,7 @@
   background: var(--navy);
 }
 
-.badge:is(.declined, .rejected, .closed) {
+.badge:is(.declined, .rejected, .closed, .ended) {
   color: var(--grey);
   background: none;
   box-shadow: inset 0 0 0 1px var(--grey);

@@ -132,6 +132,10 @@
     padding: 0.5rem;
   }
 
+  .direct-head .avatar {
+    display: none;
+  }
+
   .direct-head .link {
     padding: 0 0.75rem;
     font-size: var(--text-small);

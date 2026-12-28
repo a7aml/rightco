@@ -4,7 +4,7 @@ const TIMEOUT_MS = 170_000
 
 export interface Session {
   access_token: string
-  user: { id: string; name: string; email: string }
+  user: { id: string; name: string; email: string; is_admin: boolean }
   /** The agent's answers are scripted, and nothing reaches OpenAI. */
   test_mode: boolean
 }

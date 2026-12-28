@@ -49,6 +49,7 @@ test('shows who the user is, the real need and every topic', async () => {
     'Commitment',
     'Working style',
     'Money',
+    'Your data',
   ])
   screen.getByText('3 of 9 parts filled in')
   const update = screen.getByRole('link', { name: 'Update with Rightco AI' })
