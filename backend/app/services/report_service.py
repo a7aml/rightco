@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 import asyncpg
@@ -5,6 +6,8 @@ import asyncpg
 from app.errors import AppError
 from app.models import report_model
 from app.schemas.report import NewReport, Report, Review, ReviewList
+
+logger = logging.getLogger(__name__)
 
 MAX_COPIED_MESSAGES = 20
 MAX_OWN_REPORTS = 50
@@ -37,7 +40,8 @@ async def list_for_review(pool: asyncpg.Pool, solved: bool, before: int | None) 
     return ReviewList(reports=reports[:PAGE_SIZE], has_more=len(reports) > PAGE_SIZE)
 
 
-async def review(pool: asyncpg.Pool, report_id: int, change: Review) -> None:
+async def review(pool: asyncpg.Pool, admin_id: UUID, report_id: int, change: Review) -> None:
     async with pool.acquire() as conn:
         if not await report_model.review(conn, report_id, change.status, change.answer):
             raise AppError(404, "We could not find this report.")
+    logger.warning("Admin %s changed report %s to %s", admin_id, report_id, change.status)

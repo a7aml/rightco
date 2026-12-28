@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
@@ -9,6 +10,8 @@ from app.errors import AppError
 from app.models import login_model, user_model
 from app.schemas.auth import LoginRequest, Session, SignupRequest, User
 from app.services import password_service, rate_limit_service, token_service
+
+logger = logging.getLogger(__name__)
 
 REFRESH_LIFETIME = timedelta(days=7)
 # However often it is refreshed, a login ends after this.
@@ -47,6 +50,7 @@ async def log_in(pool: asyncpg.Pool, request: LoginRequest, ip: str) -> Tokens:
         request.password.get_secret_value(), password_hash
     )
     if user is None or not matches:
+        logger.warning("Login refused for user %s", user.id if user else "unknown")
         raise AppError(401, "The email or password is wrong.")
     async with pool.acquire() as conn, conn.transaction():
         await login_model.delete_expired_logins(conn, user.id)
@@ -94,6 +98,7 @@ async def _rotate(conn: asyncpg.Connection, token_hash: bytes) -> Tokens | None:
         return await _issue_tokens(conn, login_id, user)
     if used_ago <= REUSE_GRACE:
         return Tokens(_create_session(user), refresh_token=None)
+    logger.warning("Old refresh token reused, so a login of user %s was ended", user.id)
     await login_model.delete_login(conn, login_id)
     return None
 

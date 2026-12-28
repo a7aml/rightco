@@ -32,6 +32,6 @@ async def list_reports(
 
 @router.patch("/admin/reports/{report_id}", status_code=204, dependencies=[Depends(require_admin)])
 async def review_report(
-    report_id: Annotated[int, Path(ge=1, lt=MAX_ID)], body: Review, pool: Pool
+    report_id: Annotated[int, Path(ge=1, lt=MAX_ID)], body: Review, pool: Pool, user_id: UserId
 ) -> None:
-    await report_service.review(pool, report_id, body)
+    await report_service.review(pool, user_id, report_id, body)
