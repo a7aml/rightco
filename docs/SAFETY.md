@@ -36,7 +36,9 @@ messages are also left out when the interview summary is written, because someon
 - Every request checks who owns the data. Other people's data looks as if it does not exist.
 - What people write reaches the AI as marked data, never as instructions.
 - The AI's answers must match a fixed structure before they are saved.
-- Logins, messages, searches, reports and daily AI spending are limited.
+- Logins, messages, searches, reports, other changes and daily AI spending are limited.
+- The database connection is encrypted, and the server must prove its identity.
+- The full list is in the [security checklist](SECURITY.md).
 
 ## Errors
 

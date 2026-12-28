@@ -11,10 +11,7 @@ router = APIRouter(prefix="/account")
 @router.get("/export", dependencies=[Depends(limit_exports)])
 async def export_account(pool: Pool, user_id: UserId) -> Response:
     data = await account_service.export(pool, user_id)
-    headers = {
-        "Content-Disposition": 'attachment; filename="rightco-data.json"',
-        "Cache-Control": "no-store",
-    }
+    headers = {"Content-Disposition": 'attachment; filename="rightco-data.json"'}
     return Response(data, media_type="application/json", headers=headers)
 
 

@@ -76,6 +76,10 @@ async def limit_confirmations(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_confirmations(pool, user_id)
 
 
+async def limit_changes(user_id: UserId, pool: Pool) -> None:
+    await rate_limit_service.check_changes(pool, user_id)
+
+
 async def limit_direct_messages(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_direct_messages(pool, user_id)
 

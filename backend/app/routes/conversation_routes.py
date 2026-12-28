@@ -5,7 +5,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
-from app.routes.dependencies import OpenAI, Pool, UserId, limit_messages, limit_recordings
+from app.routes.dependencies import (
+    OpenAI,
+    Pool,
+    UserId,
+    limit_changes,
+    limit_messages,
+    limit_recordings,
+)
 from app.schemas.conversation import ChatList, ConversationView, NewMessage, ReplyEvent
 from app.services import conversation_service, voice_service
 
@@ -75,6 +82,6 @@ async def transcribe_recording(
     )
 
 
-@router.post("/{conversation_id}/stop", status_code=204)
+@router.post("/{conversation_id}/stop", status_code=204, dependencies=[Depends(limit_changes)])
 async def stop_conversation(conversation_id: UUID, pool: Pool, user_id: UserId) -> None:
     await conversation_service.stop(pool, conversation_id, user_id)

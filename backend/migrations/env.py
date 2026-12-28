@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
+from app.database import choose_ssl
 
 
 def run_migrations(connection: Connection) -> None:
@@ -22,7 +23,7 @@ async def main() -> None:
     url = url or get_settings().database_url.get_secret_value()
 
     async def connect(**_) -> asyncpg.Connection:
-        return await asyncpg.connect(url, timeout=10, statement_cache_size=0)
+        return await asyncpg.connect(url, timeout=10, statement_cache_size=0, ssl=choose_ssl(url))
 
     engine = create_async_engine(
         "postgresql+asyncpg://",

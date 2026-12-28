@@ -8,7 +8,11 @@ from app.schemas.handover import is_urgent
 from app.schemas.interview import Interview, InterviewTurn
 from app.services.agent_service import MAX_ATTEMPTS, show_reply_when_allowed
 from app.services.data_block import build_data_block
-from app.services.interview_prompt import INTERVIEW_INSTRUCTIONS, MAX_INTERVIEW_QUESTIONS
+from app.services.interview_prompt import (
+    INTERVIEW_INSTRUCTIONS,
+    INTERVIEW_OPENING,
+    MAX_INTERVIEW_QUESTIONS,
+)
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.reply_stream import Answer, OnText
 from app.services.search_service import hide_private
@@ -43,6 +47,7 @@ async def next_turn(
     # Every message from the agent is one question, because it never writes again after finishing.
     messages = leave_out_urgent(messages)
     questions_left = MAX_INTERVIEW_QUESTIONS - sum(m.role == "agent" for m in messages)
+    opening = fill_name(INTERVIEW_OPENING, interview.founder_name)
     data = build_data_block(
         {
             "questions_left": max(questions_left, 0),
@@ -50,7 +55,11 @@ async def next_turn(
             "founder": hide_private(interview.founder),
             "candidate": hide_private(interview.candidate),
             "interview": [
-                {"from": "candidate" if m.role == "user" else "agent", "text": m.content}
+                {
+                    "from": "candidate" if m.role == "user" else "agent",
+                    # The model never learns names, so it gets the opening without one.
+                    "text": INTERVIEW_OPENING if m.content == opening else m.content,
+                }
                 for m in messages
             ],
         }
