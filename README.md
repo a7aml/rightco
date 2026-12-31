@@ -84,7 +84,7 @@ Keep the backend running, open a third terminal in `backend` and activate the en
 $env:DATABASE_URL = "postgresql://postgres:rightco@127.0.0.1:54329/rightco"
 $env:OPENAI_API_KEY = "demo"
 $env:FRONTEND_URLS = "http://localhost:5173"
-$env:JWT_SECRET = "only-for-the-free-demo-on-this-computer"
+$env:JWT_SECRET = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
 python -m scripts.load_mock_people
 ```
 

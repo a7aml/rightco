@@ -112,7 +112,9 @@ def test_the_site_sends_security_headers():
     assert "microphone=(self)" in headers["Permissions-Policy"]
 
 
-@pytest.mark.parametrize("name", ["\x1f", "\u200b", "\u200d", "Mock\u202ePerson", "Mock\nB", "123"])
+@pytest.mark.parametrize(
+    "name", ["\x1f", "\u200b", "\u200d", "Mock\u202ePerson", "Mock\nB", "123", "\u3164", "A\uffa0"]
+)
 async def test_deceptive_names_are_refused(visitor, name):
     response = await sign_up(visitor, name=name)
     assert response.status_code == 422
@@ -186,6 +188,25 @@ async def test_other_changes_are_limited(client, monkeypatch):
         if response.status_code != 429:
             unlimited.append(route)
     assert unlimited == []
+
+
+async def test_every_read_is_limited(client, monkeypatch):
+    monkeypatch.setitem(rate_limit_service.LIMITS, "reads-user", {60: 0})
+    unlimited = []
+    for route, methods in app.openapi()["paths"].items():
+        if "get" in methods:
+            url = route.replace("{conversation_id}", ID).replace("{connection_id}", ID)
+            response = await client.get(url.replace("{person_id}", ID))
+            if response.status_code != 429:
+                unlimited.append(route)
+    assert unlimited == []
+
+
+async def test_an_admins_changes_are_limited(client, pool, monkeypatch):
+    await pool.execute("update users set is_admin = true")
+    monkeypatch.setitem(rate_limit_service.LIMITS, "changes-user", {60: 0})
+    body = {"status": "solved", "answer": ""}
+    assert (await client.patch("/api/admin/reports/1", json=body)).status_code == 429
 
 
 async def test_attacks_are_logged_without_personal_data(client, caplog):

@@ -2,8 +2,10 @@ from uuid import UUID
 
 import asyncpg
 
+from app.models import shared_profile_model
 from app.models.cofounder_model import get_confirmed_summaries
 from app.schemas.interview import Interview, InterviewOutcome
+from app.schemas.knowledge import Topic
 
 
 async def get_interview(conn: asyncpg.Connection, conversation_id: UUID) -> Interview | None:
@@ -24,9 +26,17 @@ async def get_interview(conn: asyncpg.Connection, conversation_id: UUID) -> Inte
         is_open=row["is_open"],
         founder_name=row["founder_name"],
         candidate_name=row["candidate_name"],
-        founder=await get_confirmed_summaries(conn, row["sender_id"]) or {},
-        candidate=await get_confirmed_summaries(conn, row["receiver_id"]) or {},
+        founder=await _get_last_confirmed(conn, row["sender_id"]),
+        candidate=await _get_last_confirmed(conn, row["receiver_id"]),
     )
+
+
+async def _get_last_confirmed(conn: asyncpg.Connection, user_id: UUID) -> dict[Topic, str]:
+    """While someone edits their profile, only the shared copy still has what they confirmed."""
+    if summaries := await get_confirmed_summaries(conn, user_id):
+        return summaries
+    shared = await shared_profile_model.get(conn, user_id)
+    return shared.summaries if shared else {}
 
 
 async def save_result(

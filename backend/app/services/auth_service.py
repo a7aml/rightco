@@ -69,7 +69,8 @@ async def refresh(pool: asyncpg.Pool, refresh_token: str | None, ip: str) -> Tok
     return tokens
 
 
-async def log_out(pool: asyncpg.Pool, refresh_token: str | None) -> None:
+async def log_out(pool: asyncpg.Pool, refresh_token: str | None, ip: str) -> None:
+    await rate_limit_service.check_logout(pool, ip)
     if refresh_token:
         async with pool.acquire() as conn:
             await login_model.delete_login_of_token(

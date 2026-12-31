@@ -8,18 +8,39 @@ from app.schemas.text import user_text
 
 # Some languages need these two invisible characters inside a name.
 JOINERS = "\u200c\u200d"
+# Korean fillers, which count as letters but look like nothing.
+BLANK_LETTERS = "\u115f\u1160\u3164\uffa0"
 
 
 def check_name(name: str) -> str:
     """Refuse names that look empty, or that hide characters to imitate someone else."""
-    hidden = any(unicodedata.category(c) in ("Cc", "Cf") and c not in JOINERS for c in name)
-    if hidden or not any(c.isalpha() for c in name):
+    if any(is_hidden(c) for c in name) or not any(c.isalpha() for c in name):
         raise ValueError("a name needs a letter and no hidden characters")
     return name
 
 
+def is_hidden(character: str) -> bool:
+    is_control = unicodedata.category(character) in ("Cc", "Cf") and character not in JOINERS
+    return is_control or character in BLANK_LETTERS
+
+
+def check_password(password: SecretStr) -> SecretStr:
+    """Refuse half characters, which JSON allows but nothing can hash."""
+    try:
+        password.get_secret_value().encode()
+    except UnicodeEncodeError:
+        # The original error would contain the password.
+        raise ValueError("a password needs whole characters") from None
+    return password
+
+
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
-NewPassword = Annotated[SecretStr, StringConstraints(min_length=12, max_length=128)]
+NewPassword = Annotated[
+    SecretStr, StringConstraints(min_length=12, max_length=128), AfterValidator(check_password)
+]
+Password = Annotated[
+    SecretStr, StringConstraints(min_length=1, max_length=128), AfterValidator(check_password)
+]
 
 
 class SignupRequest(BaseModel):
@@ -31,11 +52,11 @@ class SignupRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     email: Email
-    password: Annotated[SecretStr, StringConstraints(min_length=1, max_length=128)]
+    password: Password
 
 
 class PasswordCheck(BaseModel):
-    password: Annotated[SecretStr, StringConstraints(min_length=1, max_length=128)]
+    password: Password
 
 
 class User(BaseModel):

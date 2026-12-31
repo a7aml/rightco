@@ -1,10 +1,13 @@
 import asyncio
+import json
 import logging
 
+import httpx2
 import pytest
 
+from app.main import app
 from app.services import password_service, rate_limit_service
-from tests.conftest import PASSWORD, new_browser, sign_up
+from tests.conftest import FRONTEND_HEADERS, PASSWORD, new_browser, sign_up
 
 LOGIN = {"email": "mock@example.com", "password": PASSWORD}
 COOKIE = "rightco_refresh"
@@ -203,9 +206,12 @@ async def test_other_websites_cannot_use_the_cookie(client, path, headers):
         ("signup-ip", "signup"),
         ("signup-email", "signup"),
         ("login-ip", "login"),
+        ("login-email-ip", "login"),
         ("login-email", "login"),
         ("refresh-ip", "refresh"),
         ("refresh-user", "refresh"),
+        ("logout-ip", "logout"),
+        ("changes-user", "logout-all"),
     ],
 )
 async def test_auth_rate_limits(client, pool, monkeypatch, limit, path):
@@ -216,6 +222,34 @@ async def test_auth_rate_limits(client, pool, monkeypatch, limit, path):
     response = await client.post(f"/api/auth/{path}", json=body)
     assert response.status_code == 429
     assert "Too many attempts" in response.json()["error"]
+
+
+async def test_a_stranger_cannot_lock_the_owner_out(client):
+    def browser_at(ip: str) -> httpx2.AsyncClient:
+        transport = httpx2.ASGITransport(app=app, client=(ip, 1))
+        return httpx2.AsyncClient(
+            transport=transport, base_url="https://test", headers=FRONTEND_HEADERS
+        )
+
+    async with browser_at("192.0.2.1") as stranger, browser_at("192.0.2.2") as owner:
+        wrong = {**LOGIN, "password": "wrong"}
+        codes = [
+            (await stranger.post("/api/auth/login", json=wrong)).status_code for _ in range(12)
+        ]
+        assert codes == [401] * 10 + [429] * 2
+        assert (await owner.post("/api/auth/login", json=LOGIN)).status_code == 200
+
+
+@pytest.mark.parametrize("path", ["signup", "login"])
+async def test_half_a_character_in_a_password_is_refused(visitor, path):
+    body = {"name": "Mock Person", **LOGIN, "accepts_privacy": True, "password": "\ud800" * 14}
+    response = await visitor.post(
+        f"/api/auth/{path}",
+        content=json.dumps(body),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert "password" in response.json()["error"]
 
 
 async def test_rate_limit_counters_hold_no_email(client, pool):

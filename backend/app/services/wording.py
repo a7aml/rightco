@@ -23,6 +23,11 @@ def fill_name(text: str, name: str) -> str:
     return text.replace(NAME, first_name(name))
 
 
+def hide_name(text: str, name: str) -> str:
+    """The opposite of fill_name, for texts that go to the model."""
+    return re.sub(rf"(?<!\w){re.escape(first_name(name))}(?!\w)", lambda _: NAME, text)
+
+
 def find_wording_problem(*texts: str) -> str | None:
     """The answer goes back to the model, so it never quotes the text."""
     if any(FORBIDDEN.search(text) for text in texts):
