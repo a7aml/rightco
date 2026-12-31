@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from app.routes.dependencies import Pool, UserId, limit_reports, require_admin
+from app.routes.dependencies import Pool, UserId, limit_changes, limit_reports, require_admin
 from app.schemas.report import NewReport, Report, Review, ReviewList
 from app.services import report_service
 
@@ -30,7 +30,11 @@ async def list_reports(
     return await report_service.list_for_review(pool, solved, before)
 
 
-@router.patch("/admin/reports/{report_id}", status_code=204, dependencies=[Depends(require_admin)])
+@router.patch(
+    "/admin/reports/{report_id}",
+    status_code=204,
+    dependencies=[Depends(require_admin), Depends(limit_changes)],
+)
 async def review_report(
     report_id: Annotated[int, Path(ge=1, lt=MAX_ID)], body: Review, pool: Pool, user_id: UserId
 ) -> None:

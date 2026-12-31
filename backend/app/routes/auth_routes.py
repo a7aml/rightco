@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, Response
 
 from app.config import get_settings
-from app.routes.dependencies import ClientIp, Pool, UserId, require_our_frontend
+from app.routes.dependencies import ClientIp, Pool, UserId, limit_changes, require_our_frontend
 from app.schemas.auth import LoginRequest, Session, SignupRequest
 from app.services import auth_service
 from app.services.auth_service import REFRESH_LIFETIME, Tokens
@@ -58,12 +58,14 @@ async def refresh(
 
 
 @router.post("/logout", status_code=204)
-async def log_out(response: Response, pool: Pool, refresh_token: RefreshCookie = None) -> None:
-    await auth_service.log_out(pool, refresh_token)
+async def log_out(
+    response: Response, pool: Pool, ip: ClientIp, refresh_token: RefreshCookie = None
+) -> None:
+    await auth_service.log_out(pool, refresh_token, ip)
     clear_cookie(response)
 
 
-@router.post("/logout-all", status_code=204)
+@router.post("/logout-all", status_code=204, dependencies=[Depends(limit_changes)])
 async def log_out_everywhere(response: Response, pool: Pool, user_id: UserId) -> None:
     await auth_service.log_out_everywhere(pool, user_id)
     clear_cookie(response)

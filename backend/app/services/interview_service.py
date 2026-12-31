@@ -6,6 +6,7 @@ from app.models import interview_model
 from app.schemas.conversation import Message
 from app.schemas.handover import is_urgent
 from app.schemas.interview import Interview, InterviewTurn
+from app.schemas.knowledge import Topic
 from app.services.agent_service import MAX_ATTEMPTS, show_reply_when_allowed
 from app.services.data_block import build_data_block
 from app.services.interview_prompt import (
@@ -16,7 +17,7 @@ from app.services.interview_prompt import (
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.reply_stream import Answer, OnText
 from app.services.search_service import hide_private
-from app.services.wording import fill_name, find_wording_problem
+from app.services.wording import fill_name, find_wording_problem, hide_name
 
 
 async def answer(
@@ -52,8 +53,8 @@ async def next_turn(
         {
             "questions_left": max(questions_left, 0),
             # Neither person has shared their saved money details with the other yet.
-            "founder": hide_private(interview.founder),
-            "candidate": hide_private(interview.candidate),
+            "founder": describe_profile(interview.founder, interview.founder_name),
+            "candidate": describe_profile(interview.candidate, interview.candidate_name),
             "interview": [
                 {
                     "from": "candidate" if m.role == "user" else "agent",
@@ -79,6 +80,10 @@ async def next_turn(
             return turn
         note = f"Your previous attempt was rejected: {problem} Write a new turn."
     raise OpenAIFailure
+
+
+def describe_profile(summaries: dict[Topic, str], name: str) -> dict[Topic, str]:
+    return {topic: hide_name(text, name) for topic, text in hide_private(summaries).items()}
 
 
 def leave_out_urgent(messages: list[Message]) -> list[Message]:

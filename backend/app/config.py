@@ -7,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.services.prices import AUDIO_PRICES_PER_MINUTE, TOKEN_PRICES
 
+# It was in the public README, so anyone could sign tokens with it.
+PUBLIC_JWT_SECRET = "only-for-the-free-demo-on-this-computer"
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
@@ -31,6 +33,12 @@ class Settings(BaseSettings):
     # Only for local development without HTTPS.
     cookie_secure: bool = True
     vercel: bool = False
+
+    @model_validator(mode="after")
+    def forbid_public_secret(self) -> "Settings":
+        if self.jwt_secret.get_secret_value() == PUBLIC_JWT_SECRET:
+            raise ValueError("JWT_SECRET is public, so choose a random one")
+        return self
 
     @model_validator(mode="after")
     def require_secure_cookie_online(self) -> "Settings":

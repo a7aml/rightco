@@ -18,7 +18,8 @@ logger = logging.getLogger(__name__)
 MAX_SECONDS = 80
 # Reasoning uses this too, so a lower limit could cut a reply off. Only used tokens are paid for.
 MAX_OUTPUT_TOKENS = 25_000
-MAX_RECORDING_SECONDS = 120
+# The lowest bitrate of Opus. A length the browser claims could be a lie, but the size is not.
+LOWEST_BITS_PER_SECOND = 6_000
 
 Output = TypeVar("Output", bound=BaseModel)
 
@@ -92,7 +93,7 @@ class OpenAIService:
 
     async def transcribe(self, audio: bytes, filename: str, media_type: str) -> str:
         """Turn recorded English speech into text, which is as untrusted as typed text."""
-        highest = Usage(audio_seconds=MAX_RECORDING_SECONDS)
+        highest = Usage(audio_seconds=len(audio) * 8 / LOWEST_BITS_PER_SECOND)
         call = await self._spending.reserve("transcription", self._transcribe_model, highest)
         try:
             async with asyncio.timeout(MAX_SECONDS):

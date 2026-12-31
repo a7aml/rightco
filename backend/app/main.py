@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import asyncpg
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -20,6 +20,7 @@ from app.routes import (
     profile_routes,
     report_routes,
 )
+from app.routes.dependencies import limit_reads
 from app.services.mock_openai_service import MockOpenAIService
 from app.services.openai_service import OpenAIService
 from app.services.spending_service import SpendingService
@@ -58,8 +59,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # Without an openapi_url there are no public API docs either.
 app = FastAPI(title="Rightco", lifespan=lifespan, openapi_url=None)
 app.add_middleware(SecurityMiddleware)
+app.include_router(auth_routes.router, prefix="/api")
 for routes in (
-    auth_routes,
     conversation_routes,
     profile_routes,
     cofounder_routes,
@@ -67,7 +68,7 @@ for routes in (
     report_routes,
     account_routes,
 ):
-    app.include_router(routes.router, prefix="/api")
+    app.include_router(routes.router, prefix="/api", dependencies=[Depends(limit_reads)])
 
 
 @app.exception_handler(AppError)

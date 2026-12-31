@@ -53,13 +53,17 @@ async def list_candidates(conn: asyncpg.Connection, user_id: UUID, limit: int) -
 async def replace_suggestions(
     conn: asyncpg.Connection, user_id: UUID, matches: list[tuple[UUID, Match]]
 ) -> None:
+    """People who got a connection with this user during the search are left out."""
     await conn.execute("delete from suggestions where user_id = $1", user_id)
     await conn.executemany(
         """
         insert into suggestions (
             user_id, person_id, position, reason, concern, introduction, user_brings, person_brings
         )
-        values ($1, $2, $3, $4, $5, $6, $7, $8)
+        select $1, $2, $3, $4, $5, $6, $7, $8 where not exists (
+            select 1 from connections
+            where $1 in (sender_id, receiver_id) and $2 in (sender_id, receiver_id)
+        )
         """,
         [
             (

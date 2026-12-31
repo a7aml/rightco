@@ -19,15 +19,20 @@ LIMITS = {
     "signup-ip": {HOUR: 5},
     "signup-email": {HOUR: 5},
     "login-ip": {15 * MINUTE: 20},
-    "login-email": {15 * MINUTE: 10},
+    "login-email-ip": {15 * MINUTE: 10},
+    # Higher, so a stranger with one address cannot lock the owner out.
+    "login-email": {15 * MINUTE: 50},
     "refresh-ip": {15 * MINUTE: 60},
     "refresh-user": {15 * MINUTE: 30},
+    "logout-ip": {15 * MINUTE: 60},
     "messages-user": {MINUTE: 15, DAY: 100},
     "recordings-user": {MINUTE: 15, DAY: 100},
     "searches-user": {MINUTE: 3, DAY: 10},
     "confirmations-user": {MINUTE: 5, DAY: 30},
     "direct-messages-user": {MINUTE: 30, DAY: 1000},
     "changes-user": {MINUTE: 60},
+    # An open chat asks for news up to 30 times a minute.
+    "reads-user": {MINUTE: 300},
     "reports-user": {HOUR: 5, DAY: 20},
     "exports-user": {HOUR: 5},
     "deletions-user": {15 * MINUTE: 5},
@@ -45,6 +50,8 @@ async def check_signup(pool: asyncpg.Pool, ip: str, email: str) -> None:
 
 async def check_login(pool: asyncpg.Pool, ip: str, email: str) -> None:
     await _check(pool, "login-ip", _hide(_network(ip)), TOO_MANY_ATTEMPTS)
+    # Before the limit for the email, so refused attempts do not count against the owner.
+    await _check(pool, "login-email-ip", _hide(f"{email} {_network(ip)}"), TOO_MANY_ATTEMPTS)
     await _check(pool, "login-email", _hide(email), TOO_MANY_ATTEMPTS)
     await rate_limit_model.delete_expired(pool)
 
@@ -55,6 +62,10 @@ async def check_refresh_ip(pool: asyncpg.Pool, ip: str) -> None:
 
 async def check_refresh_account(conn: asyncpg.Connection, user_id: UUID) -> None:
     await _check(conn, "refresh-user", str(user_id), TOO_MANY_ATTEMPTS)
+
+
+async def check_logout(pool: asyncpg.Pool, ip: str) -> None:
+    await _check(pool, "logout-ip", _hide(_network(ip)), TOO_MANY_ATTEMPTS)
 
 
 async def check_messages(pool: asyncpg.Pool, user_id: UUID) -> None:
@@ -72,6 +83,10 @@ async def check_direct_messages(pool: asyncpg.Pool, user_id: UUID) -> None:
 
 async def check_changes(pool: asyncpg.Pool, user_id: UUID) -> None:
     await _check(pool, "changes-user", str(user_id), TOO_MANY_ATTEMPTS)
+
+
+async def check_reads(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "reads-user", str(user_id), TOO_MANY_ATTEMPTS)
 
 
 async def check_recordings(pool: asyncpg.Pool, user_id: UUID) -> None:

@@ -80,6 +80,12 @@ async def limit_changes(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_changes(pool, user_id)
 
 
+async def limit_reads(request: Request, user_id: UserId, pool: Pool) -> None:
+    """Every other method has a limit of its own."""
+    if request.method == "GET":
+        await rate_limit_service.check_reads(pool, user_id)
+
+
 async def limit_direct_messages(user_id: UserId, pool: Pool) -> None:
     await rate_limit_service.check_direct_messages(pool, user_id)
 
