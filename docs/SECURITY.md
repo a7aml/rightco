@@ -1,6 +1,7 @@
 # Security checklist
 
-Checked on 2026-12-28. **All 11 findings are fixed and tested.**
+Checked on 2026-12-28 and again on 2026-12-31. **Of 20 findings, 19 are fixed and tested, and one is
+accepted (16).**
 
 - **OK**: checked, no problem found.
 - **Fixed**: it was a problem. The number is its place in the findings below.
@@ -31,7 +32,8 @@ Checked on 2026-12-28. **All 11 findings are fixed and tested.**
 | Reusing an old refresh token ends that login | OK |
 | Cookie is HttpOnly, Secure and SameSite, and cannot be insecure online | OK |
 | Cookie endpoints check Origin and our own header (CSRF) | OK |
-| Names cannot contain invisible or control characters | **Fixed (4)** |
+| Names cannot contain invisible or control characters | **Fixed (4, 18)** |
+| A malformed password gets a clear answer | **Fixed (19)** |
 | "Log out everywhere" also stops the current access token | Accept. It ends within 15 minutes |
 | Email verification, password reset, password change | Accept. Not built. Signup also shows if an email is registered |
 | Second login step for admins | Accept. Not built |
@@ -42,6 +44,8 @@ Checked on 2026-12-28. **All 11 findings are fixed and tested.**
 |---|---|
 | Every endpoint needs a token, except signup, login, refresh and logout | OK. A test fails if a new endpoint is not listed |
 | Every request checks who owns the data, and answers 404 for others | OK |
+| An ended connection stays ended | **Fixed (15)** |
+| After a request is declined, its sender can still read the profile without money | Accept (16) |
 | Only the right person can accept, decide on or end a connection | OK |
 | Money is shown only to an accepted co-founder | OK |
 | Admin right is checked in the database on every request | OK. No endpoint can grant it |
@@ -63,10 +67,12 @@ Checked on 2026-12-28. **All 11 findings are fixed and tested.**
 | AI messages, recordings, searches and confirmations, by user | OK |
 | Private messages, reports, downloads and deletion, by user | OK |
 | Other changes, such as profile edits and connection answers | **Fixed (9)** |
+| Reading, logging out and admin answers | **Fixed (17)** |
 | Old counters are deleted, and IP addresses are not kept readable | **Fixed (6)** |
-| Daily OpenAI spending limit, safe with simultaneous calls | OK |
+| Daily OpenAI spending limit, safe with simultaneous calls | **Fixed (12)** |
+| Recordings with almost no sound can be longer than their size suggests | Accept. The real cost still counts afterwards |
 | One user cannot use the whole daily AI budget | Accept. Each user has request limits, but the budget is shared |
-| Someone can block a login for 15 minutes with wrong passwords | Accept. This is the price of limiting by account |
+| Someone can block a login for 15 minutes with wrong passwords | **Fixed (13)** for one address. With several addresses it is still possible, which we accept |
 
 ### API
 
@@ -84,7 +90,7 @@ Checked on 2026-12-28. **All 11 findings are fixed and tested.**
 |---|---|
 | `.env` and `table.txt` are ignored and were never committed | OK. The whole git history was searched |
 | No keys in the git history or the built frontend | OK |
-| `JWT_SECRET` is strong and required | OK |
+| `JWT_SECRET` is strong and required | **Fixed (20)**. The old README example is refused |
 | `.env.example` has only empty values | OK |
 | Secrets are hidden in startup errors | OK |
 
@@ -135,8 +141,17 @@ No finding let a stranger read another user's data through the app.
 | 9 | Low | Profile edits, connection answers and read marks had no limit | 60 changes a minute for each user |
 | 10 | Low | The founder's first name reached the interview AI | It gets the opening message without the name |
 | 11 | Low | Only direct Python packages had a fixed version | `backend/constraints.txt` locks all of them |
+| 12 | High | A small file with a long recording cost far more than was reserved, so the daily limit could be passed | The reserve follows the size of the file |
+| 13 | Medium | Ten wrong passwords locked the owner out for 15 minutes | 10 attempts for an email from one address, and 50 for an email in total |
+| 14 | Medium | When someone edited their profile during an interview, the AI saw an empty profile | It gets the last confirmed one, without the name |
+| 15 | Medium | A connection that ended during a search was suggested again | The search leaves out everyone who has a connection by then |
+| 16 | Low | After a decline, the sender can still read the profile and its later changes | Accepted by the owner on 2026-12-31 |
+| 17 | Low | Reading, logging out and admin answers had no limit | 300 reads and 60 changes a minute for each user, and 60 logouts in 15 minutes for each address |
+| 18 | Low | A name of blank Korean letters looked empty | These letters are refused |
+| 19 | Low | A password with half a character caused a server error | It is refused with a clear message |
+| 20 | Low | The README had a fixed `JWT_SECRET`, which also worked online | The README makes a random one, and the app refuses the old one |
 
-The tests are in `backend/tests/test_security.py`.
+The tests are in `backend/tests`, most of them in `test_security.py`.
 
 ## 3. Before going online
 
