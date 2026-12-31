@@ -1,11 +1,12 @@
 import asyncio
 import json
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
 
-from app.config import Settings
+from app.config import PUBLIC_JWT_SECRET, Settings
 from app.errors import AppError
 from app.main import app, create_openai
 from app.models import ai_call_model
@@ -14,6 +15,7 @@ from app.services.mock_openai_service import SCRIPT, MockOpenAIService
 from app.services.openai_service import OpenAIService
 from app.services.prices import cost_of
 from app.services.spending_service import SpendingService
+from app.services.voice_service import MAX_AUDIO_BYTES
 
 ONE_CENT = Usage(output_tokens=20_000)
 
@@ -31,7 +33,12 @@ def test_each_kind_of_token_has_its_own_price():
 
 @pytest.mark.parametrize(
     ("name", "value"),
-    [("OPENAI_MODEL", "unknown"), ("OPENAI_TRANSCRIBE_MODEL", "unknown"), ("VERCEL", "1")],
+    [
+        ("OPENAI_MODEL", "unknown"),
+        ("OPENAI_TRANSCRIBE_MODEL", "unknown"),
+        ("VERCEL", "1"),
+        ("JWT_SECRET", PUBLIC_JWT_SECRET),
+    ],
 )
 def test_unsafe_settings_stop_the_app(monkeypatch, name, value):
     monkeypatch.setenv("MOCK_AI", "true")
@@ -67,6 +74,26 @@ async def test_simultaneous_calls_cannot_pass_the_limit(pool):
     calls = [spending.reserve("reply", "gpt-6-luna", ONE_CENT) for _ in range(5)]
     results = await asyncio.gather(*calls, return_exceptions=True)
     assert sum(isinstance(result, AppError) for result in results) == 3
+
+
+async def test_long_recordings_in_a_small_file_cannot_pass_the_limit(pool, monkeypatch):
+    limit = Decimal("0.30")
+    service = OpenAIService(
+        "test-key", "gpt-6-luna", "gpt-transcribe", SpendingService(pool, limit)
+    )
+    audio = b"x" * MAX_AUDIO_BYTES
+    # As long as this many bytes can be at the lowest bitrate of Opus.
+    usage = SimpleNamespace(type="duration", seconds=len(audio) * 8 / 6000)
+
+    async def answer(**_):
+        return SimpleNamespace(text="Hi", usage=usage)
+
+    monkeypatch.setattr(service._client.audio.transcriptions, "create", answer)
+    calls = [service.transcribe(audio, "voice.webm", "audio/webm") for _ in range(15)]
+    results = await asyncio.gather(*calls, return_exceptions=True)
+    assert "Hi" in results
+    assert any(isinstance(result, AppError) for result in results)
+    assert (await ai_call_model.get_costs(pool)).today <= limit
 
 
 async def test_at_the_limit_the_message_is_saved_and_openai_is_not_called(client, pool):

@@ -318,6 +318,44 @@ async def test_the_interview_prompt_holds_no_private_data_or_instructions(
         assert private not in call["data"]
 
 
+async def test_an_edit_during_the_interview_keeps_the_confirmed_profile(
+    client, openai, suggested, pool
+):
+    person = suggested[0][1]
+    await connect(client, suggested[0][0])
+    await answer(person, "accept")
+    # The shared copy holds the first name, which the model must not learn.
+    await pool.execute(
+        "update shared_profiles set summaries = summaries || $1", '{"story": "Mock runs a shop"}'
+    )
+    chat = (await client.get("/api/conversations/current")).json()["id"]
+    edit = {"summary": "Not confirmed yet"}
+    url = f"/api/conversations/{chat}/profile/story"
+    assert (await client.patch(url, json=edit)).status_code == 204
+    openai.results = [ASK]
+    await say(person)
+    data = openai.calls[-1]["data"]
+    assert '"story": "[name] runs a shop"' in data
+    assert "Not confirmed yet" not in data
+    assert SECRET_MONEY not in data
+
+
+async def test_a_connection_that_ends_during_a_search_is_not_suggested_again(
+    client, openai, suggested
+):
+    person_id = suggested[0][0]
+
+    async def connect_and_leave():
+        await connect(client, person_id)
+        await answer(client, "end")
+
+    openai.during_call = connect_and_leave
+    openai.results = [make_matches(1, 2, 3, 4, 5)]
+    found = (await client.post("/api/cofounders/search")).json()["suggestions"]
+    assert [s["person"]["id"] for s in found] == [person[0] for person in suggested[1:5]]
+    assert (await client.get(f"/api/cofounders/{person_id}")).status_code == 404
+
+
 async def test_a_closed_request_ends_its_interview(client, openai, suggested):
     for person_id, _ in suggested[:2]:
         await connect(client, person_id)
