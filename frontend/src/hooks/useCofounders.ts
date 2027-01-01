@@ -54,13 +54,26 @@ export function useCofounders(page: Page) {
       return api.getCofounders()
     })
 
+  const connect = (personId: string) =>
+    run('save', async () => {
+      await api.connect(personId)
+      const next = await api.getCofounders()
+      const sent = next.connections.find((connection) => connection.person.id === personId)
+      if (!sent?.answers_itself) return next
+      // Shows the sent request while the Sample person answers, which can take a minute.
+      setData(next)
+      await api.answerForSample(sent.id)
+      return api.getCofounders()
+    })
+
   return {
     data,
     busy,
     error,
     reload: () => run(null, api.getCofounders),
     search: () => run('search', api.searchCofounders),
-    connect: (personId: string) => save(() => api.connect(personId)),
+    connect,
+    answerForSample: (id: string) => save(() => api.answerForSample(id)),
     act: (id: string, action: RequestAction) => save(() => api.actOnRequest(id, action)),
   }
 }

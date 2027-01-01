@@ -41,13 +41,6 @@ export function SharedPreview() {
                 <p>{shared.summaries[name]}</p>
               </li>
             ))}
-            {shared.money_summary && (
-              <li>
-                <h3>Money</h3>
-                <span className="status">only your co-founder</span>
-                <p>{shared.money_summary}</p>
-              </li>
-            )}
           </ul>
         )}
       </Sheet>

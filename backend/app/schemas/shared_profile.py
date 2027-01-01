@@ -18,7 +18,6 @@ class SharedTexts(BaseModel):
 
 
 class SharedProfile(BaseModel):
-    """A confirmed profile as other people read it. Money is only for a co-founder."""
+    """A confirmed profile as other people read it. Nobody else ever sees Money."""
 
     summaries: dict[Topic, str]
-    money_summary: str

@@ -14,7 +14,7 @@ interface Props {
   openId: string | null
 }
 
-/** The user's conversations with co-founders. */
+/** The user's conversations with people who also said yes. */
 export function ChatsPage({ state, drafts, openId }: Props) {
   const isTablet = useMedia(TABLET)
   const { chats, isCurrent, error, reload } = state
@@ -49,7 +49,7 @@ export function ChatsPage({ state, drafts, openId }: Props) {
       <main className="page-body">
         <h1>Chats</h1>
         <Missing href="#find" action="Find a co-founder" title="No chats yet">
-          When you and a co-founder are connected, you can write to each other here.
+          When you and another founder both say yes, you can write to each other here.
         </Missing>
       </main>
     )

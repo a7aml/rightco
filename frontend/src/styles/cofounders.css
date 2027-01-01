@@ -100,3 +100,15 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.unknown {
+  max-width: var(--measure);
+  margin-top: var(--space-s);
+  padding: var(--space-s) 1rem;
+  border-left: 4px solid var(--yellow);
+  background: var(--mist);
+}
+
+.unknown h4 {
+  margin: 0;
+}

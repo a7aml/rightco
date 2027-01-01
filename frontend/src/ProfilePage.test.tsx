@@ -52,21 +52,20 @@ test('shows who the user is, the real need and every topic', async () => {
     'Your data',
   ])
   screen.getByText('3 of 9 parts filled in')
-  const update = screen.getByRole('link', { name: 'Update with Rightco AI' })
+  const update = screen.getByRole('link', { name: 'Update with Right.co AI' })
   expect(update.getAttribute('href')).toBe('#chat')
   expect(document.querySelectorAll('mark')).toHaveLength(1)
   expect(screen.getByRole('main').className).not.toContain('reveal')
 })
 
 test('the user can read what others see', async () => {
-  const shared = { summaries: { story: 'Mock bakes.' }, money_summary: 'Mock has savings.' }
+  const shared = { summaries: { story: 'This founder bakes.' } }
   openProfile({
     [PROFILE]: () => Response.json({ ...makeProfile('completed'), confirmed: true }),
     'GET /shared-profile': () => Response.json(shared),
   })
   fireEvent.click(await screen.findByRole('button', { name: 'See what others see' }))
-  await screen.findByText('Mock bakes.')
-  screen.getByText('only your co-founder')
+  await screen.findByText('This founder bakes.')
 })
 
 test('the reveal plays only when coming from the chat', async () => {
@@ -138,17 +137,17 @@ test('an unfinished profile can be filled in, and the real need stays hidden', a
       return done()
     },
   })
-  await screen.findByText('You will see this when your talk with Rightco AI is finished.')
+  await screen.findByText('You will see this when your talk with Right.co AI is finished.')
   expect(screen.queryByRole('button', { name: /What you really need/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Confirm my profile' })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Continue with Rightco AI' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Continue with Right.co AI' })).toBeTruthy()
   click('Add Your story')
   fireEvent.change(screen.getByLabelText('Your story'), { target: { value: 'I bake.' } })
   click('Save')
   await waitFor(() => button('Edit Your story'))
 
   // The chat uses the same profile.
-  fireEvent.click(screen.getByRole('link', { name: 'Continue with Rightco AI' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Continue with Right.co AI' }))
   await screen.findByRole('complementary')
   expect(screen.getByText('I bake.')).toBeTruthy()
 })

@@ -1,7 +1,7 @@
-import { PanelRightClose, PanelRightOpen, SquarePen } from 'lucide-react'
+import { PanelRightClose, PanelRightOpen, RotateCcw, SquarePen } from 'lucide-react'
 import { useState } from 'react'
 import type { ProfileChange as Change } from '../api/conversations'
-import { findTopic } from '../api/profile'
+import { countFilled, findTopic } from '../api/profile'
 import type { ConversationState } from '../hooks/useConversation'
 import { WIDE, useMedia } from '../hooks/useMedia'
 import type { ProfileState } from '../hooks/useProfile'
@@ -14,6 +14,9 @@ import { PanelDialog } from './PanelDialog'
 import { PastChat } from './PastChat'
 import { ProfileChange } from './ProfileChange'
 import { UnderstandingPanel } from './UnderstandingPanel'
+
+const EXAMPLE =
+  'I have an idea: a stock app for small cafes. I built a first version alone, and 14 cafes tested it. Nobody pays yet. I think I need a second developer.'
 
 interface Props {
   chat: ConversationState
@@ -28,14 +31,18 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
   const [pastId, setPastId] = useState<string | null>(null)
   // A new key puts the user back in the message box, even when the empty chat is used again.
   const [turn, setTurn] = useState(0)
+  const [askingToStartOver, setAskingToStartOver] = useState(false)
   const { conversation, busy } = chat
   const { profile } = state
   const status = conversation?.status
+  const hasProfile = profile !== null && countFilled(profile) > 0
+  const isFirstMessage = conversation?.messages.length === 1 && profile !== null && !hasProfile
   const showPanel = isWide && panel !== 'hidden'
 
-  async function startNew() {
+  async function startNew(startOver: boolean) {
     setPastId(null)
-    await chat.startNew()
+    setAskingToStartOver(false)
+    await chat.startNew(startOver)
     setTurn((now) => now + 1)
   }
 
@@ -53,16 +60,22 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
 
   return (
     <div className="chat">
-      <h1 className="sr-only">Rightco AI</h1>
+      <h1 className="sr-only">Right.co AI</h1>
       <div className="toolbar">
         <ChatHistory
           currentId={conversation?.id}
           onOpen={(id) => setPastId(id === conversation?.id ? null : id)}
         />
-        <button className="tool" onClick={startNew} disabled={busy || !conversation}>
+        <button className="tool" onClick={() => startNew(false)} disabled={busy || !conversation}>
           <SquarePen />
           New chat
         </button>
+        {hasProfile && !pastId && (
+          <button className="tool" onClick={() => setAskingToStartOver(true)} disabled={busy}>
+            <RotateCcw />
+            New idea
+          </button>
+        )}
         <div className="toolbar-end">
           {status === 'active' && !pastId && (
             <button className="tool" onClick={chat.stop} disabled={busy}>
@@ -87,6 +100,28 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
         ) : (
           <ChatThread key={turn} chat={chat} draft={draft} showChange={showChange}>
             {status === 'stopped' && !busy && <EndNotice />}
+            {isFirstMessage && !draft.text && (
+              <div className="notice">
+                <p>Just trying Right.co? Start with a Sample message and change it as you like.</p>
+                <button className="link" onClick={() => draft.setText(() => EXAMPLE)}>
+                  Use the Sample message
+                </button>
+              </div>
+            )}
+            {askingToStartOver && (
+              <div className="notice">
+                <p>
+                  Start again with a new idea? Your matches are cleared. This chat stays in Past chats,
+                  and your connections stay open.
+                </p>
+                <button className="link" onClick={() => startNew(true)}>
+                  Start again
+                </button>
+                <button className="link" onClick={() => setAskingToStartOver(false)}>
+                  Cancel
+                </button>
+              </div>
+            )}
             {status === 'completed' && profile && !profile.confirmed && (
               <div className="notice">
                 <p>Your profile is ready. Read it, then confirm it.</p>

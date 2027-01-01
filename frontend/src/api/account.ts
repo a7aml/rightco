@@ -1,6 +1,6 @@
 import { open, request, setSession } from './client'
 
-/** Everything Rightco stores about the user, as a file. */
+/** Everything Right.co stores about the user, as a file. */
 export const exportAccount = async () => (await open('/account/export', 'GET')).blob()
 
 export async function deleteAccount(password: string) {

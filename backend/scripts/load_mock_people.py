@@ -16,14 +16,13 @@ from app.models import shared_profile_model
 from app.schemas.knowledge import Topic
 from app.schemas.shared_profile import SharedProfile
 from app.services.password_service import hash_password
-from app.services.search_service import PRIVATE_TOPIC
-from app.services.wording import fill_name
+from app.services.search_service import hide_private
 
 PEOPLE_FILE = Path(__file__).parent / "mock_people.csv"
 # The same people in the same order, written for other readers.
 SHARED_FILE = Path(__file__).parent / "mock_people_shared.csv"
 LOGINS_FILE = Path(__file__).parents[2] / "table.txt"
-FIRST_MESSAGE = "Hi, I'm Rightco. This is a mock conversation, made for testing."
+FIRST_MESSAGE = "Hi, I'm Right.co. This is a Sample conversation, made for testing."
 LAST_MESSAGE = "I have what I need. Your profile is ready."
 
 
@@ -52,9 +51,7 @@ async def add_shared_profiles(conn: asyncpg.Connection) -> int:
     ids = dict(await conn.fetch("select email, id from users where is_mock"))
     people = [p for p in _read(SHARED_FILE) if email_of(p["name"]) in ids]
     for person in people:
-        summaries = {topic: fill_name(person[topic], person["name"]) for topic in Topic}
-        money = summaries.pop(PRIVATE_TOPIC)
-        shared = SharedProfile(summaries=summaries, money_summary=money)
+        shared = SharedProfile(summaries=hide_private({topic: person[topic] for topic in Topic}))
         await shared_profile_model.save(conn, ids[email_of(person["name"])], shared)
     return len(people)
 

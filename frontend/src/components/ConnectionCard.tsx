@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { firstName } from '../api/cofounders'
 import type { Connection } from '../api/cofounders'
 import { Avatar } from './Avatar'
 import { PersonName } from './PersonName'
@@ -10,9 +9,9 @@ const SENT: Record<Status, string> = {
   pending: 'Waiting for an answer',
   interviewing: 'Interview in progress',
   interviewed: 'Your decision',
-  accepted: 'Your co-founder',
+  accepted: 'You both said yes',
   declined: 'Request declined',
-  rejected: 'You decided not to continue',
+  rejected: 'Not continued',
   closed: 'Closed',
   ended: 'Connection ended',
 }
@@ -21,8 +20,6 @@ const RECEIVED: Record<Status, string> = {
   ...SENT,
   pending: 'Wants to connect with you',
   interviewing: 'Your interview is open',
-  interviewed: 'Waiting for a decision',
-  rejected: 'Decided not to continue',
 }
 
 interface Props {
@@ -34,8 +31,10 @@ interface Props {
 
 export function ConnectionCard({ connection, reason, onOpenInterview }: Props) {
   const { person, sent_by_me, status, project, is_updating } = connection
-  const name = firstName(person.name)
+  const name = person.name
   const details = `#connections/${person.id}`
+  const isWaiting = status === 'interviewed' && connection.i_said_yes
+  const badge = isWaiting ? 'You said yes' : (sent_by_me ? SENT : RECEIVED)[status]
 
   return (
     <li className="card connection">
@@ -44,7 +43,7 @@ export function ConnectionCard({ connection, reason, onOpenInterview }: Props) {
         <h2>
           <PersonName person={person} />
         </h2>
-        <span className={`badge ${status}`}>{(sent_by_me ? SENT : RECEIVED)[status]}</span>
+        <span className={`badge ${status}`}>{badge}</span>
       </div>
       {status !== 'ended' && (
         <>
@@ -148,7 +147,7 @@ function MainAction({ connection, details, onOpenInterview }: ActionProps): Reac
   }
   let action = 'See details'
   if (status === 'pending' && !sent_by_me) action = 'Answer request'
-  if (status === 'interviewed' && sent_by_me) action = 'Make your decision'
+  if (status === 'interviewed' && !connection.i_said_yes) action = 'Make your decision'
   return (
     <a className="primary" href={details} aria-label={nameOf(action)}>
       {action}

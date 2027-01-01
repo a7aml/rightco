@@ -7,16 +7,18 @@ const CHAT = 'GET /connections/c1/messages'
 const SEND = 'POST /connections/c1/messages'
 const connection = {
   id: 'c1',
-  person: { id: 'p1', name: 'Sara Mock', is_mock: true },
+  person: { id: 'p1', name: 'Founder A', is_mock: true },
   sent_by_me: true,
   status: 'accepted',
   introduction: 'Hello.',
   user_brings: null,
   person_brings: null,
-  project: 'Sara sells ovens.',
+  project: 'Founder A sells ovens.',
   is_updating: false,
   interview_id: null,
   result: null,
+  i_said_yes: false,
+  answers_itself: false,
 }
 const created_at = new Date().toISOString()
 const theirs = { id: 1, is_mine: false, content: 'Hi, partner', created_at }
@@ -57,16 +59,16 @@ test('co-founders can read and send messages', async () => {
   openChat({
     [SEND]: (body) => {
       bodies.push(body)
-      return Response.json({ id: 2, is_mine: true, content: 'Hello Sara', created_at }, { status: 201 })
+      return Response.json({ id: 2, is_mine: true, content: 'Hello Founder A', created_at }, { status: 201 })
     },
   })
   await screen.findByText('Hi, partner', { selector: 'p' })
-  expect(screen.queryByText('Rightco', { selector: '.message .name' })).toBeNull()
+  expect(screen.queryByText('Right.co', { selector: '.message .name' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Talk instead of typing' })).toBeNull()
-  await sendMessage('Hello Sara')
-  await screen.findByText('Hello Sara', { selector: '.message p' })
+  await sendMessage('Hello Founder A')
+  await screen.findByText('Hello Founder A', { selector: '.message p' })
   expect(input().value).toBe('')
-  expect(bodies).toEqual([{ content: 'Hello Sara' }])
+  expect(bodies).toEqual([{ content: 'Hello Founder A' }])
 })
 
 test('a new message appears without a refresh', async () => {
@@ -82,13 +84,13 @@ test('a new message appears without a refresh', async () => {
 test('a message that was not sent stays in the box', async () => {
   const server = openChat({ [SEND]: () => failure(429, 'Please wait.') })
   await screen.findByText('Hi, partner', { selector: 'p' })
-  await sendMessage('Hello Sara')
+  await sendMessage('Hello Founder A')
   await screen.findByText('Please wait.')
-  await waitFor(() => expect(input().value).toBe('Hello Sara'))
+  await waitFor(() => expect(input().value).toBe('Hello Founder A'))
   server.routes[SEND] = () =>
-    Response.json({ id: 2, is_mine: true, content: 'Hello Sara', created_at }, { status: 201 })
+    Response.json({ id: 2, is_mine: true, content: 'Hello Founder A', created_at }, { status: 201 })
   await click('Try again')
-  await screen.findByText('Hello Sara', { selector: '.message p' })
+  await screen.findByText('Hello Founder A', { selector: '.message p' })
   await screen.findByRole('button', { name: 'Send' })
 })
 
@@ -108,7 +110,7 @@ test('a chat that does not open can be tried again', async () => {
   await screen.findByText('Not now.')
   server.routes[CHAT] = () => page([])
   await click('Try again')
-  await screen.findByText('Say hello to Sara')
+  await screen.findByText('Say hello to Founder A')
 })
 
 test('the list shows the last message, and reading a chat clears its count', async () => {
@@ -128,7 +130,7 @@ test('the list shows the last message, and reading a chat clears its count', asy
   await waitFor(() => expect(read).toEqual([{ message_id: 1 }]))
   await screen.findByRole('link', { name: 'Chats' })
   const row = document.querySelector('.chat-rows a')!
-  expect(row.textContent).toContain('Sara Mock')
+  expect(row.textContent).toContain('Founder A')
   expect(row.textContent).toContain('Hi, partner')
   expect(row.getAttribute('href')).toBe('#chats/c1')
 })

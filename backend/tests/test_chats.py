@@ -248,3 +248,29 @@ async def test_test_mode_can_change_a_finished_profile(client, finished, monkeyp
 async def test_the_first_chat_starts_with_the_first_greeting(client):
     view = (await client.post("/api/conversations")).json()
     assert [m["content"] for m in view["messages"]] == [GREETING]
+
+
+async def test_starting_over_begins_a_new_interview(client, openai, finished):
+    response = await client.post("/api/conversations", params={"start_over": True})
+    chat = response.json()
+    assert chat["status"] == "active"
+    assert [m["content"] for m in chat["messages"]] == [GREETING]
+    profile = await profile_of(client, f"/api/conversations/{chat['id']}")
+    assert all(topic["summary"] == "" for topic in profile["topics"])
+    # Others keep reading the confirmed profile, and the old chat can only be read.
+    assert (await client.get("/api/shared-profile")).json()["summaries"]["story"]
+    response = await client.post(f"{finished}/messages", json={"content": "Hi"})
+    assert response.status_code == 409
+
+
+async def test_starting_over_waits_for_the_answer(client, openai):
+    url = await new_chat(client)
+    statuses = []
+
+    async def start_over():
+        response = await client.post("/api/conversations", params={"start_over": True})
+        statuses.append(response.status_code)
+
+    openai.during_call, openai.results = start_over, [make_turn()]
+    await say(client, url)
+    assert statuses == [409]

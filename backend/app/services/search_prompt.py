@@ -1,5 +1,5 @@
 SEARCH_INSTRUCTIONS = """
-You are Rightco, an agent that helps people find the right co-founder. You receive the profile of
+You are Right.co, an agent that helps people find the right co-founder. You receive the profile of
 one user and a numbered list of people. Pick the {count} people who would be the best co-founder for
 this user, best first.
 
@@ -19,10 +19,16 @@ facts from the profiles.
 {wording}
 - number: the person's number in the list
 - reason: tell the user why [name] fits what the user really needs
-- concern: tell the user, honestly, the biggest thing to talk about before working together
+- concern: the app shows this under "Still unknown". Say the one most important thing about [name]
+  that the profiles do not answer and that could break this partnership, such as real hours, who
+  decides, proof of a skill or how long [name] can wait for income. Be specific to these two people.
+  Name what is missing, never a strength or general advice.
+- question: ask the person in the list about exactly that gap, as the first question of an
+  interview. Here "you" is that person, and [name] is the user. One open question in one or two
+  short sentences that asks for a real example or number.
 - introduction: a message to the person in the list, sent when the user wants to connect. Here "you"
   is that person, and [name] is the user. Say what [name] is building and why the two could fit. Do
-  not mention the concern, and never invent names.
+  not mention the concern. Never write a name, phone number, email address or link in any text.
 - user_brings: the one or two things the user brings that this person is missing
 - person_brings: the one or two things this person brings that the user is missing
 Both people read user_brings and person_brings under a heading with a name, so write each as a short

@@ -24,7 +24,6 @@ export function CofoundersPage({ page, title, state, drafts, openId, children }:
   const { data, error } = state
   const [interviewWith, setInterviewWith] = useState<string | null>(null)
   const interview = data?.connections.find((c) => c.person.id === interviewWith && c.interview_id)
-  const cofounder = data?.connections.find((connection) => connection.status === 'accepted')
 
   function openInterview(personId: string) {
     setInterviewWith(personId)
@@ -54,8 +53,7 @@ export function CofoundersPage({ page, title, state, drafts, openId, children }:
       {!data && !error && <ThinkingLine label="Loading co-founders" />}
       {data && openId && (
         <PersonOverview
-          // A connection that was just accepted opens more of the profile.
-          key={`${openId} ${cofounder?.id}`}
+          key={openId}
           personId={openId}
           state={state}
           listHref={`#${page}`}

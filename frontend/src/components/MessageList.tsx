@@ -6,7 +6,7 @@ import { formatFull } from '../time'
 import { HandoverNotice } from './HandoverNotice'
 import { ThinkingLine } from './ThinkingLine'
 
-const AGENT_NAME = 'Rightco AI'
+const AGENT_NAME = 'Right.co AI'
 const NEAR_END_PX = 80
 
 interface BubbleProps {

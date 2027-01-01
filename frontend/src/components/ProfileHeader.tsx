@@ -33,7 +33,7 @@ export function ProfileHeader({ profile, userName }: Props) {
         </p>
         <progress value={filled} max={total} aria-label="Profile completion" />
         <a className="primary" href="#chat">
-          Update with Rightco AI
+          Update with Right.co AI
         </a>
       </div>
     </header>

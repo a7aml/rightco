@@ -26,8 +26,10 @@ def stream_events(events: AsyncIterator[ReplyEvent]) -> StreamingResponse:
 
 
 @router.post("", status_code=201, dependencies=[Depends(limit_messages)])
-async def start_conversation(pool: Pool, user_id: UserId) -> ConversationView:
-    return await conversation_service.start(pool, user_id)
+async def start_conversation(
+    pool: Pool, user_id: UserId, start_over: bool = False
+) -> ConversationView:
+    return await conversation_service.start(pool, user_id, start_over)
 
 
 @router.get("")

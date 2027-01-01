@@ -1,21 +1,29 @@
-import { firstName } from '../api/cofounders'
+import { useEffect } from 'react'
 import type { Connection, RequestAction } from '../api/cofounders'
 import { InterviewResult } from './InterviewResult'
+import { ThinkingLine } from './ThinkingLine'
 
 interface Props {
   connection: Connection
   busy: boolean
   onAct: (action: RequestAction) => void
   onOpenInterview: () => void
+  /** Lets a Sample person answer, when the first try failed. */
+  onAskSample: () => void
 }
 
 /** Where a request stands, and what this user can do next. */
 export function RequestPanel(props: Props) {
-  const { connection, busy, onAct, onOpenInterview } = props
-  const { person, status, sent_by_me, introduction, result } = connection
-  const name = firstName(person.name)
+  const { connection, busy, onAct, onOpenInterview, onAskSample } = props
+  const { person, status, sent_by_me, introduction, result, i_said_yes, answers_itself } = connection
+  const name = person.name
   const mustAnswer = status === 'pending' && !sent_by_me
-  const mustDecide = status === 'interviewed' && sent_by_me
+  const mustDecide = status === 'interviewed' && !i_said_yes
+
+  // The panel is at the top, and its news, such as the summary, must not arrive out of sight.
+  useEffect(() => {
+    scrollTo(0, 0)
+  }, [status])
 
   return (
     <section className="card finish">
@@ -25,9 +33,9 @@ export function RequestPanel(props: Props) {
           <h3>{name} wants to connect with you</h3>
           <blockquote>{introduction}</blockquote>
           <p>
-            If you agree, Rightco AI asks you 5 questions at most, by text or voice. You and {name}{' '}
-            both get a very short summary, which can include what you say about money. Then {name}{' '}
-            decides.
+            If you agree, Right.co AI asks you 5 questions at most, by text or voice. You and {name}{' '}
+            both get a very short summary, which can include what you say about money. A private chat
+            opens only if you both say yes.
           </p>
           <div className="choices">
             <button className="primary" onClick={() => onAct('accept')} disabled={busy}>
@@ -42,20 +50,32 @@ export function RequestPanel(props: Props) {
       {mustDecide && (
         <>
           <p>
-            If you become co-founders, you see {name}’s money details and {name} sees yours. Your
-            other requests close.
+            You and {name} both read this summary. A private chat opens only if you both say yes.
+            Names stay hidden.
           </p>
           <div className="choices">
             <button className="primary" onClick={() => onAct('confirm')} disabled={busy}>
-              Become co-founders
+              Yes, let’s talk
             </button>
             <button className="link" onClick={() => onAct('reject')} disabled={busy}>
-              Not a fit
+              No, not a fit
             </button>
           </div>
         </>
       )}
       {!mustAnswer && !mustDecide && <p role="status">{describe(connection)}</p>}
+      {answers_itself && (
+        <>
+          <p className="muted">{name} is a Sample person, so the app answers. It can take a minute.</p>
+          {busy ? (
+            <ThinkingLine label={`${name} is answering`} />
+          ) : (
+            <button className="primary" onClick={onAskSample}>
+              Get the answers
+            </button>
+          )}
+        </>
+      )}
       {status === 'interviewing' && !sent_by_me && (
         <button className="primary" onClick={onOpenInterview} disabled={busy}>
           Continue interview
@@ -71,22 +91,22 @@ export function RequestPanel(props: Props) {
 }
 
 function describe({ person, status, sent_by_me }: Connection): string {
-  const name = firstName(person.name)
+  const name = person.name
   switch (status) {
     case 'pending':
       return `Your request is sent. Waiting for ${name} to answer.`
     case 'interviewing':
       return sent_by_me
-        ? `${name} agreed. Rightco AI is interviewing ${name}, and the summary will appear here.`
-        : 'You agreed. Rightco AI still has questions for you.'
+        ? `${name} agreed. Right.co AI is interviewing ${name}, and the summary will appear here.`
+        : 'You agreed. Right.co AI still has questions for you.'
     case 'interviewed':
-      return `Your interview is done. Waiting for ${name} to decide.`
+      return `You said yes. The chat opens if ${name} says yes too.`
     case 'accepted':
-      return `You and ${name} are co-founders. You can see ${name}’s money details, and ${name} can see yours.`
+      return `You and ${name} both said yes. Your private chat is open.`
     case 'declined':
       return `${name} declined your request.`
     case 'rejected':
-      return sent_by_me ? 'You decided not to continue.' : `${name} decided not to continue.`
+      return 'One of you said no, so the chat stays closed.'
     case 'closed':
       return 'This request is closed.'
     case 'ended':

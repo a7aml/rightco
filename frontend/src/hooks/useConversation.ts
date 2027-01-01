@@ -31,7 +31,7 @@ async function pollForReply(id: string): Promise<Conversation> {
     const conversation = await api.getConversation(id)
     if (!isWaiting(conversation)) return conversation
   }
-  throw new ApiError(0, 'Rightco AI is taking too long. Please try again.')
+  throw new ApiError(0, 'Right.co AI is taking too long. Please try again.')
 }
 
 async function answer(
@@ -87,7 +87,10 @@ export function useConversation(chatOpen: boolean, interviewId?: string) {
     setLoaded(true)
   }, [interviewId])
 
-  const start = useCallback(async () => setConversation(await api.startConversation()), [])
+  const start = useCallback(
+    async (startOver: boolean) => setConversation(await api.startConversation(startOver)),
+    [],
+  )
 
   useEffect(() => {
     // React repeats effects in development, and a second load could start a second conversation.
@@ -104,7 +107,7 @@ export function useConversation(chatOpen: boolean, interviewId?: string) {
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
-    if (needsStart) void run(start)
+    if (needsStart) void run(() => start(false))
   }, [needsStart, run, start])
 
   useEffect(() => {
@@ -167,7 +170,7 @@ export function useConversation(chatOpen: boolean, interviewId?: string) {
     error,
     partialReply,
     waiting: conversation !== null && isWaiting(conversation),
-    startNew: () => run(start),
+    startNew: (startOver: boolean) => run(() => start(startOver)),
     send,
     undo,
     stop,

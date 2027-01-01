@@ -21,6 +21,8 @@ class Match(BaseModel):
     number: int
     reason: MatchText
     concern: MatchText
+    # The first interview question, which asks the person about the concern.
+    question: MatchText
     introduction: MatchText
     user_brings: BringsText
     person_brings: BringsText
@@ -40,6 +42,7 @@ class Candidate(BaseModel):
 
 class Person(BaseModel):
     id: UUID
+    # A letter such as "Founder A", never the real name.
     name: str
     is_mock: bool
 
@@ -67,6 +70,9 @@ class Connection(BaseModel):
     is_updating: bool
     interview_id: UUID | None
     result: InterviewResult | None
+    i_said_yes: bool
+    # A Sample person, for whom the app answers.
+    answers_itself: bool
 
 
 class Cofounders(BaseModel):
@@ -75,7 +81,7 @@ class Cofounders(BaseModel):
 
 
 class Overview(BaseModel):
-    """What one person may see of another. Never contains an email address."""
+    """What one person may see of another. Never contains a name, an email address or Money."""
 
     person: Person
     # The person has changed something since the last confirmation.

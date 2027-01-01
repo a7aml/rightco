@@ -16,14 +16,14 @@ const TOPIC_DETAILS: Partial<Record<TopicName, string>> = {
 
 const CONTROLS = [
   { title: 'Stop any time', text: 'Your conversation is saved. Come back and continue later.' },
-  { title: 'Change any line', text: 'If Rightco got something wrong, rewrite it in your own words.' },
+  { title: 'Change any line', text: 'If Right.co got something wrong, rewrite it in your own words.' },
   { title: 'You decide when it is right', text: 'Your profile is not final until you confirm it.' },
 ]
 
 const STEPS = [
   {
     title: 'Talk',
-    text: 'Answer one question at a time, in your own words. Rightco follows what you say, and tells you when something does not add up.',
+    text: 'Answer one question at a time, in your own words. Right.co follows what you say, and tells you when something does not add up.',
     preview: (
       <>
         <MessageBubble role="agent">
@@ -37,7 +37,7 @@ const STEPS = [
   },
   {
     title: 'See your real need',
-    text: 'While you talk, you see what Rightco has understood. At the end, it shows who you actually need.',
+    text: 'While you talk, you see what Right.co has understood. At the end, it shows who you actually need.',
     preview: (
       <dl className="preview-list">
         <dt>Skills</dt>
@@ -65,7 +65,7 @@ const STEPS = [
   },
 ]
 
-/** Explains what Rightco does, below the top of the main page. `action` is the main button. */
+/** Explains what Right.co does, below the top of the main page. `action` is the main button. */
 export function LandingSections({ action }: { action: ReactNode }) {
   return (
     <>
@@ -73,19 +73,19 @@ export function LandingSections({ action }: { action: ReactNode }) {
         <div className="split">
           <h2>What you ask for is often not what you need.</h2>
           <p>
-            It is easy to search for a job title. Rightco asks about you and your work first, then
+            It is easy to search for a job title. Right.co asks about you and your work first, then
             tells you who is really missing.
           </p>
         </div>
         <dl className="contrast">
           <div>
-            <dt>What Omar, a mock founder, asked for</dt>
+            <dt>What a Sample founder asked for</dt>
             <dd>
               A technical <span className="nowrap">co-founder</span>
             </dd>
           </div>
           <div>
-            <dt>What Omar really needs</dt>
+            <dt>What this founder really needs</dt>
             <dd>
               <mark>Someone who can sell</mark>
             </dd>
@@ -136,7 +136,7 @@ export function LandingSections({ action }: { action: ReactNode }) {
         <h2>It starts with one question.</h2>
         {action}
         <a className="link" href="#privacy">
-          How Rightco uses your data
+          How Right.co uses your data
         </a>
       </section>
     </>

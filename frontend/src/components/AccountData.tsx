@@ -46,9 +46,9 @@ export function AccountData() {
     <section className="card account">
       <h2>Your data</h2>
       <p>
-        Download everything Rightco stores about you, including the notes Rightco AI made.{' '}
+        Download everything Right.co stores about you, including the notes Right.co AI made.{' '}
         <a href="#privacy" target="_blank">
-          How Rightco uses your data
+          How Right.co uses your data
         </a>
       </p>
       {error && <ErrorNotice message={error} />}
@@ -56,8 +56,8 @@ export function AccountData() {
         <form className="finish" onSubmit={handleDelete}>
           <h3>Delete your account?</h3>
           <p>
-            This deletes your profile, chats, connections and reports immediately. Your co-founder
-            loses your shared chat too. You cannot undo this.
+            This deletes your profile, chats, connections and reports immediately. The people you
+            chat with lose those chats too. You cannot undo this.
           </p>
           <PasswordField isNew={false} />
           <div className="choices">

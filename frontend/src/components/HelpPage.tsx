@@ -82,7 +82,7 @@ export function HelpPage({ state, drafts, openId }: Props) {
             <p className="written">{report.details}</p>
             {report.answer && (
               <div className="answer">
-                <h4>Answer from Rightco</h4>
+                <h4>Answer from Right.co</h4>
                 <p className="written">{report.answer}</p>
               </div>
             )}

@@ -31,8 +31,8 @@ export function ConfirmProfile({ confirmed, editing, onConfirm }: Props) {
         {confirmed && <p>Your profile is confirmed. You can now find a co-founder.</p>}
         {!confirmed && (
           <p>
-            When you confirm, your matches can read everything here except Money. Only your
-            co-founder can read Money.
+            When you confirm, your matches can read everything here except Money. They never see your
+            name.
           </p>
         )}
         {!confirmed && editing && <p>Save or cancel your edit before you confirm.</p>}

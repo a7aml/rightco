@@ -221,7 +221,8 @@ async def test_the_download_holds_the_users_data_and_nobody_elses(met, openai, p
     openai.results = [FINISH]
     await say(person, "My private interview answer")
     [connection] = await connections(client)
-    await client.post(f"/api/connections/{connection['id']}/confirm")
+    for browser in met:
+        await browser.post(f"/api/connections/{connection['id']}/confirm")
     await write(client, connection["id"], "Mine")
     await write(person, connection["id"], "Not yours")
 

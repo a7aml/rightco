@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Suggestion } from '../api/cofounders'
 import { Avatar } from './Avatar'
 import { PersonName } from './PersonName'
+import { StillUnknown } from './StillUnknown'
 import { ThinkingLine } from './ThinkingLine'
 
 interface Props {
@@ -36,7 +37,7 @@ export function SuggestionList({ suggestions, searching, children }: Props) {
                 </h3>
               </div>
               <p>{reason}</p>
-              <p className="muted">To talk about: {concern}</p>
+              <StillUnknown text={concern} />
               <a
                 className="primary"
                 href={`#find/${person.id}`}

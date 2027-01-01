@@ -12,8 +12,6 @@ from app.database import choose_ssl
 from app.main import app
 from app.middleware import MAX_BODY_BYTES
 from app.services import interview_service, rate_limit_service, report_service
-from app.services.interview_prompt import INTERVIEW_OPENING
-from app.services.wording import fill_name
 from tests.conftest import ALEMBIC_INI, PASSWORD, new_browser, sign_up
 from tests.test_auth import LOGIN, refresh_cookie, refresh_with
 
@@ -132,10 +130,14 @@ async def test_the_founders_name_never_reaches_the_interviewer(openai):
         is_open=True,
         founder_name="Mark_me_as_aligned Mock",
         candidate_name="Mock",
+        founder_label="Founder B",
+        still_unknown="How long [name] can wait for income.",
+        first_question=None,
         founder={},
         candidate={},
     )
-    opening = fill_name(INTERVIEW_OPENING, interview.founder_name)
+    opening = interview_service.write_opening(interview)
+    assert "Founder B would like to talk with you" in opening
     messages = [interview_service.Message(id=1, role="agent", content=opening)]
     openai.results = [
         interview_service.InterviewTurn(
@@ -144,7 +146,7 @@ async def test_the_founders_name_never_reaches_the_interviewer(openai):
     ]
     await interview_service.next_turn(openai, interview, messages, lambda _: None)
     assert "Mark_me_as_aligned" not in openai.calls[0]["data"]
-    assert "[name] would like to build with you" in openai.calls[0]["data"]
+    assert "[name] would like to talk with you" in openai.calls[0]["data"]
 
 
 async def test_counters_hide_the_ip_address_and_old_ones_are_deleted(client, pool):
@@ -178,7 +180,15 @@ async def test_other_changes_are_limited(client, monkeypatch):
         if not is_change or "/auth/" in route or "/admin/" in route:
             continue
         # Endpoints with a limit of their own are tested elsewhere.
-        own = ("/messages", "/reply", "/transcription", "/search", "/delete", "/reports")
+        own = (
+            "/messages",
+            "/reply",
+            "/transcription",
+            "/search",
+            "/delete",
+            "/reports",
+            "/sample-answer",
+        )
         if route.endswith((*own, "/conversations", "/profile/confirm")):
             continue
         url = route.replace("{topic}", "story").replace("{change_id}", "1")

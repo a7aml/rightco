@@ -12,6 +12,8 @@ os.environ.update(
     OPENAI_TRANSCRIBE_MODEL="gpt-transcribe",
     MOCK_AI="false",
     DAILY_SPEND_LIMIT_USD="0.30",
+    # Most tests play both people. The tests of Sample people turn this on.
+    SAMPLE_PEOPLE_ANSWER="false",
     DATABASE_URL="postgresql://unused",
     FRONTEND_URLS="http://localhost:5173",
     JWT_SECRET="test-secret-that-is-only-used-in-tests",

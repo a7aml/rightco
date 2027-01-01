@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     mock_ai: bool = False
     # For all users together. A new day starts at midnight UTC.
     daily_spend_limit_usd: Decimal = Field(default=Decimal("0.30"), ge=0)
+    # Sample people agree, answer and say yes by themselves. Off lets a person play their part.
+    sample_people_answer: bool = True
     database_url: SecretStr = Field(min_length=1)
     frontend_urls: str = Field(min_length=1)
     # At least 32 characters, because a short secret can be guessed from any token.

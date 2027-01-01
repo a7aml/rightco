@@ -12,7 +12,7 @@ interface Loaded {
   page: Page
 }
 
-/** The user's chats with co-founders. It is checked on every page, for the unread count. */
+/** The user's private chats. It is checked on every page, for the unread count. */
 export function useDirectChats(page: Page) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)

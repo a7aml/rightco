@@ -261,3 +261,27 @@ test('closing the page with unsent text asks first', async () => {
   type('Not sent yet')
   expect(leave()).toBe(true)
 })
+
+test('the first chat offers a Sample message, which is sent only by the user', async () => {
+  const server = await openChat()
+  click('Use the Sample message')
+  expect(input().value).toMatch(/^I have an idea: a stock app for small cafes/)
+  expect(screen.queryByRole('button', { name: 'Use the Sample message' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'New idea' })).toBeNull()
+  expect(server.calls).not.toContain('POST /conversations/abc/messages')
+})
+
+test('starting with a new idea asks first', async () => {
+  const server = await openChat({
+    'GET /conversations/current': () => conversation('completed', GREETING),
+    [PROFILE]: () =>
+      Response.json(makeProfile('completed', { story: { understanding: 'enough', summary: 'x' } })),
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'New idea' }))
+  expect(server.calls).not.toContain('POST /conversations')
+  server.routes['POST /conversations'] = () =>
+    conversation('active', { id: 7, role: 'agent', content: 'A fresh start' })
+  click('Start again')
+  await screen.findByText('A fresh start')
+  expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull()
+})

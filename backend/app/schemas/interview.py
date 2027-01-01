@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.schemas.handover import Handover, is_urgent
 from app.schemas.knowledge import Topic
-from app.schemas.text import limited
+from app.schemas.text import RequiredText, limited
 
 Alignment = Literal["aligned", "partly", "not_aligned"]
 ResultText = Annotated[str, limited(500, min_length=1)]
@@ -26,6 +26,19 @@ class InterviewOutcome(BaseModel):
     candidate_summary: ResultText
 
 
+class SampleTurn(BaseModel):
+    question: RequiredText
+    answer: RequiredText
+
+
+class SampleInterview(BaseModel):
+    """A whole interview with a Sample person, written by the model in one call."""
+
+    first_answer: RequiredText
+    more: list[SampleTurn]
+    result: InterviewOutcome
+
+
 class InterviewTurn(BaseModel):
     """What the model must return. Field order matters: it decides before it replies."""
 
@@ -42,7 +55,12 @@ class InterviewTurn(BaseModel):
 class Interview(BaseModel):
     connection_id: UUID
     is_open: bool
+    # The real names are only used to remove them from texts.
     founder_name: str
     candidate_name: str
+    # What the candidate calls the founder.
+    founder_label: str
+    still_unknown: str | None
+    first_question: str | None
     founder: dict[Topic, str]
     candidate: dict[Topic, str]

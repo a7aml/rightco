@@ -20,7 +20,7 @@ const TOPICS: { name: TopicName; Icon: LucideIcon; note?: string }[] = [
   { name: 'long_term_goals', Icon: Target },
   { name: 'time_commitment', Icon: CalendarClock },
   { name: 'working_style', Icon: Handshake },
-  { name: 'money_and_equity', Icon: Wallet, note: 'Only your co-founder can read this' },
+  { name: 'money_and_equity', Icon: Wallet, note: 'Nobody else can read this' },
 ]
 
 interface Props {
@@ -76,7 +76,7 @@ export function ProfilePage({ chat, state, drafts, userName, reveal }: Props) {
                   <div className="field-title">
                     <h2>What you really need</h2>
                   </div>
-                  <p className="muted">You will see this when your talk with Rightco AI is finished.</p>
+                  <p className="muted">You will see this when your talk with Right.co AI is finished.</p>
                   {statedNeed}
                 </section>
               )}
@@ -98,7 +98,7 @@ export function ProfilePage({ chat, state, drafts, userName, reveal }: Props) {
                   onConfirm={state.confirm}
                 />
               ) : (
-                <Missing href="#chat" action="Continue with Rightco AI">
+                <Missing href="#chat" action="Continue with Right.co AI">
                   {describeMissing(profile)}
                 </Missing>
               )}
