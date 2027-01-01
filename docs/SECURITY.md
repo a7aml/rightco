@@ -103,7 +103,7 @@ accepted (16).** The rows about names, money, the two yeses and Sample people we
 | Check | Result |
 |---|---|
 | Row Level Security on every table, with no policies | OK in our migrations, and tested |
-| The same is true in the real Supabase database | OK. Checked on 2026-12-28, after migration 0012 |
+| The same is true in the real Supabase database | OK. Checked on 2027-01-01, after migration 0013 |
 | Connection is encrypted, and the server's identity is checked | **Fixed (1)** |
 | Supabase's public roles have no rights on our tables | **Fixed (5)** |
 | The app uses a database user with few rights | Accept for now. It uses the owner, `postgres`. Change this before real users |
@@ -135,7 +135,7 @@ No finding let a stranger read another user's data through the app.
 | # | Level | Problem | Fix |
 |---|---|---|---|
 | 1 | High | The database connection could be unencrypted, and the certificate was never checked | Every database that is not on this computer needs encryption and Supabase's certificate |
-| 2 | Medium | The site sent no security headers | `frontend/vercel.json` allows only our own scripts, and no other site can frame ours |
+| 2 | Medium | The site sent no security headers | `vercel.json` allows only our own scripts, and no other site can frame ours |
 | 3 | Medium | A request could have any size. 60 MB was read before it was refused | Reading stops at 3 MB |
 | 4 | Medium | A name made of a control character crashed the code that runs when someone accepts that user's request | Names need a letter, and hidden characters are refused |
 | 5 | Medium | Supabase's public roles had full rights on all 16 tables, so Row Level Security was the only protection | Migration 0012 removed them, for future tables too |
@@ -159,8 +159,7 @@ The tests are in `backend/tests`, most of them in `test_security.py`.
 
 ## 3. Before going online
 
-- Run migration 0013 on the real Supabase database, then check Row Level Security there again.
-- Set the Vercel project's root directory so that `frontend/vercel.json` is used, then check that the
+- Import the whole repository on Vercel so that `vercel.json` is used, then check that the
   live site sends its headers and that HTTP redirects to HTTPS.
 - Find out if the Supabase plan has backups.
 - Turn on two-step login for Supabase, GitHub, OpenAI and Vercel.
