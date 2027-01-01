@@ -19,7 +19,7 @@ export function ReadyProfile({ chat, state, children }: Props) {
       {(profile) => {
         if (profile.status !== 'completed') {
           return (
-            <Missing href="#chat" action="Continue with Rightco AI">
+            <Missing href="#chat" action="Continue with Right.co AI">
               {describeMissing(profile)}
             </Missing>
           )

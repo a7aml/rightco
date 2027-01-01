@@ -8,7 +8,7 @@ import { Sidebar } from './Sidebar'
 import type { NavigationProps } from './Sidebar'
 
 const TITLES: Record<Page, string> = {
-  chat: 'Rightco AI',
+  chat: 'Right.co AI',
   chats: 'Chats',
   profile: 'Profile',
   find: 'Find',

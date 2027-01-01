@@ -6,23 +6,25 @@ import { GREETING, conversation, failure, mockServer, resetBrowser, session } fr
 
 const connection: Connection = {
   id: 'c1',
-  person: { id: 'p1', name: 'Sara Mock', is_mock: true },
+  person: { id: 'p1', name: 'Founder A', is_mock: true },
   sent_by_me: true,
   status: 'accepted',
   introduction: 'Hello.',
   user_brings: null,
   person_brings: null,
-  project: 'Sara sells ovens.',
+  project: 'Founder A sells ovens.',
   is_updating: false,
   interview_id: null,
   result: null,
+  i_said_yes: false,
+  answers_itself: false,
 }
 const created_at = new Date().toISOString()
 const report = {
   id: 7,
   category: 'person',
   details: '<img src=x onerror=alert(1)>',
-  person_name: 'Sara Mock',
+  person_name: 'Founder A',
   status: 'received',
   answer: '',
   created_at,
@@ -111,8 +113,8 @@ test('ending a connection asks first and then closes it', async () => {
   expect(calls).not.toContain('POST /connections/c1/end')
   await click('End connection')
   await screen.findByText('Connection ended')
-  screen.getByRole('link', { name: 'Report a problem: Sara Mock' })
-  expect(screen.queryByRole('link', { name: 'Open chat: Sara Mock' })).toBeNull()
+  screen.getByRole('link', { name: 'Report a problem: Founder A' })
+  expect(screen.queryByRole('link', { name: 'Open chat: Founder A' })).toBeNull()
 })
 
 test('the fixed text and the way to a person come from the app, not the AI', async () => {
@@ -153,6 +155,6 @@ test('everyone can read the privacy page', async () => {
   resetBrowser({ hash: '#privacy' })
   mockServer({ 'POST /auth/refresh': () => failure(401, 'Please log in again.') })
   render(<App />)
-  await screen.findByRole('heading', { name: 'How Rightco uses your data' })
+  await screen.findByRole('heading', { name: 'How Right.co uses your data' })
   screen.getByRole('heading', { name: 'What goes to OpenAI' })
 })

@@ -20,7 +20,7 @@ export interface Message {
   content: string
   changes?: ProfileChange[]
   handover?: Handover | 'none'
-  /** Only known in a chat between co-founders. */
+  /** Only known in a private chat between two people. */
   created_at?: string
 }
 
@@ -73,8 +73,9 @@ async function requestStream(
   }
 }
 
-/** Starts a chat that keeps the profile. A latest chat without an answer is used again. */
-export const startConversation = () => request<Conversation>('/conversations', 'POST')
+/** Starts a chat that keeps the profile, or a first interview again about a new idea. */
+export const startConversation = (startOver: boolean) =>
+  request<Conversation>(`/conversations${startOver ? '?start_over=true' : ''}`, 'POST')
 
 /** The user's latest conversation, or null if they never started one. */
 export const getCurrentConversation = () =>

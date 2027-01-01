@@ -37,10 +37,10 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
   return (
     <div className="auth">
       <header className="on-navy">
-        <span className="brand">Rightco</span>
+        <span className="brand">Right.co</span>
         <Headline as="p" />
         <div className="auth-example">
-          <p>What a mock founder really needs</p>
+          <p>What a Sample founder really needs</p>
           <p>
             <mark>Someone who can sell the finished app.</mark>
           </p>
@@ -74,7 +74,7 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
               <span>
                 I have read{' '}
                 <a href="#privacy" target="_blank">
-                  how Rightco uses my data
+                  how Right.co uses my data
                 </a>
                 , including that OpenAI processes my answers
               </span>
@@ -86,7 +86,7 @@ export function AuthPage({ mode, onSwitch, onDone }: Props) {
           </button>
         </form>
         <p>
-          {isSignup ? 'Already have an account? ' : 'New to Rightco? '}
+          {isSignup ? 'Already have an account? ' : 'New to Right.co? '}
           <button className="link inline" onClick={onSwitch}>
             {isSignup ? 'Log in' : 'Create an account'}
           </button>

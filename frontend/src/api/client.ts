@@ -19,7 +19,7 @@ export class ApiError extends Error {
 }
 
 export const unreachable = () =>
-  new ApiError(0, 'We could not reach Rightco. Check your connection and try again.')
+  new ApiError(0, 'We could not reach Right.co. Check your connection and try again.')
 
 // Kept only in memory, so a script injected later cannot find the token in storage.
 let session: Session | null = null

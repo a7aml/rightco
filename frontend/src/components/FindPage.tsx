@@ -1,10 +1,8 @@
-import { firstName } from '../api/cofounders'
 import type { CofoundersState } from '../hooks/useCofounders'
 import type { ConversationState } from '../hooks/useConversation'
 import type { Drafts } from '../hooks/useDrafts'
 import type { ProfileState } from '../hooks/useProfile'
 import { CofoundersPage } from './CofoundersPage'
-import { Missing } from './Missing'
 import { ReadyProfile } from './ReadyProfile'
 import { SuggestionList } from './SuggestionList'
 
@@ -27,15 +25,7 @@ export function FindPage({ state, drafts, chat, profile, openId }: Props) {
       drafts={drafts}
       openId={openId}
     >
-      {({ suggestions, connections }) => {
-        const cofounder = connections.find((connection) => connection.status === 'accepted')
-        if (cofounder) {
-          return (
-            <Missing href="#connections" action="See your connections">
-              You and {firstName(cofounder.person.name)} are co-founders, so your search is finished.
-            </Missing>
-          )
-        }
+      {({ suggestions }) => {
         const isFirst = suggestions.length === 0
         return (
           <>
@@ -43,7 +33,7 @@ export function FindPage({ state, drafts, chat, profile, openId }: Props) {
               {isFirst && (
                 <div className="card missing">
                   <p>
-                    Rightco AI compares your profile with other people and suggests the best five.
+                    Right.co AI compares your profile with other people and suggests the best five.
                   </p>
                   <button className="primary" onClick={search} disabled={busy !== null}>
                     Search

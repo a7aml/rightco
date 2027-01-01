@@ -82,7 +82,8 @@ export async function chatIsReady() {
 export function resetBrowser({ wide = true, hash = '' } = {}) {
   setSession(null)
   localStorage.clear()
-  vi.stubGlobal('scrollTo', () => {})
+  // New versions of Chrome return a promise, which a React effect must not return.
+  vi.stubGlobal('scrollTo', () => Promise.resolve())
   // The test browser has no layout and no dialogs.
   vi.stubGlobal(
     'ResizeObserver',

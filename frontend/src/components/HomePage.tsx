@@ -21,7 +21,7 @@ export function HomePage({ loading, onOpen, account, notice }: Props) {
   return (
     <div className="landing">
       <header className="on-navy">
-        <span className="brand">Rightco</span>
+        <span className="brand">Right.co</span>
         {account}
       </header>
       <main>
@@ -29,7 +29,7 @@ export function HomePage({ loading, onOpen, account, notice }: Props) {
           <div>
             <Headline />
             <p className="lead">
-              Talk to Rightco AI. It gets to know you, challenges your thinking, and shows you who you
+              Talk to Right.co AI. It gets to know you, challenges your thinking, and shows you who you
               really need.
             </p>
             {action}

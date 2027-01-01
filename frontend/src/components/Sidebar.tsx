@@ -5,7 +5,7 @@ import { Avatar } from './Avatar'
 import { LogOutButton } from './LogOutButton'
 
 const LINKS = [
-  { page: 'chat', label: 'Rightco AI', Icon: Compass },
+  { page: 'chat', label: 'Right.co AI', Icon: Compass },
   { page: 'chats', label: 'Chats', Icon: MessagesSquare },
   { page: 'profile', label: 'Profile', Icon: UserRound },
   { page: 'connections', label: 'Connections', Icon: UsersRound },
@@ -29,7 +29,7 @@ const MARKER: Record<Page, number> = {
 export interface NavigationProps {
   page: Page
   userName: string
-  /** Messages from co-founders that the user has not seen. */
+  /** Private messages that the user has not seen. */
   unread: number
   isAdmin: boolean
 }
@@ -47,8 +47,8 @@ export function Sidebar({ page, userName, unread, isAdmin, collapsed = false, ch
   return (
     <div className={`sidebar on-navy ${collapsed ? 'collapsed' : ''}`}>
       <div className="side-top">
-        <span className="brand" role="img" aria-label="Rightco">
-          {collapsed ? 'R' : 'Rightco'}
+        <span className="brand" role="img" aria-label="Right.co">
+          {collapsed ? 'R' : 'Right.co'}
         </span>
         {children}
       </div>

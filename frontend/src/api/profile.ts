@@ -49,21 +49,20 @@ export const countFilled = (profile: Profile) =>
 export const countUnderstood = (profile: Profile) =>
   TOPIC_LABELS.filter(([name]) => findTopic(profile, name)?.understanding === 'enough').length
 
-/** The real need is Rightco AI's own conclusion, so it is not something the user can add. */
+/** The real need is Right.co AI's own conclusion, so it is not something the user can add. */
 export function describeMissing(profile: Profile) {
   const missing = TOPIC_LABELS.filter(
     ([name]) => name !== 'real_need' && findTopic(profile, name)?.understanding !== 'enough',
   ).map(([, label]) => label.toLowerCase())
   if (missing.length === 0) return 'Your chat is almost done. Answer the last question first.'
-  return `Rightco AI still has to learn more about: ${new Intl.ListFormat('en').format(missing)}.`
+  return `Right.co AI still has to learn more about: ${new Intl.ListFormat('en').format(missing)}.`
 }
 
 export const getProfile = (id: string) => request<Profile>(`/conversations/${id}/profile`)
 
-/** The user's profile as other people read it. Money is only for a co-founder. */
+/** The user's profile as other people read it. Nobody else ever sees Money or the name. */
 export interface SharedProfile {
   summaries: Partial<Record<TopicName, string>>
-  money_summary: string
 }
 
 export const getSharedProfile = () => request<SharedProfile | null>('/shared-profile')

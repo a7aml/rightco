@@ -8,8 +8,8 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>Your name and email, and your password in a form that nobody can read.</li>
-        <li>Your chats with Rightco AI, and the profile and notes that come from those chats.</li>
-        <li>Your matches, connections, interviews and messages to your co-founder.</li>
+        <li>Your chats with Right.co AI, and the profile and notes that come from those chats.</li>
+        <li>Your matches, connections, interviews and messages to other founders.</li>
         <li>The reports you send to us.</li>
       </ul>
     ),
@@ -19,20 +19,20 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>
-          Your matches and connections can read your name and the profile you confirmed, except Money.
-          Nobody sees your email.
+          Your matches and connections can read the profile you confirmed, except Money. They see a
+          letter, such as Founder A, and never your name or email.
         </li>
         <li>
-          Only your co-founder can read Money. If you agree to an interview, its short summary can
-          include what you say about money.
+          Nobody else can read Money. If you agree to an interview, its short summary can include
+          what you say about money.
         </li>
-        <li>Only you and your co-founder can open your chat in the app.</li>
+        <li>A chat opens only when both people say yes, and only those two can open it.</li>
         <li>
-          If you send a report, a person at Rightco reads it. Your chat is only included if you choose
+          If you send a report, a person at Right.co reads it. Your chat is only included if you choose
           that.
         </li>
         <li>
-          The team that runs Rightco can reach the database to repair or protect it.
+          The team that runs Right.co can reach the database to repair or protect it.
         </li>
       </ul>
     ),
@@ -42,14 +42,17 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Rightco AI uses OpenAI. It receives what you write or say to Rightco AI, and the profile
+          Right.co AI uses OpenAI. It receives what you write or say to Right.co AI, and the profile
           texts it needs to rewrite your profile, compare people or lead an interview.
         </p>
         <ul>
           <li>
-            We do not send your email, your password, or the messages between you and your co-founder.
+            We do not send your email, your password, or your private chats with other founders.
           </li>
-          <li>We leave Money out when we compare people.</li>
+          <li>
+            We leave Money out when we compare people. We remove your name, and the phone numbers and
+            emails we recognise, from profiles before we compare or rewrite them.
+          </li>
           <li>We ask OpenAI not to store the answers for us.</li>
           <li>
             OpenAI says that it does not train its models on this data by default, and that it can keep
@@ -121,11 +124,11 @@ export function PrivacyPage() {
     <div className="privacy">
       <header className="on-navy">
         <a className="brand" href="/">
-          Rightco
+          Right.co
         </a>
       </header>
       <main>
-        <h1>How Rightco uses your data</h1>
+        <h1>How Right.co uses your data</h1>
         {SECTIONS.map(({ title, body }) => (
           <section key={title}>
             <h2>{title}</h2>

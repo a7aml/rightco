@@ -4,7 +4,7 @@ import { MessageBubble } from './MessageList'
 export function SampleConversation() {
   return (
     <figure className="sample">
-      <figcaption>Sample conversation with a mock person</figcaption>
+      <figcaption>Sample conversation with an invented person</figcaption>
       <MessageBubble role="user">
         <p>I built an ordering app for bakeries. Now I need a technical co-founder.</p>
       </MessageBubble>

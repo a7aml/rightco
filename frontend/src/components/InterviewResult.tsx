@@ -11,7 +11,7 @@ export function InterviewResult({ result }: { result: InterviewSummary }) {
     <div className="on-pale result">
       <h3>Interview result: {LABELS[result.alignment]}</h3>
       <p>{result.summary}</p>
-      <p className="muted">Written by Rightco AI from the interview answers. It can be wrong.</p>
+      <p className="muted">Written by Right.co AI from the interview answers. It can be wrong.</p>
     </div>
   )
 }

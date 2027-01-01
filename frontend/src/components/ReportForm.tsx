@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { firstName } from '../api/cofounders'
 import type { Person } from '../api/cofounders'
 import { CATEGORIES, sendReport } from '../api/reports'
 import type { Category } from '../api/reports'
@@ -24,7 +23,7 @@ export function ReportForm({ person, hasChat, draft, onSent }: Props) {
   const [includeMessages, setIncludeMessages] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const name = person && firstName(person.name)
+  const name = person && person.name
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()

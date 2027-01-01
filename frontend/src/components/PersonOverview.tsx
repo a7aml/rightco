@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { firstName, getOverview } from '../api/cofounders'
+import { getOverview } from '../api/cofounders'
 import type { Overview } from '../api/cofounders'
 import { TOPIC_LABELS, labelOf } from '../api/profile'
 import type { TopicName } from '../api/profile'
@@ -12,6 +12,7 @@ import { ErrorNotice } from './ErrorNotice'
 import { LeaveConnection } from './LeaveConnection'
 import { PersonName } from './PersonName'
 import { RequestPanel } from './RequestPanel'
+import { StillUnknown } from './StillUnknown'
 import { ThinkingLine } from './ThinkingLine'
 
 interface Props {
@@ -38,7 +39,6 @@ export function PersonOverview(props: Props) {
   const { data, busy } = state
   const connection = data?.connections.find((c) => c.person.id === personId)
   const suggestion = data?.suggestions.find((s) => s.person.id === personId)
-  const hasCofounder = data?.connections.some((c) => c.status === 'accepted')
 
   const load = useCallback(
     () =>
@@ -54,7 +54,7 @@ export function PersonOverview(props: Props) {
   }
 
   const topics = [...new Set(TOPICS)].filter((topic) => overview?.summaries[topic])
-  const name = overview ? firstName(overview.person.name) : ''
+  const name = overview ? overview.person.name : ''
   return (
     <>
       <a className="tool" href={listHref}>
@@ -81,7 +81,7 @@ export function PersonOverview(props: Props) {
             <section className="card">
               <h3>Why you match</h3>
               <p>{suggestion.reason}</p>
-              <p className="muted">To talk about: {suggestion.concern}</p>
+              <StillUnknown text={suggestion.concern} />
             </section>
           )}
           {connection && (
@@ -89,6 +89,7 @@ export function PersonOverview(props: Props) {
               connection={connection}
               busy={busy !== null}
               onOpenInterview={onOpenInterview}
+              onAskSample={() => state.answerForSample(connection.id)}
               onAct={(action) => {
                 // Someone whose request was declined can no longer be seen.
                 if (action === 'decline') location.hash = listHref
@@ -97,7 +98,7 @@ export function PersonOverview(props: Props) {
               }}
             />
           )}
-          {suggestion && !connection && !hasCofounder && (
+          {suggestion && !connection && (
             <ConnectPanel
               name={overview.person.name}
               introduction={suggestion.introduction}

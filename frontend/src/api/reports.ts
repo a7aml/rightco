@@ -1,9 +1,9 @@
 import { request } from './client'
 
 export const CATEGORIES = {
-  person: 'A person on Rightco',
+  person: 'A person on Right.co',
   safety: 'My safety, or someone else’s',
-  ai: 'Something Rightco AI said or did',
+  ai: 'Something Right.co AI said or did',
   privacy: 'My data and privacy',
   other: 'Something else',
 }

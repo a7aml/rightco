@@ -1,6 +1,5 @@
 import { ArrowLeft, Flag } from 'lucide-react'
 import { useEffect } from 'react'
-import { firstName } from '../api/cofounders'
 import type { Person } from '../api/cofounders'
 import { markRead } from '../api/directMessages'
 import { useDirectChat } from '../hooks/useDirectChat'
@@ -14,14 +13,14 @@ import { ThinkingLine } from './ThinkingLine'
 
 interface Props {
   connectionId: string
-  /** The other co-founder. */
+  /** The other person, who also said yes. */
   person: Person
   draft: Draft
   /** The last message or what is unread has changed. */
   onChange: () => void
 }
 
-/** A private chat between two co-founders, without Rightco AI. */
+/** A private chat between two people who both said yes, without Right.co AI. */
 export function DirectChat({ connectionId, person, draft, onChange }: Props) {
   const { page, busy, error, sendFailed, send, loadOlder, retry } = useDirectChat(connectionId)
   const last = page?.messages.at(-1)
@@ -60,9 +59,10 @@ export function DirectChat({ connectionId, person, draft, onChange }: Props) {
       {!page && !error && <ThinkingLine label="Opening your chat" />}
       {page?.messages.length === 0 && (
         <div className="direct-empty">
-          <p>Say hello to {firstName(person.name)}</p>
+          <p>Say hello to {person.name}</p>
           <p className="muted small">
-            Only you and {firstName(person.name)} can read this chat.
+            Only you and {person.name} can read this chat. Names stay hidden. You can share yours,
+            but we suggest you wait.
           </p>
         </div>
       )}
@@ -76,6 +76,9 @@ export function DirectChat({ connectionId, person, draft, onChange }: Props) {
           partialReply=""
           onLoadOlder={loadOlder}
         />
+      )}
+      {person.is_mock && (
+        <p className="muted small">This is a Sample person, so nobody will answer here.</p>
       )}
       {error && <ErrorNotice message={error} onRetry={page ? undefined : retry} />}
       {page && <Composer draft={draft} locked={busy} failed={sendFailed} onSend={send} />}

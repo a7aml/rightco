@@ -19,7 +19,7 @@ function addLatest(known: MessagePage | null, latest: MessagePage): MessagePage 
   return { ...known, messages: addMessages(known.messages, latest.messages) }
 }
 
-/** The chat between two co-founders. It looks for new messages while the page is visible. */
+/** The chat between two people who both said yes. It looks for new messages while the page is visible. */
 export function useDirectChat(connectionId: string) {
   const [page, setPage] = useState<MessagePage | null>(null)
   const [busy, setBusy] = useState(false)

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { firstName } from '../api/cofounders'
 import type { Connection } from '../api/cofounders'
 
 interface Props {
@@ -14,7 +13,7 @@ const focus = (element: HTMLElement | null) => element?.focus()
 /** Ending a connection, which either person can do at any time. */
 export function LeaveConnection({ connection, busy, onEnd }: Props) {
   const [checking, setChecking] = useState(false)
-  const name = firstName(connection.person.name)
+  const name = connection.person.name
 
   if (!checking) {
     return (
@@ -27,7 +26,7 @@ export function LeaveConnection({ connection, busy, onEnd }: Props) {
     <section ref={focus} tabIndex={-1} className="card finish">
       <h3>End your connection with {name}?</h3>
       <p>
-        You and {name} can no longer read each other’s profile or write to each other. Rightco never
+        You and {name} can no longer read each other’s profile or write to each other. Right.co never
         suggests the two of you to each other again. You cannot undo this.
       </p>
       <div className="choices">
