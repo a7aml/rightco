@@ -28,7 +28,7 @@ class SpendingService:
         async with self._pool.acquire() as conn, conn.transaction():
             call_id = await ai_call_model.reserve(conn, kind, model, cost, self._daily_limit)
         if call_id is None:
-            raise AppError(503, "Rightco has reached its limit for today. Please try again later.")
+            raise AppError(503, "Right.co has reached its limit for today. Please try again later.")
         return Call(call_id, model)
 
     async def settle(self, call: Call, usage: Usage) -> None:

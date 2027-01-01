@@ -1,6 +1,6 @@
 import re
 
-# The model never learns names. It writes this where the other person's first name belongs.
+# Nobody learns names, not even the model. Saved texts hold this, and readers see a letter.
 NAME = "[name]"
 FORBIDDEN = re.compile(
     r"\b(they|them|their|theirs|themselves|he|him|his|himself|she|her|hers|herself|"
@@ -15,17 +15,23 @@ WORDING_RULE = f"""
 """.strip()
 
 
-def first_name(name: str) -> str:
-    return name.split()[0]
+# How a person is called in a text that is saved before anyone has a letter for them.
+ANY_FOUNDER = "this founder"
+CONTACT = re.compile(r"\S+@\S+\.\w+|(?:https?://|www\.)\S+|\+?\d(?:[\s().-]?\d){8,}")
 
 
-def fill_name(text: str, name: str) -> str:
-    return text.replace(NAME, first_name(name))
+def fill_name(text: str, label: str) -> str:
+    """Write a label where the name belongs, with a capital letter at the start of a sentence."""
+    capital = label[0].upper() + label[1:]
+    started = re.sub(rf"(^|[.!?]\s+){re.escape(NAME)}", lambda match: match[1] + capital, text)
+    return started.replace(NAME, label)
 
 
-def hide_name(text: str, name: str) -> str:
-    """The opposite of fill_name, for texts that go to the model."""
-    return re.sub(rf"(?<!\w){re.escape(first_name(name))}(?!\w)", lambda _: NAME, text)
+def hide_identity(text: str, name: str) -> str:
+    """Remove the name and any contact details, so neither the model nor a match can repeat them."""
+    parts = "|".join(re.escape(part) for part in name.split())
+    names = rf"(?<!\w)(?:{parts})(?:\s+(?:{parts}))*(?!\w)"
+    return CONTACT.sub("[hidden]", re.sub(names, lambda _: NAME, text))
 
 
 def find_wording_problem(*texts: str) -> str | None:

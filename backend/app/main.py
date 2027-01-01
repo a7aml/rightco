@@ -30,7 +30,7 @@ FIELD_ERRORS = {
     "name": "Please enter your name, up to 100 characters.",
     "email": "Please enter a valid email address.",
     "password": "Please use a password of 12 to 128 characters.",
-    "accepts_privacy": "Please read and accept how Rightco uses your data.",
+    "accepts_privacy": "Please read and accept how Right.co uses your data.",
 }
 
 
@@ -57,7 +57,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 # Without an openapi_url there are no public API docs either.
-app = FastAPI(title="Rightco", lifespan=lifespan, openapi_url=None)
+app = FastAPI(title="Right.co", lifespan=lifespan, openapi_url=None)
 app.add_middleware(SecurityMiddleware)
 app.include_router(auth_routes.router, prefix="/api")
 for routes in (

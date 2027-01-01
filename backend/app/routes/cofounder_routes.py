@@ -2,10 +2,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.routes.dependencies import OpenAI, Pool, UserId, limit_changes, limit_searches
+from app.routes.dependencies import (
+    OpenAI,
+    Pool,
+    UserId,
+    limit_changes,
+    limit_messages,
+    limit_searches,
+)
 from app.schemas.cofounder import Cofounders, ConnectRequest, Overview
 from app.schemas.shared_profile import SharedProfile
-from app.services import connection_service, profile_service, search_service
+from app.services import connection_service, profile_service, sample_service, search_service
 
 router = APIRouter()
 
@@ -49,6 +56,17 @@ async def accept(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
 )
 async def decline(connection_id: UUID, pool: Pool, user_id: UserId) -> None:
     await connection_service.answer_request(pool, user_id, connection_id, accept=False)
+
+
+@router.post(
+    "/connections/{connection_id}/sample-answer",
+    status_code=204,
+    dependencies=[Depends(limit_messages)],
+)
+async def answer_for_sample(
+    connection_id: UUID, pool: Pool, openai: OpenAI, user_id: UserId
+) -> None:
+    await sample_service.answer(pool, openai, user_id, connection_id)
 
 
 @router.post(

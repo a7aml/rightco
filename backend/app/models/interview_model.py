@@ -4,6 +4,7 @@ import asyncpg
 
 from app.models import shared_profile_model
 from app.models.cofounder_model import get_confirmed_summaries
+from app.models.label_model import label_of
 from app.schemas.interview import Interview, InterviewOutcome
 from app.schemas.knowledge import Topic
 
@@ -11,8 +12,9 @@ from app.schemas.knowledge import Topic
 async def get_interview(conn: asyncpg.Connection, conversation_id: UUID) -> Interview | None:
     """Return None when this conversation is not an interview."""
     row = await conn.fetchrow(
-        """
+        f"""
         select c.id, c.sender_id, c.receiver_id, c.status = 'interviewing' as is_open,
+            c.concern, c.question, {label_of("c.receiver_id", "c.sender_id")} as founder_label,
             (select name from users where id = c.sender_id) as founder_name,
             (select name from users where id = c.receiver_id) as candidate_name
         from connections c join conversations i on i.connection_id = c.id where i.id = $1
@@ -26,8 +28,22 @@ async def get_interview(conn: asyncpg.Connection, conversation_id: UUID) -> Inte
         is_open=row["is_open"],
         founder_name=row["founder_name"],
         candidate_name=row["candidate_name"],
+        founder_label=row["founder_label"],
+        still_unknown=row["concern"],
+        first_question=row["question"],
         founder=await _get_last_confirmed(conn, row["sender_id"]),
         candidate=await _get_last_confirmed(conn, row["receiver_id"]),
+    )
+
+
+async def find_open(conn: asyncpg.Connection, connection_id: UUID) -> UUID | None:
+    """The interview of a connection, or None when it is over or has not started."""
+    return await conn.fetchval(
+        """
+        select i.id from conversations i join connections c on c.id = i.connection_id
+        where c.id = $1 and c.status = 'interviewing'
+        """,
+        connection_id,
     )
 
 

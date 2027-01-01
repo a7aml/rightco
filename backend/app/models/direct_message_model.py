@@ -8,7 +8,7 @@ from app.schemas.direct_message import DirectChat, DirectMessage
 
 
 async def is_open(conn: asyncpg.Connection, connection_id: UUID, user_id: UUID) -> bool:
-    """Only the two co-founders of an accepted connection can use its chat."""
+    """Only two people who both said yes can use their chat."""
     return await conn.fetchval(
         """
         select exists (

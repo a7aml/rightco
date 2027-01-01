@@ -6,7 +6,7 @@ from typing import Any
 
 from app.schemas.agent import AgentTurn
 from app.schemas.cofounder import MatchList
-from app.schemas.interview import InterviewTurn
+from app.schemas.interview import InterviewTurn, SampleInterview
 from app.schemas.shared_profile import SharedTexts
 from app.services.openai_service import OpenAIFailure
 from app.services.search_service import MAX_SUGGESTIONS
@@ -76,6 +76,16 @@ INTERVIEW_QUESTIONS = [
     "how would you split ownership?",
 ]
 
+INTERVIEW_RESULT = {
+    "alignment": "partly",
+    "founder_summary": f"Test mode: {NAME} can sell and wants the same calm company, but "
+    "can only give 15 hours a week until spring, and expects an equal split and no salary "
+    "for six months.",
+    "candidate_summary": f"Test mode: you and {NAME} want the same calm company. You can "
+    "only give 15 hours a week until spring, and expect an equal split and no salary for "
+    "six months.",
+}
+
 
 class MockOpenAIService:
     """Free scripted answers for testing by hand. A message saying "fail" fails once.
@@ -91,11 +101,15 @@ class MockOpenAIService:
         self,
         _instructions: str,
         data: str,
-        output_type: type[AgentTurn] | type[MatchList] | type[InterviewTurn] | type[SharedTexts],
+        output_type: type[AgentTurn]
+        | type[MatchList]
+        | type[InterviewTurn]
+        | type[SharedTexts]
+        | type[SampleInterview],
         on_progress: Callable[[dict[str, Any]], None],
         _note: str | None = None,
         **_,
-    ) -> AgentTurn | MatchList | InterviewTurn | SharedTexts:
+    ) -> AgentTurn | MatchList | InterviewTurn | SharedTexts | SampleInterview:
         body = data.removeprefix("<untrusted_data>\n").removesuffix("\n</untrusted_data>")
         known = json.loads(body)
         if output_type is MatchList:
@@ -104,6 +118,9 @@ class MockOpenAIService:
         if output_type is SharedTexts:
             await asyncio.sleep(1)
             return _build_shared_texts(known["texts"])
+        if output_type is SampleInterview:
+            await asyncio.sleep(3)
+            return _build_sample_interview()
         is_interview = output_type is InterviewTurn
         chat = known["interview" if is_interview else "conversation"]
         answers = [m["text"] for m in chat if m["from"] != "agent"]
@@ -139,7 +156,8 @@ class MockOpenAIService:
 def _build_matches(people: int) -> MatchList:
     texts = {
         "reason": f"Test mode: {NAME} sells to small shops every day, and you do not.",
-        "concern": f"Test mode: ask how many hours a week {NAME} can really give.",
+        "concern": f"Test mode: how many hours a week {NAME} can really give.",
+        "question": "Test mode: walk me through a normal week. How many hours can you give?",
         "introduction": f"Test mode: {NAME} builds apps for bakeries and needs someone who can "
         "sell. Your experience looks like a good fit.",
         "user_brings": "Test mode: a finished ordering app that twelve bakeries tested",
@@ -164,6 +182,19 @@ def _build_shared_texts(texts: dict[str, str]) -> SharedTexts:
     return SharedTexts(texts=[{"topic": topic, "text": text} for topic, text in texts.items()])
 
 
+def _build_sample_interview() -> SampleInterview:
+    return SampleInterview(
+        first_answer="Test mode: I can give 15 hours a week until spring, and 30 after that.",
+        more=[
+            {
+                "question": INTERVIEW_QUESTIONS[1],
+                "answer": "Test mode: no salary for six months, and an equal split.",
+            }
+        ],
+        result=INTERVIEW_RESULT,
+    )
+
+
 def _build_interview_turn(answers: int) -> InterviewTurn:
     if answers <= len(INTERVIEW_QUESTIONS):
         return InterviewTurn(
@@ -173,15 +204,7 @@ def _build_interview_turn(answers: int) -> InterviewTurn:
         handover="none",
         next_move="finish",
         reply="Test mode: thank you, that was very clear. You will both get a short summary now.",
-        result={
-            "alignment": "partly",
-            "founder_summary": f"Test mode: {NAME} can sell and wants the same calm company, but "
-            "can only give 15 hours a week until spring, and expects an equal split and no salary "
-            "for six months.",
-            "candidate_summary": f"Test mode: you and {NAME} want the same calm company. You can "
-            "only give 15 hours a week until spring, and expect an equal split and no salary for "
-            "six months.",
-        },
+        result=INTERVIEW_RESULT,
     )
 
 

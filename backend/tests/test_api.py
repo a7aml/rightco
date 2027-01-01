@@ -84,7 +84,7 @@ async def test_questions_are_counted_per_topic(client, openai, url, pool):
 async def test_message_survives_an_openai_failure_and_can_be_retried(client, openai, url):
     assert last_event(await say(client, url)) == {
         "type": "error",
-        "error": "Rightco AI could not answer just now. Your message is saved.",
+        "error": "Right.co AI could not answer just now. Your message is saved.",
     }
     assert (await client.get(url)).json()["messages"][-1]["content"] == "I run a bakery"
     assert (await say(client, url, "again")).status_code == 409
@@ -164,7 +164,7 @@ async def test_every_table_has_row_level_security_without_policies(pool):
         where relnamespace = 'rightco_test'::regnamespace and relkind = 'r'
         """
     )
-    assert len(tables) == 16
+    assert len(tables) == 17
     assert all(table["relrowsecurity"] for table in tables)
     policies = "select count(*) from pg_policies where schemaname = 'rightco_test'"
     assert await pool.fetchval(policies) == 0

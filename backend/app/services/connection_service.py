@@ -2,17 +2,18 @@ from uuid import UUID
 
 import asyncpg
 
+from app.config import get_settings
 from app.errors import AppError
 from app.models import (
     cofounder_model,
     connection_model,
     conversation_model,
+    interview_model,
+    label_model,
     message_model,
-    user_model,
 )
 from app.schemas.cofounder import Cofounders, Overview
-from app.services.interview_prompt import INTERVIEW_OPENING
-from app.services.wording import fill_name
+from app.services.interview_service import write_opening
 
 MAX_CONNECTIONS = 50
 UNKNOWN_PERSON = "We could not find this co-founder."
@@ -24,7 +25,9 @@ async def load(pool: asyncpg.Pool, user_id: UUID) -> Cofounders:
     async with pool.acquire() as conn:
         return Cofounders(
             suggestions=await cofounder_model.list_suggestions(conn, user_id),
-            connections=await connection_model.list_connections(conn, user_id, MAX_CONNECTIONS),
+            connections=await connection_model.list_connections(
+                conn, user_id, MAX_CONNECTIONS, get_settings().sample_people_answer
+            ),
         )
 
 
@@ -45,9 +48,9 @@ async def connect(pool: asyncpg.Pool, user_id: UUID, person_id: UUID) -> None:
             raise AppError(404, UNKNOWN_PERSON)
         if await cofounder_model.get_confirmed_summaries(conn, user_id) is None:
             raise AppError(409, "Please confirm your profile first.")
-        await _require_both_free(conn, user_id, person_id)
         if not await connection_model.create(conn, user_id, person_id, suggestion):
             raise AppError(409, "You already have a request with this co-founder.")
+        await label_model.assign(conn, person_id, [user_id])
 
 
 async def answer_request(
@@ -63,27 +66,32 @@ async def answer_request(
         if not await connection_model.change_status(conn, connection_id, "pending", status):
             raise AppError(409, CLOSED_REQUEST)
         if accept:
-            interview_id = await conversation_model.create_conversation(
-                conn, user_id, connection_id
-            )
-            name = await user_model.get_name(conn, sender_id)
-            opening = fill_name(INTERVIEW_OPENING, name)
-            await message_model.add_message(conn, interview_id, "agent", opening)
+            await open_interview(conn, user_id, connection_id)
+
+
+async def open_interview(conn: asyncpg.Connection, receiver_id: UUID, connection_id: UUID) -> UUID:
+    """Start the interview with a question about what is still unknown."""
+    interview_id = await conversation_model.create_conversation(conn, receiver_id, connection_id)
+    interview = await interview_model.get_interview(conn, interview_id)
+    await message_model.add_message(conn, interview_id, "agent", write_opening(interview))
+    return interview_id
 
 
 async def decide(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID, *, accept: bool) -> None:
-    """After the interview, only the person who sent the request makes the final decision."""
+    """After the interview, the chat needs a yes from both people. One no keeps it closed."""
     async with pool.acquire() as conn, conn.transaction():
-        receiver_id = await connection_model.find_receiver(conn, connection_id, user_id)
-        if receiver_id is None:
+        other_id = await connection_model.find_other(conn, connection_id, user_id)
+        if other_id is None:
             raise AppError(404, UNKNOWN_REQUEST)
-        await connection_model.lock_users(conn, user_id, receiver_id)
-        status = "accepted" if accept else "rejected"
-        if not await connection_model.change_status(conn, connection_id, "interviewed", status):
-            raise AppError(409, CLOSED_REQUEST)
+        await connection_model.lock_users(conn, user_id, other_id)
         if accept:
-            # Everyone has one co-founder, so all their other requests end here.
-            await connection_model.close_open(conn, user_id, receiver_id)
+            saved = await connection_model.say_yes(conn, connection_id, user_id)
+        else:
+            saved = await connection_model.change_status(
+                conn, connection_id, "interviewed", "rejected"
+            )
+        if not saved:
+            raise AppError(409, CLOSED_REQUEST)
 
 
 async def end(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID) -> None:
@@ -96,10 +104,3 @@ async def end(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID) -> None:
         if not await connection_model.end(conn, connection_id):
             raise AppError(409, "This connection has already ended.")
         await cofounder_model.forget_suggestions(conn, user_id, other_id)
-
-
-async def _require_both_free(conn: asyncpg.Connection, user_id: UUID, person_id: UUID) -> None:
-    if await connection_model.has_cofounder(conn, user_id):
-        raise AppError(409, "You already have a co-founder.")
-    if await connection_model.has_cofounder(conn, person_id):
-        raise AppError(409, "This co-founder is no longer free.")

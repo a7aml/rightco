@@ -3,6 +3,7 @@ from uuid import UUID
 
 import asyncpg
 
+from app.models.cofounder_model import LABEL
 from app.schemas.report import Category, Report, ReportStatus, ReviewReport
 
 
@@ -52,9 +53,9 @@ async def add(
 
 async def list_own(conn: asyncpg.Connection, user_id: UUID, limit: int) -> list[Report]:
     rows = await conn.fetch(
-        """
+        f"""
         select r.id, r.category, r.details, r.status, r.answer, r.created_at,
-            u.name as person_name
+            case when u.id is not null then {LABEL} end as person_name
         from reports r left join users u on u.id = r.reported_id
         where r.reporter_id = $1 order by r.id desc limit $2
         """,

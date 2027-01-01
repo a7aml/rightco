@@ -3,7 +3,7 @@ from uuid import UUID
 
 import asyncpg
 
-from app.models.cofounder_model import IS_UPDATING, PERSON
+from app.models.cofounder_model import IS_UPDATING, PERSON, with_label
 from app.schemas.cofounder import Connection, ConnectionStatus
 from app.schemas.interview import InterviewResult
 
@@ -15,18 +15,6 @@ async def lock_users(conn: asyncpg.Connection, *user_ids: UUID) -> None:
     )
 
 
-async def has_cofounder(conn: asyncpg.Connection, user_id: UUID) -> bool:
-    return await conn.fetchval(
-        """
-        select exists (
-            select 1 from connections
-            where $1 in (sender_id, receiver_id) and status = 'accepted'
-        )
-        """,
-        user_id,
-    )
-
-
 async def create(
     conn: asyncpg.Connection, sender_id: UUID, receiver_id: UUID, suggestion: asyncpg.Record
 ) -> bool:
@@ -34,13 +22,15 @@ async def create(
     created = await conn.fetchval(
         """
         insert into connections (
-            sender_id, receiver_id, introduction, sender_brings, receiver_brings
+            sender_id, receiver_id, concern, question, introduction, sender_brings, receiver_brings
         )
-        values ($1, $2, $3, $4, $5)
+        values ($1, $2, $3, $4, $5, $6, $7)
         on conflict do nothing returning true
         """,
         sender_id,
         receiver_id,
+        suggestion["concern"],
+        suggestion["question"],
         suggestion["introduction"],
         suggestion["user_brings"],
         suggestion["person_brings"],
@@ -48,8 +38,10 @@ async def create(
     return bool(created)
 
 
-async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) -> list[Connection]:
-    """The co-founder comes first. Requests this user no longer has to answer are left out."""
+async def list_connections(
+    conn: asyncpg.Connection, user_id: UUID, limit: int, samples_answer: bool
+) -> list[Connection]:
+    """Open chats come first. Requests this user no longer has to answer are left out."""
     rows = await conn.fetch(
         f"""
         select c.id, {PERSON} as person, c.sender_id = $1 as sent_by_me, c.status, c.introduction,
@@ -58,11 +50,16 @@ async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) 
             case when c.sender_id = $1 then c.receiver_brings else c.sender_brings end
                 as person_brings,
             c.alignment,
-            case when c.sender_id = $1 then c.interview_summary
-                else coalesce(c.receiver_interview_summary, c.interview_summary) end
-                as interview_summary,
+            {
+            with_label('''case when c.sender_id = $1 then c.interview_summary
+                else c.receiver_interview_summary end''')
+        } as interview_summary,
+            case when c.sender_id = $1 then c.sender_yes else c.receiver_yes end as i_said_yes,
+            $3 and u.is_mock and c.sender_id = $1 and c.status in ('pending', 'interviewing')
+                as answers_itself,
             -- Everyone else listed here can already read this on the other person's profile.
-            case when c.status <> 'ended' then s.summaries ->> 'project_and_stage' end as project,
+            case when c.status <> 'ended' then
+                {with_label("s.summaries ->> 'project_and_stage'")} end as project,
             c.status <> 'ended' and {IS_UPDATING} as is_updating,
             -- Only the person who was interviewed can open the interview.
             (select id from conversations where connection_id = c.id and user_id = $1)
@@ -75,6 +72,7 @@ async def list_connections(conn: asyncpg.Connection, user_id: UUID, limit: int) 
         """,
         user_id,
         limit,
+        samples_answer,
     )
     return [_read_connection(row) for row in rows]
 
@@ -96,11 +94,15 @@ async def find_sender(
     )
 
 
-async def find_receiver(
+async def find_sample_receiver(
     conn: asyncpg.Connection, connection_id: UUID, sender_id: UUID
 ) -> UUID | None:
+    """Return None unless this user sent the request, and to a Sample person."""
     return await conn.fetchval(
-        "select receiver_id from connections where id = $1 and sender_id = $2",
+        """
+        select c.receiver_id from connections c join users u on u.id = c.receiver_id
+        where c.id = $1 and c.sender_id = $2 and u.is_mock
+        """,
         connection_id,
         sender_id,
     )
@@ -144,12 +146,18 @@ async def change_status(
     return bool(changed)
 
 
-async def close_open(conn: asyncpg.Connection, *user_ids: UUID) -> None:
-    await conn.execute(
+async def say_yes(conn: asyncpg.Connection, connection_id: UUID, user_id: UUID) -> bool:
+    """The chat opens with the second yes. Return False when nobody can decide any more."""
+    saved = await conn.fetchval(
         """
-        update connections set status = 'closed'
-        where status in ('pending', 'interviewing', 'interviewed')
-            and (sender_id = any($1::uuid[]) or receiver_id = any($1::uuid[]))
+        update connections set
+            sender_yes = sender_yes or sender_id = $2,
+            receiver_yes = receiver_yes or receiver_id = $2,
+            status = case when (sender_yes or sender_id = $2) and (receiver_yes or receiver_id = $2)
+                then 'accepted' else status end
+        where id = $1 and status = 'interviewed' returning true
         """,
-        user_ids,
+        connection_id,
+        user_id,
     )
+    return bool(saved)

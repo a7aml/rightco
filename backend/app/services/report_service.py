@@ -15,7 +15,7 @@ PAGE_SIZE = 20
 
 
 async def send(pool: asyncpg.Pool, user_id: UUID, report: NewReport) -> None:
-    """Hand a problem to a person. Rightco AI can suggest this, but never do it."""
+    """Hand a problem to a person. Right.co AI can suggest this, but never do it."""
     async with pool.acquire() as conn:
         if report.person_id and not await report_model.knows(conn, user_id, report.person_id):
             raise AppError(404, "We could not find this co-founder.")

@@ -28,7 +28,8 @@ async def url(client, openai) -> str:
 
 def make_texts(**changes: str) -> SharedTexts:
     texts = dict.fromkeys(Topic, "s")
-    texts |= {"story": "[name] ran 3 shops.", "money_and_equity": "[name] has 9,999 dollars."}
+    texts.pop("money_and_equity")
+    texts |= {"story": "[name] ran 3 shops."}
     return SharedTexts(texts=[{"topic": t, "text": x} for t, x in (texts | changes).items()])
 
 
@@ -45,21 +46,21 @@ async def test_confirming_keeps_a_copy_for_other_readers(client, openai, url):
     openai.results = [make_texts()]
     assert await confirm(client, url) == 204
     copy = await shared(client)
-    assert copy["summaries"]["story"] == "Mock ran 3 shops."
+    assert copy["summaries"]["story"] == "This founder ran 3 shops."
     assert set(copy["summaries"]) == set(Topic) - {Topic.MONEY}
-    assert copy["money_summary"] == "Mock has 9,999 dollars."
     assert openai.calls[-1]["kind"] == "share"
-    assert "Mock" not in openai.calls[-1]["data"]
+    for private in ("Mock", "9,999", "inheritance"):
+        assert private not in openai.calls[-1]["data"]
 
 
 async def test_edits_stay_private_until_the_next_confirmation(client, openai, url):
     openai.results = [make_texts()]
     await confirm(client, url)
     await client.patch(f"{url}/profile/story", json={"summary": "You ran 4 shops."})
-    assert (await shared(client))["summaries"]["story"] == "Mock ran 3 shops."
+    assert (await shared(client))["summaries"]["story"] == "This founder ran 3 shops."
     openai.results = [make_texts(story="[name] ran 4 shops.")]
     await confirm(client, url)
-    assert (await shared(client))["summaries"]["story"] == "Mock ran 4 shops."
+    assert (await shared(client))["summaries"]["story"] == "This founder ran 4 shops."
 
 
 async def test_confirming_twice_is_paid_for_once(client, openai, url):
@@ -75,7 +76,7 @@ async def test_confirming_twice_is_paid_for_once(client, openai, url):
         {"story": "You ran 3 shops."},
         {"story": "They ran 3 shops."},
         {"story": "[name] ran 5 shops."},
-        {"story": "[name] ran 3 shops with an inheritance."},
+        {"money_and_equity": "[name] has 9,999 dollars."},
     ],
 )
 async def test_a_wrong_copy_is_never_shared(client, openai, url, wrong):

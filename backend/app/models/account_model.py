@@ -2,11 +2,13 @@ from uuid import UUID
 
 import asyncpg
 
+from app.models.cofounder_model import LABEL, with_label
+
 
 async def export(conn: asyncpg.Connection, user_id: UUID) -> str:
-    """Everything stored about the user, as JSON. Other people appear only with their name."""
+    """Everything stored about the user, as JSON. Other people appear only as a letter."""
     return await conn.fetchval(
-        """
+        f"""
         select json_build_object(
             'account', (
                 select json_build_object('name', name, 'email', email, 'created_at', created_at,
@@ -14,7 +16,8 @@ async def export(conn: asyncpg.Connection, user_id: UUID) -> str:
                 from users where id = $1
             ),
             'shared_profile', (
-                select json_build_object('summaries', summaries, 'money', money_summary,
+                select json_build_object('summaries',
+                    replace(summaries::text, '[name]', 'this founder')::json,
                     'updated_at', updated_at)
                 from shared_profiles where user_id = $1
             ),
@@ -44,17 +47,22 @@ async def export(conn: asyncpg.Connection, user_id: UUID) -> str:
                 from conversations c where c.user_id = $1
             ),
             'suggestions', (
-                select coalesce(json_agg(json_build_object('person', u.name, 'reason', s.reason,
-                    'concern', s.concern, 'introduction', s.introduction) order by s.position),
+                select coalesce(json_agg(json_build_object('person', {LABEL},
+                    'reason', {with_label("s.reason")},
+                    'still_unknown', {
+            with_label("s.concern")
+        }, 'introduction', s.introduction) order by s.position),
                     '[]')
                 from suggestions s join users u on u.id = s.person_id where s.user_id = $1
             ),
             'connections', (
                 select coalesce(json_agg(json_build_object(
-                    'person', u.name, 'status', c.status, 'sent_by_you', c.sender_id = $1,
+                    'person', {LABEL}, 'status', c.status, 'sent_by_you', c.sender_id = $1,
                     'introduction', c.introduction, 'created_at', c.created_at,
-                    'interview_summary', case when c.sender_id = $1 then c.interview_summary
-                        else coalesce(c.receiver_interview_summary, c.interview_summary) end,
+                    'interview_summary', {
+            with_label('''case when c.sender_id = $1
+                        then c.interview_summary else c.receiver_interview_summary end''')
+        },
                     'messages_you_sent', (
                         select coalesce(json_agg(json_build_object('text', content,
                             'created_at', created_at) order by id), '[]')

@@ -6,6 +6,7 @@ import asyncpg
 
 from app.errors import AppError
 from app.models import (
+    cofounder_model,
     conversation_model,
     interview_model,
     knowledge_model,
@@ -35,17 +36,23 @@ CHATS_PAGE_SIZE = 20
 CONTEXT_MESSAGES = 20
 # Writes the next reply of whichever agent leads this conversation.
 Answerer = Callable[[OpenAIService, list[Message], OnText], Awaitable[Answer]]
-STILL_ANSWERING = "Rightco AI is still answering."
+STILL_ANSWERING = "Right.co AI is still answering."
 NOT_FOUND = "We could not find this conversation."
 
 
-async def start(pool: asyncpg.Pool, user_id: UUID) -> ConversationView:
-    """Start a chat that keeps the profile. A latest chat without an answer is used again."""
+async def start(pool: asyncpg.Pool, user_id: UUID, start_over: bool) -> ConversationView:
+    """Start a chat that keeps the profile, or a first interview again about a new idea.
+
+    Without starting over, a latest chat without an answer is used again.
+    """
     async with pool.acquire() as conn, conn.transaction():
         # Two clicks at once must not copy the same chat twice.
         await user_model.lock_user(conn, user_id)
         conversation_id = await conversation_model.find_latest(conn, user_id)
-        if conversation_id is None:
+        if conversation_id and start_over:
+            await _require_not_answering(conn, conversation_id, user_id)
+            await cofounder_model.replace_suggestions(conn, user_id, [])
+        if conversation_id is None or start_over:
             conversation_id = await _create_first_chat(conn, user_id)
         elif await message_model.has_user_message(conn, conversation_id):
             conversation_id = await _continue_in_new_chat(conn, conversation_id, user_id)
@@ -60,9 +67,7 @@ async def _create_first_chat(conn: asyncpg.Connection, user_id: UUID) -> UUID:
 
 
 async def _continue_in_new_chat(conn: asyncpg.Connection, old_id: UUID, user_id: UUID) -> UUID:
-    status = await require_status(conn, old_id, user_id, lock=True)
-    if await conversation_model.is_answering(conn, old_id):
-        raise AppError(409, STILL_ANSWERING)
+    status = await _require_not_answering(conn, old_id, user_id)
     new_id = await conversation_model.create_conversation(conn, user_id)
     await knowledge_model.copy_knowledge(conn, old_id, new_id)
     await profile_model.move_confirmation(conn, old_id, new_id)
@@ -70,6 +75,15 @@ async def _continue_in_new_chat(conn: asyncpg.Connection, old_id: UUID, user_id:
         await conversation_model.set_status(conn, new_id, status)
     await message_model.add_message(conn, new_id, "agent", RETURN_GREETING)
     return new_id
+
+
+async def _require_not_answering(
+    conn: asyncpg.Connection, conversation_id: UUID, user_id: UUID
+) -> Status:
+    status = await require_status(conn, conversation_id, user_id, lock=True)
+    if await conversation_model.is_answering(conn, conversation_id):
+        raise AppError(409, STILL_ANSWERING)
+    return status
 
 
 async def list_chats(pool: asyncpg.Pool, user_id: UUID, before: UUID | None) -> ChatList:
@@ -187,7 +201,7 @@ async def _generate_reply(
             await conversation_model.release_reply(conn, conversation_id)
         if isinstance(error, OpenAIFailure):
             raise AppError(
-                503, "Rightco AI could not answer just now. Your message is saved."
+                503, "Right.co AI could not answer just now. Your message is saved."
             ) from error
         raise
 

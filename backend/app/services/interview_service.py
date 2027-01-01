@@ -10,6 +10,7 @@ from app.schemas.knowledge import Topic
 from app.services.agent_service import MAX_ATTEMPTS, show_reply_when_allowed
 from app.services.data_block import build_data_block
 from app.services.interview_prompt import (
+    GENERAL_QUESTION,
     INTERVIEW_INSTRUCTIONS,
     INTERVIEW_OPENING,
     MAX_INTERVIEW_QUESTIONS,
@@ -17,7 +18,7 @@ from app.services.interview_prompt import (
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.reply_stream import Answer, OnText
 from app.services.search_service import hide_private
-from app.services.wording import fill_name, find_wording_problem, hide_name
+from app.services.wording import NAME, fill_name, find_wording_problem, hide_identity
 
 
 async def answer(
@@ -27,16 +28,8 @@ async def answer(
     if turn.is_urgent or turn.next_move == "ask":
         return Answer(turn.reply, "active", handover=turn.handover)
 
-    # Each summary is about the other person.
-    outcome = turn.result.model_copy(
-        update={
-            "founder_summary": fill_name(turn.result.founder_summary, interview.candidate_name),
-            "candidate_summary": fill_name(turn.result.candidate_summary, interview.founder_name),
-        }
-    )
-
     async def save(conn: asyncpg.Connection, _message_id: int) -> None:
-        await interview_model.save_result(conn, interview.connection_id, outcome)
+        await interview_model.save_result(conn, interview.connection_id, turn.result)
 
     return Answer(turn.reply, "completed", save, turn.handover)
 
@@ -48,18 +41,17 @@ async def next_turn(
     # Every message from the agent is one question, because it never writes again after finishing.
     messages = leave_out_urgent(messages)
     questions_left = MAX_INTERVIEW_QUESTIONS - sum(m.role == "agent" for m in messages)
-    opening = fill_name(INTERVIEW_OPENING, interview.founder_name)
     data = build_data_block(
         {
             "questions_left": max(questions_left, 0),
-            # Neither person has shared their saved money details with the other yet.
+            "still_unknown": interview.still_unknown,
+            # Neither person ever shares their saved money details with the other.
             "founder": describe_profile(interview.founder, interview.founder_name),
             "candidate": describe_profile(interview.candidate, interview.candidate_name),
             "interview": [
                 {
                     "from": "candidate" if m.role == "user" else "agent",
-                    # The model never learns names, so it gets the opening without one.
-                    "text": INTERVIEW_OPENING if m.content == opening else m.content,
+                    "text": _hide_people(m.content, interview),
                 }
                 for m in messages
             ],
@@ -83,7 +75,22 @@ async def next_turn(
 
 
 def describe_profile(summaries: dict[Topic, str], name: str) -> dict[Topic, str]:
-    return {topic: hide_name(text, name) for topic, text in hide_private(summaries).items()}
+    return {topic: hide_identity(text, name) for topic, text in hide_private(summaries).items()}
+
+
+def _hide_people(text: str, interview: Interview) -> str:
+    """Both people read the summary, so its writer never learns a name or a phone number."""
+    text = text.replace(interview.founder_label, NAME)
+    return hide_identity(text, f"{interview.founder_name} {interview.candidate_name}")
+
+
+def first_question_of(interview: Interview) -> str:
+    return interview.first_question or GENERAL_QUESTION
+
+
+def write_opening(interview: Interview) -> str:
+    text = f"{INTERVIEW_OPENING}\n\n{first_question_of(interview)}"
+    return fill_name(text, interview.founder_label)
 
 
 def leave_out_urgent(messages: list[Message]) -> list[Message]:

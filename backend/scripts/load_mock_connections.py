@@ -1,4 +1,4 @@
-"""Make some mock people co-founders who already write to each other. Needs load_mock_people first.
+"""Give some mock people an open chat with messages. Needs load_mock_people first.
 
 python -m scripts.load_mock_connections
 """
@@ -12,7 +12,8 @@ import asyncpg
 
 from app.config import get_settings
 from app.database import create_pool
-from app.models import connection_model
+from app.models import label_model
+from app.services.wording import ANY_FOUNDER, fill_name, hide_identity
 
 COUPLES_FILE = Path(__file__).parent / "mock_connections.json"
 
@@ -50,31 +51,30 @@ async def _find_connection(
 
 async def _connect(conn: asyncpg.Connection, couple: dict, ids: dict[str, UUID]) -> UUID:
     sender_id, receiver_id = ids[couple["sender"]], ids[couple["receiver"]]
-    for person_id in (sender_id, receiver_id):
-        if await connection_model.has_cofounder(conn, person_id):
-            raise SystemExit(f"{couple['sender']} or {couple['receiver']} has another co-founder.")
-    connection_id = await conn.fetchval(
+    await label_model.assign(conn, sender_id, [receiver_id])
+    await label_model.assign(conn, receiver_id, [sender_id])
+    return await conn.fetchval(
         """
         insert into connections (
             sender_id, receiver_id, status, introduction, sender_brings, receiver_brings,
-            alignment, interview_summary, receiver_interview_summary, created_at
+            alignment, interview_summary, receiver_interview_summary, sender_yes, receiver_yes,
+            created_at
         )
-        values ($1, $2, 'accepted', $3, $4, $5, $6, $7, $8, now() - make_interval(hours => $9))
+        values ($1, $2, 'accepted', $3, $4, $5, $6, $7, $8, true, true,
+            now() - make_interval(hours => $9))
         returning id
         """,
         sender_id,
         receiver_id,
-        couple["introduction"],
+        fill_name(hide_identity(couple["introduction"], couple["sender"]), ANY_FOUNDER),
         couple["sender_brings"],
         couple["receiver_brings"],
         couple["alignment"],
-        couple["sender_summary"],
-        couple["receiver_summary"],
+        hide_identity(couple["sender_summary"], couple["receiver"]),
+        hide_identity(couple["receiver_summary"], couple["sender"]),
         # A day before the first message.
         couple["messages"][0][1] + 24,
     )
-    await connection_model.close_open(conn, sender_id, receiver_id)
-    return connection_id
 
 
 async def _add_messages(

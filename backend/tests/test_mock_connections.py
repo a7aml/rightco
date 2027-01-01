@@ -52,7 +52,12 @@ async def test_mock_cofounders_have_a_chat(visitor, pool, tmp_path):
             assert [m["content"] for m in messages] == [m[2] for m in kwame["messages"]]
             assert [m["is_mine"] for m in messages] == [m[0] == side for m in kwame["messages"]]
             [connection] = (await browser.get("/api/cofounders")).json()["connections"]
-            assert connection["result"]["summary"] == kwame[f"{side}_summary"]
+            assert connection["person"]["name"] == "Founder A"
+            assert connection["result"]["summary"].startswith("Founder A")
+            first_names = {
+                couple[s].split()[0] for couple in COUPLES for s in ("sender", "receiver")
+            }
+            assert not any(name in connection["result"]["summary"] for name in first_names)
 
     with pytest.raises(SystemExit):
         await load_mock_connections.load(pool)

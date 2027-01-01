@@ -17,6 +17,7 @@ from app.schemas.shared_profile import SharedProfile
 from app.services import share_service
 from app.services.conversation_service import NOT_FOUND, require_open, require_status
 from app.services.openai_service import OpenAIFailure, OpenAIService
+from app.services.wording import ANY_FOUNDER, fill_name
 
 
 async def load(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> Profile:
@@ -75,8 +76,13 @@ async def confirm(
 
 
 async def load_shared(pool: asyncpg.Pool, user_id: UUID) -> SharedProfile | None:
+    """Every reader has another letter for this user, so the user reads "this founder"."""
     async with pool.acquire() as conn:
-        return await shared_profile_model.get(conn, user_id)
+        shared = await shared_profile_model.get(conn, user_id)
+    if shared is None:
+        return None
+    texts = {topic: fill_name(text, ANY_FOUNDER) for topic, text in shared.summaries.items()}
+    return SharedProfile(summaries=texts)
 
 
 async def _get_finished_profile(

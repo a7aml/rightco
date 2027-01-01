@@ -45,6 +45,7 @@ PRIVATE = [
     ("POST", "/api/conversations/{id}/profile/changes/1/undo", None),
     ("GET", "/api/cofounders/{id}", None),
     ("POST", "/api/connections/{id}/accept", None),
+    ("POST", "/api/connections/{id}/sample-answer", None),
     ("POST", "/api/connections/{id}/decline", None),
     ("POST", "/api/connections/{id}/confirm", None),
     ("POST", "/api/connections/{id}/reject", None),
