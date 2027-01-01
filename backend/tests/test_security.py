@@ -15,7 +15,7 @@ from app.services import interview_service, rate_limit_service, report_service
 from tests.conftest import ALEMBIC_INI, PASSWORD, new_browser, sign_up
 from tests.test_auth import LOGIN, refresh_cookie, refresh_with
 
-VERCEL_JSON = Path(__file__).parents[2] / "frontend" / "vercel.json"
+VERCEL_JSON = Path(__file__).parents[2] / "vercel.json"
 ID = "00000000-0000-0000-0000-000000000000"
 
 
