@@ -17,7 +17,7 @@ from app.services.wording import (
     hide_identity,
 )
 
-MAX_CANDIDATES = 100
+MAX_CANDIDATES = 200
 MAX_SUGGESTIONS = 5
 MAX_ATTEMPTS = 2
 # Nobody else sees it, so it must not reach the texts the model writes about people.

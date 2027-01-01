@@ -1,9 +1,10 @@
-"""Give some mock people an open chat with messages. Needs load_mock_people first.
+"""Give some mock people an open chat or an open request. Needs load_mock_people first.
 
 python -m scripts.load_mock_connections
 """
 
 import asyncio
+import csv
 import json
 from pathlib import Path
 from uuid import UUID
@@ -12,18 +13,20 @@ import asyncpg
 
 from app.config import get_settings
 from app.database import create_pool
-from app.models import label_model
+from app.models import connection_model, label_model
 from app.services.wording import ANY_FOUNDER, fill_name, hide_identity
 
 COUPLES_FILE = Path(__file__).parent / "mock_connections.json"
+REQUESTS_FILE = Path(__file__).parent / "mock_requests.csv"
+SIDES = ("sender", "receiver")
 
 
 async def load(pool: asyncpg.Pool) -> int:
     """Return how many messages were added. Nothing is saved when anything fails."""
-    couples = json.loads(COUPLES_FILE.read_text(encoding="utf-8"))
+    couples, requests = read_couples(), read_requests()
     async with pool.acquire() as conn, conn.transaction():
         ids = dict(await conn.fetch("select name, id from users where is_mock"))
-        if any(couple[side] not in ids for couple in couples for side in ("sender", "receiver")):
+        if any(couple[side] not in ids for couple in couples + requests for side in SIDES):
             raise SystemExit("Load the mock people first.")
         connection_ids = [await _find_connection(conn, couple, ids) for couple in couples]
         if all(connection_ids):
@@ -31,9 +34,33 @@ async def load(pool: asyncpg.Pool) -> int:
         for place, couple in enumerate(couples):
             connection_ids[place] = connection_ids[place] or await _connect(conn, couple, ids)
         await _add_messages(conn, couples, connection_ids, ids)
+        for request in requests:
+            await _add_request(conn, request, ids)
         for couple, connection_id in zip(couples, connection_ids, strict=True):
             await _mark_read(conn, connection_id, couple["unread"])
     return sum(len(couple["messages"]) for couple in couples)
+
+
+def read_couples() -> list[dict]:
+    return json.loads(COUPLES_FILE.read_text(encoding="utf-8"))
+
+
+def read_requests() -> list[dict[str, str]]:
+    with REQUESTS_FILE.open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file, delimiter="|"))
+
+
+def describe_tasks() -> dict[str, str]:
+    """What a tester can try with each person who already has a chat or a request."""
+    tasks = {}
+    for couple in read_couples():
+        sender, receiver = couple["sender"], couple["receiver"]
+        tasks |= {sender: f"Open chat with {receiver}", receiver: f"Open chat with {sender}"}
+    for request in read_requests():
+        sender, receiver = request["sender"], request["receiver"]
+        tasks[sender] = f"Sent a request to {receiver}"
+        tasks[receiver] = f"Accept the request from {sender} and do the interview"
+    return tasks
 
 
 async def _find_connection(
@@ -50,9 +77,7 @@ async def _find_connection(
 
 
 async def _connect(conn: asyncpg.Connection, couple: dict, ids: dict[str, UUID]) -> UUID:
-    sender_id, receiver_id = ids[couple["sender"]], ids[couple["receiver"]]
-    await label_model.assign(conn, sender_id, [receiver_id])
-    await label_model.assign(conn, receiver_id, [sender_id])
+    sender_id, receiver_id = await _introduce(conn, couple, ids)
     return await conn.fetchval(
         """
         insert into connections (
@@ -75,6 +100,27 @@ async def _connect(conn: asyncpg.Connection, couple: dict, ids: dict[str, UUID])
         # A day before the first message.
         couple["messages"][0][1] + 24,
     )
+
+
+async def _add_request(conn: asyncpg.Connection, request: dict, ids: dict[str, UUID]) -> None:
+    """Nobody has said yes here, so both people have to log in and decide."""
+    sender_id, receiver_id = await _introduce(conn, request, ids)
+    suggestion = {
+        "user_brings": request["sender_brings"],
+        "person_brings": request["receiver_brings"],
+        **{key: request[key] for key in ("concern", "question", "introduction")},
+    }
+    await connection_model.create(conn, sender_id, receiver_id, suggestion)
+
+
+async def _introduce(
+    conn: asyncpg.Connection, pair: dict, ids: dict[str, UUID]
+) -> tuple[UUID, UUID]:
+    """Give both people a letter for each other."""
+    sender_id, receiver_id = ids[pair["sender"]], ids[pair["receiver"]]
+    await label_model.assign(conn, sender_id, [receiver_id])
+    await label_model.assign(conn, receiver_id, [sender_id])
+    return sender_id, receiver_id
 
 
 async def _add_messages(
