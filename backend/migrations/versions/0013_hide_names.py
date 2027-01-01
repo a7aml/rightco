@@ -58,6 +58,11 @@ STATEMENTS = [
         add column receiver_yes boolean not null default false
     """,
     "update connections set sender_yes = true, receiver_yes = true where status = 'accepted'",
+    # Nobody is there to click for a Sample person, so a finished interview would wait forever.
+    """
+    update connections c set receiver_yes = true from users u
+    where u.id = c.receiver_id and u.is_mock and c.status = 'interviewed'
+    """,
     f"""
     update suggestions s set reason = {hide("reason", "p")}, concern = {hide("concern", "p")},
         introduction = {hide_sender("introduction", "u")}
