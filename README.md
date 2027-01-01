@@ -118,6 +118,7 @@ $env:OPENAI_API_KEY = "demo"
 $env:FRONTEND_URLS = "http://localhost:5173"
 $env:JWT_SECRET = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
 python -m scripts.load_mock_people
+python -m scripts.load_mock_connections
 ```
 
 Open http://localhost:5173 and sign up with a made-up email. Any four answers finish the profile. Sample

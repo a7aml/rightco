@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from uuid import uuid4
 
 import pytest
@@ -492,9 +493,9 @@ async def test_test_mode_searches_for_free(client, openai, people, pool, monkeyp
 
 async def test_mock_people_can_log_in_from_the_table(visitor, pool, tmp_path, monkeypatch):
     table = tmp_path / "table.txt"
-    assert await load_mock_people.load(pool, table) == 100
-    rows = [line.rsplit(maxsplit=2) for line in table.read_text("utf-8").splitlines()[3:]]
-    assert len({password for _, _, password in rows}) == 100
+    assert await load_mock_people.load(pool, table) == 200
+    rows = [re.split(r" {2,}", line)[:3] for line in table.read_text("utf-8").splitlines()[3:]]
+    assert len({password for _, _, password in rows}) == 200
     name, email, password = rows[42]
     response = await visitor.post("/api/auth/login", json={"email": email, "password": password})
     assert response.json()["user"]["name"] == name.strip()
@@ -509,4 +510,4 @@ async def test_mock_people_can_log_in_from_the_table(visitor, pool, tmp_path, mo
     assert name.split()[0] not in shared["summaries"]["story"]
     with pytest.raises(SystemExit):
         await load_mock_people.load(pool, table)
-    assert await pool.fetchval("select count(*) from users") == 100
+    assert await pool.fetchval("select count(*) from users") == 200

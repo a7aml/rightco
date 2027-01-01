@@ -1,4 +1,4 @@
-"""Add 100 mock people with finished profiles, and write their logins to table.txt.
+"""Add 200 mock people with finished profiles, and write their logins to table.txt.
 
 python -m scripts.load_mock_people
 """
@@ -17,12 +17,14 @@ from app.schemas.knowledge import Topic
 from app.schemas.shared_profile import SharedProfile
 from app.services.password_service import hash_password
 from app.services.search_service import hide_private
+from scripts.load_mock_connections import describe_tasks
 
 PEOPLE_FILE = Path(__file__).parent / "mock_people.csv"
 # The same people in the same order, written for other readers.
 SHARED_FILE = Path(__file__).parent / "mock_people_shared.csv"
 LOGINS_FILE = Path(__file__).parents[2] / "table.txt"
 FIRST_MESSAGE = "Hi, I'm Right.co. This is a Sample conversation, made for testing."
+NO_TASK = "Search for a co-founder"
 LAST_MESSAGE = "I have what I need. Your profile is ready."
 
 
@@ -61,8 +63,10 @@ def email_of(name: str) -> str:
 
 
 def format_table(logins: list[tuple[str, str, str]]) -> str:
-    rows = [("Name", "Email", "Password"), *logins]
-    lines = [f"{name:<24}{email:<46}{password}".rstrip() for name, email, password in rows]
+    tasks = describe_tasks()
+    rows = [("Name", "Email", "Password", "What to try")]
+    rows += [(*login, tasks.get(login[0], NO_TASK)) for login in logins]
+    lines = [f"{name:<24}{email:<46}{password:<20}{task}" for name, email, password, task in rows]
     return "Mock people only. Do not share or commit this file.\n\n" + "\n".join(lines) + "\n"
 
 

@@ -199,5 +199,181 @@
       ["receiver", 11, "Sure. I talk, you write, we meet in the middle."],
       ["sender", 6, "The deposit works in my test shop. Which three barbers should try it first?"]
     ]
+  },
+  {
+    "sender": "Elif Aydin", "receiver": "Bruno Keller",
+    "introduction": "Elif sells soap refills in 4 shops, but the hand pumps leak every week. You have a dosing unit that fills within 2 percent and no customers yet, so the two could fit well.",
+    "sender_brings": "4 shops that sell refills today, and 60 shop owners",
+    "receiver_brings": "A working dosing unit, and 11 years of machine design",
+    "alignment": "aligned",
+    "sender_summary": "Bruno has the dosing unit your shops need, and you both want machines that last. The biggest risk is money, because the first 50 units must be paid for. Bruno prefers equal shares.",
+    "receiver_summary": "Elif brings the shops and daily refill sales that your machine is missing, and you both want an equal split. The biggest risk is speed, because Elif decides in a day and you test everything twice.",
+    "unread": 1,
+    "messages": [
+      ["sender", 190, "Hi Bruno, one of my pumps leaked again this morning. Soap all over the floor."],
+      ["receiver", 187, "That's the seal. My unit has no seal at the bottom. How thick is the soap?"],
+      ["sender", 165, "Like honey in winter. Much thinner in summer."],
+      ["receiver", 162, "Good to know. Please send me two bottles and I'll test both."],
+      ["sender", 70, "The bottles are in the post. The shop on the corner would like to go first."],
+      ["receiver", 20, "Both soaps work, and the error is under 2 percent. Shall I bring the unit on Thursday?"]
+    ]
+  },
+  {
+    "sender": "Hana Kimura", "receiver": "Tobias Lund",
+    "introduction": "Hana runs a weekly speaking circle with 45 care workers, and 2 care homes pay for it. You have a voice practice app that needs real lessons, so this could be a strong match.",
+    "sender_brings": "45 learners, 2 paying care homes and real lessons",
+    "receiver_brings": "A voice practice app, and 4 finished apps",
+    "alignment": "aligned",
+    "sender_summary": "Tobias has the app your lessons need, and you both like written plans. The biggest risk is income, because Tobias has savings for only one year. Tobias wants equal shares.",
+    "receiver_summary": "Hana brings paying care homes and real lessons for your app, and you both care about newcomers. The biggest risk is time, because Hana can give 25 hours a week around teaching.",
+    "unread": 2,
+    "messages": [
+      ["sender", 140, "Hi Tobias, you can sit in on my lesson on Tuesday. The topic is pain and how to ask about it."],
+      ["receiver", 138, "I'd love that. Can I record the sentences, without the people?"],
+      ["sender", 120, "Yes, and I'll ask everyone first."],
+      ["receiver", 66, "The lesson was great. I heard 12 sentences that my app should teach on day one."],
+      ["receiver", 65, "I put them in a small test version. It takes 5 minutes to try."]
+    ]
+  },
+  {
+    "sender": "Kenji Watanabe", "receiver": "Amelia Foster",
+    "introduction": "Kenji makes 30 bike parts that are hard to find and sells about 50 a month. You have a buying group of 22 repair shops without a product of its own, so the two fit well.",
+    "sender_brings": "30 tested bike parts, and the skill to make more",
+    "receiver_brings": "A group of 22 repair shops, and 6 years of running one",
+    "alignment": "aligned",
+    "sender_summary": "Amelia has the 22 shops that your parts need. The biggest risk is pace, because Amelia moves fast and you prefer slow growth. Amelia wants shares that are earned over time.",
+    "receiver_summary": "Kenji makes the parts your shops are missing, and you both want old bikes to last. The biggest risk is capacity, because Kenji works 30 hours a week and prints every part alone.",
+    "unread": 0,
+    "messages": [
+      ["sender", 260, "Hello Amelia, which part do your shops miss most?"],
+      ["receiver", 258, "Brake lever clips for bikes from the nineties. I could sell 40 tomorrow."],
+      ["sender", 230, "I made a first one. It held 90 kilos for two days."],
+      ["receiver", 226, "Wow. Can you send 5 to the shop on Mill Street?"],
+      ["sender", 130, "Sent. Please ask about the fit, not only the strength."],
+      ["receiver", 40, "The fit is perfect. That shop wants 20, and three others asked for a price list."]
+    ]
+  },
+  {
+    "sender": "Zainab Bello", "receiver": "Erik Nordin",
+    "introduction": "Zainab takes orders for 35 tailors through chat and earns a fee on each one. You have a deposit tool for custom orders, and these tailors need exactly that.",
+    "sender_brings": "35 tailors with daily orders and real income",
+    "receiver_brings": "Secure deposits and orders, tested with 5 sellers",
+    "alignment": "aligned",
+    "sender_summary": "Erik has the deposit tool your tailors need, and you can both start without outside money. The biggest risk is time, because Erik keeps a bank job until there are 3 paying months.",
+    "receiver_summary": "Zainab brings 35 tailors and daily orders to your tool. The biggest risk is style, because Zainab decides quickly and you need time to think. Zainab offers an equal split.",
+    "unread": 1,
+    "messages": [
+      ["sender", 100, "Erik, yesterday a customer cancelled after the cloth was cut. Would your tool stop that?"],
+      ["receiver", 97, "Yes. The deposit is locked when the cloth is cut, and the customer agrees to that first."],
+      ["sender", 80, "Then I want to try it with my 3 strictest tailors."],
+      ["receiver", 76, "Good choice. Strict people find the real problems."],
+      ["sender", 12, "First result: 9 orders, 9 deposits, no fights. Everybody is asking who made this."]
+    ]
+  },
+  {
+    "sender": "Camila Ortiz", "receiver": "Pavel Dvorak",
+    "introduction": "Camila collects lunch orders for 3 schools with a shared sheet, and waste has fallen by half. You have a planning engine without a market, and school lunches could be the right first one.",
+    "sender_brings": "3 schools with daily orders, and trust from directors",
+    "receiver_brings": "A planning engine, and 8 years of delivery planning",
+    "alignment": "aligned",
+    "sender_summary": "Pavel has the planning engine that could replace your sheet, and you both want decisions in writing. The biggest risk is ownership, because Pavel wants 45 to 50 percent.",
+    "receiver_summary": "Camila brings 3 schools and real daily orders for your engine. The biggest risk is salary, because Camila needs a small one after 7 months.",
+    "unread": 1,
+    "messages": [
+      ["sender", 210, "Hi Pavel, here is the sheet for last week. Please don't laugh."],
+      ["receiver", 205, "I've seen worse from a whole city. Why is Wednesday always wrong?"],
+      ["sender", 204, "Sports day. Half of the children leave before lunch."],
+      ["receiver", 150, "My plan now knows about sports day. It would have saved 31 meals last week."],
+      ["sender", 30, "The director of the second school wants to see that number. Can you join us on Monday at 9?"]
+    ]
+  },
+  {
+    "sender": "Moses Kiprono", "receiver": "Greta Lehmann",
+    "introduction": "Moses leads a milk group of 120 farmers with one cooler that often breaks. You built a solar cooler that holds 4 degrees for 30 hours, so your work could help these farmers directly.",
+    "sender_brings": "120 farmers who need cooling every day, and a small grant",
+    "receiver_brings": "A solar cooler that works for 30 hours without power",
+    "alignment": "aligned",
+    "sender_summary": "Greta has a cooler made for weak power, and you both care about repair in the village. The biggest risk is distance, because Greta can make only 2 long trips a year.",
+    "receiver_summary": "Moses brings 120 farmers and a grant of 20,000 dollars. The biggest risk is ownership, because Moses wants farmers to own a part. You accept a smaller share, so this can work.",
+    "unread": 0,
+    "messages": [
+      ["sender", 330, "Hello Greta. Today it was 36 degrees here, and we lost 200 litres."],
+      ["receiver", 326, "I'm sorry. How many hours was the power off?"],
+      ["sender", 324, "Seven hours."],
+      ["receiver", 300, "My cooler would have stayed at 4 degrees. Who repairs the one you have now?"],
+      ["sender", 280, "A man from the city, when he can come. It takes a week."],
+      ["receiver", 90, "Then I'll draw the repair steps, without words. Could two farmers test the drawings with you?"],
+      ["sender", 50, "Yes. I've already chosen two, and both are very curious."]
+    ]
+  },
+  {
+    "sender": "Ines Carvalho", "receiver": "Callum Reid",
+    "introduction": "Ines has sold audio tours to 6 small museums, each for one fixed price. You have an offline audio player and want steady work with stories, so a monthly service could suit you both.",
+    "sender_brings": "6 museums as clients, and recorded stories",
+    "receiver_brings": "An offline audio player, used by 2 walking tours",
+    "alignment": "aligned",
+    "sender_summary": "Callum has the offline player that could turn your tours into a monthly service. The biggest risk is time, because Callum has 30 hours a week until June.",
+    "receiver_summary": "Ines brings 6 museums and finished stories for your player. The biggest risk is price, because these museums have paid only once so far. Ines wants an equal split.",
+    "unread": 2,
+    "messages": [
+      ["sender", 170, "Callum, the clock museum has no signal in the cellar. Does your player work there?"],
+      ["receiver", 168, "It works in a cellar, in a cave and in my kitchen."],
+      ["sender", 110, "Ha! The museum agreed to a test for one month."],
+      ["receiver", 45, "I added your clock story. The ticking now moves from left to right."],
+      ["receiver", 44, "Please listen with headphones and tell me if it's too much."]
+    ]
+  },
+  {
+    "sender": "Parisa Moradi", "receiver": "Jonah Fields",
+    "introduction": "Parisa helps 30 families a month with official forms and knows where people get stuck. You have a form engine that explains each question, and it needs exactly this experience.",
+    "sender_brings": "30 families a month, and deep knowledge of official forms",
+    "receiver_brings": "A form engine with strong privacy, and 6 years of tax software",
+    "alignment": "aligned",
+    "sender_summary": "Jonah has the form engine you need, and you both take privacy seriously. The biggest risk is income, because you want low prices and Jonah has savings for one year.",
+    "receiver_summary": "Parisa brings 30 families a month and knows the mistakes people make. The biggest risk is that rules change often, and Parisa checks every one by hand.",
+    "unread": 1,
+    "messages": [
+      ["sender", 95, "Hi Jonah, question 14 on the housing form confuses everyone. It asks for the rent, but means the rent without heating."],
+      ["receiver", 92, "That's what I need. Can you list the five worst questions?"],
+      ["sender", 71, "Here they are: 3, 9, 14, 15 and 22. Number 22 makes people cry."],
+      ["receiver", 48, "I rewrote all five in plain words. No data leaves the phone."],
+      ["sender", 9, "I tried number 22 with a family today. Nobody cried, and it took two minutes."]
+    ]
+  },
+  {
+    "sender": "Linh Tran", "receiver": "Oliver Grant",
+    "introduction": "Linh sells 400 bottles of noodle sauce a month at two markets, and customers come back. You know 70 food buyers and want to join one honest brand, so this could be the one.",
+    "sender_brings": "A sauce that customers buy again, and a clean kitchen",
+    "receiver_brings": "70 food buyers, 9 years of buying experience and 15,000 dollars",
+    "alignment": "aligned",
+    "sender_summary": "Oliver knows the buyers you need and respects small makers. The biggest risk is growth, because 200 shops need far more than one kitchen. Oliver wants at least 40 percent, which is your offer.",
+    "receiver_summary": "Linh brings a sauce that sells every week without a discount. The biggest risk is control, because Linh will not change the recipe. Linh offers 40 percent for full-time work.",
+    "unread": 1,
+    "messages": [
+      ["sender", 240, "Hello Oliver, did the bottles arrive safely?"],
+      ["receiver", 236, "Yes, and my family finished one in a single evening."],
+      ["sender", 200, "Please be honest. Is the label good enough for a shop?"],
+      ["receiver", 196, "The sauce is ready for shops. The label isn't: the ingredients are too small to read."],
+      ["sender", 60, "I made a new label. The recipe stays the same."],
+      ["receiver", 15, "This one is right. Two buyers will taste it next week, so please keep 24 bottles for me."]
+    ]
+  },
+  {
+    "sender": "Dimitri Pavlov", "receiver": "Sana Qureshi",
+    "introduction": "Dimitri has an inspection reminder tool that 4 buildings use for free. You sell an inspection checklist to 9 managers and update it by hand, so the two belong together.",
+    "sender_brings": "A working reminder tool, used in 4 buildings",
+    "receiver_brings": "9 paying managers, and 7 years with building rules",
+    "alignment": "aligned",
+    "sender_summary": "Sana brings 9 paying managers and knows the rules. The biggest risk is time, because Sana has 20 hours a week until there are 30 customers.",
+    "receiver_summary": "Dimitri has the tool that could replace your updates by hand, and wants an equal split. The biggest risk is contact, because Dimitri dislikes long meetings and your managers like to talk.",
+    "unread": 0,
+    "messages": [
+      ["sender", 155, "Hi Sana, what happens when an inspection is one day late?"],
+      ["receiver", 150, "The lift stops, and my phone doesn't."],
+      ["sender", 149, "Then the reminder should come 30 days before, 7 days before and the day before."],
+      ["receiver", 125, "Make it 60 days for lifts. Inspectors are always full."],
+      ["sender", 80, "Done. It's 60 days for lifts and 30 for everything else."],
+      ["receiver", 33, "Two of my managers tested it. One found an inspection that everybody had forgotten."]
+    ]
   }
 ]
