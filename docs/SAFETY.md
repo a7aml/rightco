@@ -1,6 +1,6 @@
-# How Rightco keeps people safe
+# How Right.co keeps people safe
 
-Rightco AI interviews founders, finds who they really need, and suggests co-founders.
+Right.co AI interviews founders, finds who they really need, and suggests co-founders.
 **The AI suggests. People decide. A human steps in when something goes wrong.**
 
 ## Human approval
@@ -9,9 +9,12 @@ Rightco AI interviews founders, finds who they really need, and suggests co-foun
 |---|---|---|
 | Profile | Writes a summary | The user edits and confirms it |
 | Match | Suggests up to five people | The user chooses whom to contact, and sees the exact message first |
-| Interview | Asks at most five questions | The other person agrees first |
-| Co-founders | Writes a short summary | The person who sent the request decides |
+| Interview | Asks about what is still unknown, with at most five questions | The other person agrees first |
+| Private chat | Writes a short summary | Both people. One no keeps the chat closed |
 | Leaving | Nothing | Either person can end the connection at any time |
+
+**One exception:** Sample people are invented, so nobody is there to click. The app agrees, answers and
+says yes for them. The backend allows this only for accounts marked as Sample, never for a real person.
 
 ## Escalation to a person
 
@@ -25,7 +28,10 @@ messages are also left out when the interview summary is written, because someon
 
 ## Data protection
 
-- Other people see only a profile its owner confirmed. Money is visible only to a co-founder.
+- Other people see "Founder A", never a name or an email. Names stay hidden in the chat too.
+- Names, emails, phone numbers and links are removed from the texts that other people read.
+- Other people see only a profile its owner confirmed, and never its Money, even after both say yes.
+  An interview summary can mention money, and the app says so before the interview.
 - The search never sends names, emails or Money to OpenAI.
 - Users can download their data and delete their account. Deletion removes it from the app immediately.
 - The privacy page explains what is stored, who sees it and what OpenAI receives.
@@ -48,8 +54,9 @@ messages are also left out when the interview summary is written, because someon
 
 ## Known limits
 
-- The search suggests only mock people for now.
+- The search suggests only Sample people for now.
+- A detail in someone's story can still show who they are, and people can share their name in the chat.
 - The AI can miss a sign of distress, so "Get help" is always in the menu.
 - Reviewers get no email about a new report. They have to open the Reports page.
-- Rightco is not an emergency service.
+- Right.co is not an emergency service.
 - Emails are not verified, and there is no password reset yet.

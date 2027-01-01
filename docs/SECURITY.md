@@ -1,7 +1,8 @@
 # Security checklist
 
 Checked on 2026-12-28 and again on 2026-12-31. **Of 20 findings, 19 are fixed and tested, and one is
-accepted (16).**
+accepted (16).** The rows about names, money, the two yeses and Sample people were updated on
+2027-01-01, after those parts changed.
 
 - **OK**: checked, no problem found.
 - **Fixed**: it was a problem. The number is its place in the findings below.
@@ -47,14 +48,17 @@ accepted (16).**
 | An ended connection stays ended | **Fixed (15)** |
 | After a request is declined, its sender can still read the profile without money | Accept (16) |
 | Only the right person can accept, decide on or end a connection | OK |
-| Money is shown only to an accepted co-founder | OK |
+| A chat opens only after both people said yes | OK, and tested |
+| Only a Sample person can agree without a click | OK, and tested. The backend checks the account |
+| Nobody else can read a profile's Money | OK, and tested. The shared copy has no Money |
+| Nobody else can read a user's name or email | OK, and tested. Every answer shows a letter instead |
 | Admin right is checked in the database on every request | OK. No endpoint can grant it |
 
 ### SQL injection and input
 
 | Check | Result |
 |---|---|
-| All values are sent as query parameters | OK. The eight queries built with f-strings contain only our own fixed text |
+| All values are sent as query parameters | OK. Queries built with f-strings contain only our own fixed text |
 | Input is checked with Pydantic and has a maximum length | OK, except names (**Fixed (4)**) |
 | The size of a request is limited before it is read | **Fixed (3)** |
 | Recordings are limited in size and type, and never stored | OK |
@@ -113,7 +117,7 @@ accepted (16).**
 |---|---|
 | User text is sent as marked data, never as instructions | OK |
 | AI output must match our schema before it is saved | OK |
-| The AI cannot approve, connect or send anything by itself | OK |
+| The AI cannot approve, connect or send anything by itself | OK. For Sample people our code does it, after the user's click |
 | No names in the interview prompt | **Fixed (10)** |
 
 ### Packages
@@ -155,6 +159,7 @@ The tests are in `backend/tests`, most of them in `test_security.py`.
 
 ## 3. Before going online
 
+- Run migration 0013 on the real Supabase database, then check Row Level Security there again.
 - Set the Vercel project's root directory so that `frontend/vercel.json` is used, then check that the
   live site sends its headers and that HTTP redirects to HTTPS.
 - Find out if the Supabase plan has backups.
