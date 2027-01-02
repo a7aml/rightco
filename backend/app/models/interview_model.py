@@ -5,7 +5,7 @@ import asyncpg
 from app.models import shared_profile_model
 from app.models.cofounder_model import get_confirmed_summaries
 from app.models.label_model import label_of
-from app.schemas.interview import Interview, InterviewOutcome
+from app.schemas.interview import Alignment, Interview
 from app.schemas.knowledge import Topic
 
 
@@ -16,8 +16,9 @@ async def get_interview(conn: asyncpg.Connection, conversation_id: UUID) -> Inte
         select c.id, c.sender_id, c.receiver_id, c.status = 'interviewing' as is_open,
             c.concern, c.question, {label_of("c.receiver_id", "c.sender_id")} as founder_label,
             (select name from users where id = c.sender_id) as founder_name,
-            (select name from users where id = c.receiver_id) as candidate_name
-        from connections c join conversations i on i.connection_id = c.id where i.id = $1
+            candidate.name as candidate_name, candidate.experience as candidate_experience
+        from connections c join conversations i on i.connection_id = c.id
+        join users candidate on candidate.id = c.receiver_id where i.id = $1
         """,
         conversation_id,
     )
@@ -28,6 +29,7 @@ async def get_interview(conn: asyncpg.Connection, conversation_id: UUID) -> Inte
         is_open=row["is_open"],
         founder_name=row["founder_name"],
         candidate_name=row["candidate_name"],
+        candidate_experience=row["candidate_experience"],
         founder_label=row["founder_label"],
         still_unknown=row["concern"],
         first_question=row["question"],
@@ -63,7 +65,11 @@ async def _get_last_confirmed(conn: asyncpg.Connection, user_id: UUID) -> dict[T
 
 
 async def save_result(
-    conn: asyncpg.Connection, connection_id: UUID, outcome: InterviewOutcome
+    conn: asyncpg.Connection,
+    connection_id: UUID,
+    alignment: Alignment,
+    founder_summary: str,
+    candidate_summary: str,
 ) -> None:
     """The request may have closed while the agent was thinking, and then it stays closed."""
     await conn.execute(
@@ -73,7 +79,7 @@ async def save_result(
         where id = $1 and status = 'interviewing'
         """,
         connection_id,
-        outcome.alignment,
-        outcome.founder_summary,
-        outcome.candidate_summary,
+        alignment,
+        founder_summary,
+        candidate_summary,
     )

@@ -57,7 +57,7 @@ async def test_a_sample_person_completes_the_task(client, openai, suggested, req
 async def test_it_asks_about_what_is_unknown_and_hides_private_data(client, openai, request_url):
     await client.post(f"{request_url}/sample-answer")
     call = openai.calls[-1]
-    assert '"still_unknown": "How many hours [name] can give."' in call["data"]
+    assert '"still_unknown": "We do not know if OTHER would leave a job."' in call["data"]
     for private in ("Mock", "Person0", "example.com"):
         assert private not in call["data"]
     assert call["data"].count("9,999") == 1
@@ -109,7 +109,7 @@ async def test_two_clicks_are_paid_for_once(client, openai, request_url):
     [
         {"more": []},
         {"more": WRITTEN.more * 5},
-        {"result": {**OUTCOME, "founder_summary": "They have few hours."}},
+        {"result": {**OUTCOME, "summary": "You have few hours."}},
     ],
 )
 async def test_a_wrong_interview_is_never_saved(client, openai, request_url, wrong):

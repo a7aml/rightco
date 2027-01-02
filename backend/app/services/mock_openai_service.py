@@ -5,12 +5,12 @@ from collections.abc import Callable
 from typing import Any
 
 from app.schemas.agent import AgentTurn
-from app.schemas.cofounder import MatchList
+from app.schemas.cofounder import MatchList, UnknownCheck
 from app.schemas.interview import InterviewTurn, SampleInterview
 from app.schemas.shared_profile import SharedTexts
 from app.services.openai_service import OpenAIFailure
 from app.services.search_service import MAX_SUGGESTIONS
-from app.services.wording import FORBIDDEN, NAME
+from app.services.wording import FORBIDDEN, NAME, OTHER, SEEKER
 
 FAIL_WORD = "fail"
 CHANGE_WORDS = "change my"
@@ -78,12 +78,9 @@ INTERVIEW_QUESTIONS = [
 
 INTERVIEW_RESULT = {
     "alignment": "partly",
-    "founder_summary": f"Test mode: {NAME} can sell and wants the same calm company, but "
-    "can only give 15 hours a week until spring, and expects an equal split and no salary "
-    "for six months.",
-    "candidate_summary": f"Test mode: you and {NAME} want the same calm company. You can "
-    "only give 15 hours a week until spring, and expect an equal split and no salary for "
-    "six months.",
+    "summary": f"Test mode: {SEEKER} can give 20 hours a week. {OTHER} can give 15 hours a week "
+    f"until spring. {OTHER} would talk to cafe owners. {SEEKER} would keep building the app. They "
+    "still need to talk about money.",
 }
 
 
@@ -105,16 +102,20 @@ class MockOpenAIService:
         | type[MatchList]
         | type[InterviewTurn]
         | type[SharedTexts]
-        | type[SampleInterview],
+        | type[SampleInterview]
+        | type[UnknownCheck],
         on_progress: Callable[[dict[str, Any]], None],
         _note: str | None = None,
         **_,
-    ) -> AgentTurn | MatchList | InterviewTurn | SharedTexts | SampleInterview:
+    ) -> AgentTurn | MatchList | InterviewTurn | SharedTexts | SampleInterview | UnknownCheck:
         body = data.removeprefix("<untrusted_data>\n").removesuffix("\n</untrusted_data>")
         known = json.loads(body)
         if output_type is MatchList:
             await asyncio.sleep(1.5)
             return _build_matches(len(known["people"]))
+        if output_type is UnknownCheck:
+            await asyncio.sleep(1)
+            return UnknownCheck(line=None, answer="NO", replacement=None)
         if output_type is SharedTexts:
             await asyncio.sleep(1)
             return _build_shared_texts(known["texts"])
@@ -122,7 +123,7 @@ class MockOpenAIService:
             await asyncio.sleep(3)
             return _build_sample_interview()
         is_interview = output_type is InterviewTurn
-        chat = known["interview" if is_interview else "conversation"]
+        chat = known["OTHER ANSWERS" if is_interview else "conversation"]
         answers = [m["text"] for m in chat if m["from"] != "agent"]
         await asyncio.sleep(1.5)
         if answers[-1].strip().lower() == FAIL_WORD and not self._failed:
@@ -156,10 +157,10 @@ class MockOpenAIService:
 def _build_matches(people: int) -> MatchList:
     texts = {
         "reason": f"Test mode: {NAME} sells to small shops every day, and you do not.",
-        "concern": f"Test mode: how many hours a week {NAME} can really give.",
-        "question": "Test mode: walk me through a normal week. How many hours can you give?",
-        "introduction": f"Test mode: {NAME} builds apps for cafes and needs someone who can "
-        "sell. Your experience looks like a good fit.",
+        "concern": f"Test mode: We do not know if {NAME} would leave a job when cafes pay.",
+        "question": "Test mode: what would have to happen before you leave your job for this?",
+        "introduction": "Test mode: A founder built a stock app for cafes. Nobody pays yet. You "
+        "sell to small shops, so you could help. Would you answer a few questions?",
         "user_brings": "Test mode: a finished stock app that fourteen cafes tested",
         "person_brings": "Test mode: years of selling to small shops in person",
     }

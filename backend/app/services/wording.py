@@ -23,21 +23,25 @@ WORDING_RULE = f"""
 
 # How a person is called in a text that is saved before anyone has a letter for them.
 ANY_FOUNDER = "this founder"
+# The two people of an interview, until the summary is shown.
+SEEKER = "SEEKER"
+OTHER = "OTHER"
+ADDRESSES_READER = re.compile(r"\b(you|your|yours|yourself)\b", re.IGNORECASE)
 CONTACT = re.compile(r"\S+@\S+\.\w+|(?:https?://|www\.)\S+|\+?\d(?:[\s().-]?\d){8,}")
 
 
-def fill_name(text: str, label: str) -> str:
+def fill_name(text: str, label: str, place: str = NAME) -> str:
     """Write a label where the name belongs, with a capital letter at the start of a sentence."""
     capital = label[0].upper() + label[1:]
-    started = re.sub(rf"(^|[.!?]\s+){re.escape(NAME)}", lambda match: match[1] + capital, text)
-    return started.replace(NAME, label)
+    started = re.sub(rf"(^|[.!?]\s+){re.escape(place)}", lambda match: match[1] + capital, text)
+    return started.replace(place, label)
 
 
-def hide_identity(text: str, name: str) -> str:
+def hide_identity(text: str, name: str, label: str = NAME) -> str:
     """Remove the name and any contact details, so neither the model nor a match can repeat them."""
     parts = "|".join(re.escape(part) for part in name.split())
     names = rf"(?<!\w)(?:{parts})(?:\s+(?:{parts}))*(?!\w)"
-    return CONTACT.sub("[hidden]", re.sub(names, lambda _: NAME, text))
+    return CONTACT.sub("[hidden]", re.sub(names, lambda _: label, text))
 
 
 def find_wording_problem(*texts: str) -> str | None:
@@ -45,6 +49,13 @@ def find_wording_problem(*texts: str) -> str | None:
     if any(FORBIDDEN.search(text) for text in texts):
         return f'use only "you" and {NAME} for people, never words like "they" or "the user".'
     return None
+
+
+def find_summary_problem(summary: str) -> str | None:
+    """Two people read the same summary, so "you" would mean somebody else for each of them."""
+    if ADDRESSES_READER.search(summary) or NAME in summary:
+        return f'call the two people {SEEKER} and {OTHER}, and never write "you" or "your".'
+    return find_amount_problem(summary)
 
 
 def find_amount_problem(*texts: str) -> str | None:

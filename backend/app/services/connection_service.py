@@ -14,6 +14,7 @@ from app.models import (
     user_model,
 )
 from app.schemas.cofounder import Cofounders, Overview
+from app.services import demo_service
 from app.services.interview_service import write_opening
 
 MAX_CONNECTIONS = 50
@@ -90,6 +91,8 @@ async def decide(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID, *, acce
             # Nobody is there to click for a Sample person who sent the request.
             if get_settings().sample_people_answer and await user_model.is_mock(conn, other_id):
                 await connection_model.say_yes(conn, connection_id, other_id)
+                if saved:
+                    await demo_service.say_hello(conn, connection_id, user_id, other_id)
         else:
             saved = await connection_model.change_status(
                 conn, connection_id, "interviewed", "rejected"
