@@ -34,7 +34,7 @@
 - Use mock people only, clearly marked as mock.
 
 ### Signup and login
-- There is no guest mode. Only the main page, signup, login and refresh work without an access token.
+- There is no guest mode, except `/demo`. It gives every visitor a new temporary account, marked `is_demo` and deleted after 7 days. Only the main page, signup, login, refresh and starting a demo work without an access token.
 - Every conversation, message and profile belongs to one user. Check ownership in the backend on every request, and return 404 for other people's data.
 - Hash passwords with Argon2id. Never log passwords or tokens.
 - Access token: a 15-minute JWT, kept only in frontend memory, never in localStorage.

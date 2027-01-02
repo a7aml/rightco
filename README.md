@@ -15,6 +15,9 @@ suggests, and people decide.
 **[Technical documentation (PDF)](docs/right-co-technical-documentation.pdf)** ·
 [Safety](docs/SAFETY.md) · [Security](docs/SECURITY.md)
 
+**Try it without an account:** open `/demo`. You play Maya, a sample founder, and every visitor gets a
+new demo. Maya's answers are ready, and the AI's replies are live.
+
 ## How it works
 
 ```mermaid
@@ -121,7 +124,7 @@ python -m scripts.load_mock_people
 python -m scripts.load_mock_connections
 ```
 
-Open http://localhost:5173 and sign up with a made-up email. Any four answers finish the profile. Sample
+Open http://localhost:5173/demo, or open http://localhost:5173 and sign up with a made-up email. Any four answers finish the profile. Sample
 people answer by themselves. To answer as the other person, set `$env:SAMPLE_PEOPLE_ANSWER = "false"`
 before you start the backend, and use a login from `table.txt`, which step 3 creates.
 
