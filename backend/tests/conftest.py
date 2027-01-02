@@ -29,7 +29,7 @@ from alembic.config import Config
 from app import database
 from app.main import app
 from app.schemas.agent import AgentTurn
-from app.schemas.cofounder import MatchList
+from app.schemas.cofounder import MatchList, UnknownCheck
 from app.schemas.knowledge import KnownTopic, Topic
 from app.schemas.shared_profile import SharedTexts
 from app.services.openai_service import OpenAIFailure
@@ -57,18 +57,31 @@ async def sign_up(
     return response
 
 
+NOT_ANSWERED = UnknownCheck(line=None, answer="NO", replacement=None)
+
+
 class FakeOpenAI:
     """Returns queued turns and records what it was asked."""
 
     def __init__(self) -> None:
         self.results: list[AgentTurn | MatchList | Exception] = []
         self.calls: list[dict] = []
+        # Checks of what is still unknown, apart from the other calls. They find nothing by default.
+        self.checks: list[UnknownCheck | Exception] = []
+        self.check_calls: list[dict] = []
         self.during_call = None
         self.transcript: str | Exception = "I run a bakery"
         self.recordings: list[tuple] = []
 
     async def generate(self, instructions, data, output_type, on_progress, note=None, kind="reply"):
-        self.calls.append({"instructions": instructions, "data": data, "note": note, "kind": kind})
+        call = {"instructions": instructions, "data": data, "note": note, "kind": kind}
+        if output_type is UnknownCheck:
+            self.check_calls.append(call)
+            check = self.checks.pop(0) if self.checks else NOT_ANSWERED
+            if isinstance(check, Exception):
+                raise check
+            return check
+        self.calls.append(call)
         if self.during_call:
             await self.during_call()
         if output_type is SharedTexts and not self.results:

@@ -10,10 +10,10 @@ def label_of(viewer: str, person: str) -> str:
     """
     return f"""
         coalesce((
-            select 'Founder ' || case when number > 26 then chr(64 + (number - 1) / 26) else '' end
+            select 'Person ' || case when number > 26 then chr(64 + (number - 1) / 26) else '' end
                 || chr(65 + (number - 1) % 26)
             from founder_labels where viewer_id = {viewer} and person_id = {person}
-        ), 'A founder')
+        ), 'A person')
     """
 
 

@@ -9,7 +9,7 @@ from app.services.share_prompt import SHARE_INSTRUCTIONS
 from app.services.wording import find_wording_problem, hide_identity
 
 MAX_ATTEMPTS = 2
-ADDRESSES_READER = re.compile(r"\b(you|your|yours|yourself|i|my|me)\b", re.IGNORECASE)
+SPEAKS_TO_SOMEONE = re.compile(r"\b(you|your|yours|yourself|i|my|me)\b", re.IGNORECASE)
 
 
 async def rewrite(openai: OpenAIService, name: str, summaries: dict[Topic, str]) -> SharedProfile:
@@ -36,7 +36,7 @@ def find_problem(written: dict[Topic, str], result: SharedTexts) -> str | None:
     if sorted(item.topic for item in result.texts) != sorted(written):
         return "return exactly one text for each topic you received."
     texts = [item.text for item in result.texts]
-    if any(ADDRESSES_READER.search(text) for text in texts):
+    if any(SPEAKS_TO_SOMEONE.search(text) for text in texts):
         return 'never write "you" or "I".'
     if any(not _numbers(item.text) <= _numbers(written[item.topic]) for item in result.texts):
         return "every number must already be in the text of the same topic."

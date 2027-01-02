@@ -34,17 +34,35 @@ class MatchList(BaseModel):
     matches: list[Match]
 
 
+class Unknown(BaseModel):
+    """What no profile answers, and the question that asks for it."""
+
+    concern: MatchText
+    question: MatchText
+
+
+class UnknownCheck(BaseModel):
+    """What the model must return. It looks for the line first, and then decides."""
+
+    line: str | None
+    answer: Literal["YES", "NO"]
+    replacement: Unknown | None
+
+
 class Candidate(BaseModel):
     id: UUID
     name: str
+    experience: str | None
     summaries: dict[Topic, str]
 
 
 class Person(BaseModel):
     id: UUID
-    # A letter such as "Founder A", never the real name.
+    # A letter such as "Person A", never the real name.
     name: str
     is_mock: bool
+    # Where a Sample person worked, and whether this is a first project.
+    experience: str | None
 
 
 class Suggestion(BaseModel):

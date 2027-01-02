@@ -60,13 +60,10 @@ export function Workspace({ page, openId, openView, userName, isAdmin, drafts }:
 
   function renderBanner() {
     const progress = findProgress(profile.profile, cofounders.data)
-    const waiting = cofounders.data?.connections.filter(
-      ({ sent_by_me, status }) => !sent_by_me && status === 'pending',
-    )
     const { done } = progress
     return (
       <>
-        <DemoBar progress={progress} waiting={waiting?.length ?? 0} />
+        <DemoBar progress={progress} />
         {done && page === 'find' && (
           <TaskComplete
             connection={done}

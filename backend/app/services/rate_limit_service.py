@@ -18,8 +18,8 @@ MINUTE, HOUR, DAY = 60, 3600, 86400
 LIMITS = {
     "signup-ip": {HOUR: 5},
     "signup-email": {HOUR: 5},
-    # Judges can share one network, so a few people behind one address can all try it.
-    "demo-ip": {DAY: 10},
+    # Judges can share one network, so several people behind one address can all try it.
+    "demo-ip": {DAY: 30},
     # Enough OpenAI calls for two full runs of the demo.
     "demo-ai-user": {DAY: 40},
     "login-ip": {15 * MINUTE: 20},

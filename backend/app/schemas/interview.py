@@ -19,11 +19,10 @@ class InterviewResult(BaseModel):
 
 
 class InterviewOutcome(BaseModel):
-    """The same judgement, written once for each reader."""
+    """One judgement, in which SEEKER and OTHER stand for the two people."""
 
     alignment: Alignment
-    founder_summary: ResultText
-    candidate_summary: ResultText
+    summary: ResultText
 
 
 class SampleTurn(BaseModel):
@@ -59,6 +58,7 @@ class Interview(BaseModel):
     # The real names are only used to remove them from texts.
     founder_name: str
     candidate_name: str
+    candidate_experience: str | None
     # What the candidate calls the founder.
     founder_label: str
     still_unknown: str | None

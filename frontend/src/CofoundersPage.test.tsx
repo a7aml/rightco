@@ -18,11 +18,11 @@ const LIST = 'GET /cofounders'
 const SEARCH = 'POST /cofounders/search'
 const CONNECT = 'POST /connections'
 const PERSON = 'GET /cofounders/p1'
-const person = { id: 'p1', name: 'Founder A', is_mock: true }
+const person = { id: 'p1', name: 'Person A', is_mock: true, experience: 'Sold ovens for 6 years.' }
 const suggestion: Suggestion = {
   person,
-  reason: 'Founder A sells to bakeries.',
-  concern: 'Founder A has few hours.',
+  reason: 'Person A sells to bakeries.',
+  concern: 'Person A has few hours.',
   introduction: 'Mock builds an app.',
 }
 const connection = (changes: Partial<Connection> = {}): Connection => ({
@@ -33,7 +33,7 @@ const connection = (changes: Partial<Connection> = {}): Connection => ({
   introduction: 'Mock builds an app.',
   user_brings: 'A finished app',
   person_brings: 'Years of selling',
-  project: 'Founder A sells ovens.',
+  project: 'Person A sells ovens.',
   is_updating: false,
   interview_id: null,
   result: null,
@@ -43,7 +43,7 @@ const connection = (changes: Partial<Connection> = {}): Connection => ({
 })
 const list = (changes: Partial<Cofounders> = {}) =>
   Response.json({ suggestions: [], connections: [], ...changes })
-const overview = (summaries: object = { story: 'Founder A sold ovens.' }) =>
+const overview = (summaries: object = { story: 'Person A sold ovens.' }) =>
   Response.json({ person, summaries, is_updating: false })
 const done = () => new Response(null, { status: 204 })
 
@@ -73,8 +73,9 @@ const click = async (name: string) => fireEvent.click(await screen.findByRole('b
 test('searching shows the suggestions, marked as Sample, with what is unknown', async () => {
   openPage({ [SEARCH]: () => list({ suggestions: [suggestion] }) })
   await click('Search')
-  await screen.findByText('Founder A sells to bakeries.')
-  expect(screen.getByText('Still unknown').nextSibling?.textContent).toBe('Founder A has few hours.')
+  await screen.findByText('Person A sells to bakeries.')
+  screen.getByText('Sold ovens for 6 years.')
+  expect(screen.getByText('Still unknown').nextSibling?.textContent).toBe('Person A has few hours.')
   screen.getByText('Sample')
 })
 
@@ -84,7 +85,7 @@ test('a failed search can be tried again', async () => {
   await screen.findByText('No luck.')
   server.routes[SEARCH] = () => list({ suggestions: [suggestion] })
   await click('Search')
-  await screen.findByText('Founder A sells to bakeries.')
+  await screen.findByText('Person A sells to bakeries.')
   expect(screen.queryByText('No luck.')).toBeNull()
 })
 
@@ -96,14 +97,14 @@ test('nothing is sent before the user has seen what is shared', async () => {
     server.routes[LIST] = () => list({ suggestions: [suggestion], connections: [connection()] })
     return done()
   }
-  await follow('See profile: Founder A')
-  await screen.findByText('Founder A sold ovens.')
-  await click('Connect with Founder A')
+  await follow('See profile: Person A')
+  await screen.findByText('Person A sold ovens.')
+  await click('Connect with Person A')
   screen.getByText('Mock builds an app.')
   screen.getByText(/Your name, email and money\s+details are never shown/)
   expect(server.calls).not.toContain(CONNECT)
   await click('Send request')
-  await screen.findByText('Your request is sent. Waiting for Founder A to answer.')
+  await screen.findByText('Your request is sent. Waiting for Person A to answer.')
   expect(bodies).toEqual([{ person_id: 'p1' }])
 })
 
@@ -130,7 +131,7 @@ test('agreeing opens the interview, and finishing it shows the summary', async (
     return stream.response
   }
   await screen.findByText('Wants to connect with you')
-  await follow('Answer request: Founder A')
+  await follow('Answer request: Person A')
   await click('Agree and start interview')
   await screen.findByText('How many hours can you give?')
   await chatIsReady()
@@ -149,14 +150,14 @@ test('an interview can be left and continued without losing the answer', async (
     'GET /conversations/i1': () => conversation('active', GREETING),
   }, '#connections')
   await screen.findByText('Your interview is open')
-  await click('Continue interview: Founder A')
+  await click('Continue interview: Person A')
   await screen.findByText('What are you working on?')
   await chatIsReady()
   fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Half an answer' } })
   fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
   await screen.findByRole('heading', { name: 'Your profile' })
   fireEvent.click(screen.getByRole('link', { name: 'Connections' }))
-  await click('Continue interview: Founder A')
+  await click('Continue interview: Person A')
   expect(((await screen.findByLabelText('Your message')) as HTMLTextAreaElement).value).toBe(
     'Half an answer',
   )
@@ -172,10 +173,10 @@ test.each([true, false])('the chat opens only after both said yes', async (sent_
     return done()
   }
   await screen.findByText('Your decision')
-  await follow('Make your decision: Founder A')
+  await follow('Make your decision: Person A')
   await screen.findByText('Goals fit, but hours are few.')
   await click('Yes, let’s talk')
-  await screen.findByText('You said yes. The chat opens if Founder A says yes too.')
+  await screen.findByText('You said yes. The chat opens if Person A says yes too.')
   expect(screen.queryByRole('button', { name: 'Yes, let’s talk' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Open chat' })).toBeNull()
   server.routes[LIST] = () =>
@@ -186,7 +187,7 @@ test.each([true, false])('the chat opens only after both said yes', async (sent_
   await screen.findByRole('button', { name: 'Search' })
   fireEvent.click(screen.getByRole('link', { name: 'Connections' }))
   await screen.findByText('You both said yes')
-  screen.getByRole('link', { name: 'Open chat: Founder A' })
+  screen.getByRole('link', { name: 'Open chat: Person A' })
 })
 
 const SAMPLE = 'POST /connections/c1/sample-answer'
@@ -199,7 +200,7 @@ test('a Sample person answers by itself, and can be asked again', async () => {
     return done()
   }
   server.routes[SAMPLE] = () => failure(503, 'The Sample person could not answer.')
-  await click('Connect with Founder A')
+  await click('Connect with Person A')
   await click('Send request')
   await screen.findByText('The Sample person could not answer.')
   server.routes[SAMPLE] = () => {
@@ -220,9 +221,9 @@ test('the app never answers for a real person', async () => {
     server.routes[LIST] = () => list({ connections: [connection()] })
     return done()
   }
-  await click('Connect with Founder A')
+  await click('Connect with Person A')
   await click('Send request')
-  await screen.findByText('Your request is sent. Waiting for Founder A to answer.')
+  await screen.findByText('Your request is sent. Waiting for Person A to answer.')
   expect(server.calls).not.toContain(SAMPLE)
   expect(screen.queryByRole('button', { name: 'Get the answers' })).toBeNull()
 })
@@ -234,7 +235,7 @@ test('either person can say no', async () => {
     server.routes[LIST] = () => list({ connections: [{ ...interviewed, status: 'rejected' }] })
     return done()
   }
-  await follow('Make your decision: Founder A')
+  await follow('Make your decision: Person A')
   await click('No, not a fit')
   await screen.findByText('One of you said no, so the chat stays closed.')
 })
@@ -243,27 +244,27 @@ test('a card shows what both people bring, from real data only', async () => {
   const old = { user_brings: null, person_brings: null }
   const connections = [
     connection({ status: 'accepted', is_updating: true }),
-    connection({ id: 'c2', person: { ...person, id: 'p2', name: 'Founder B' }, project: null, ...old }),
+    connection({ id: 'c2', person: { ...person, id: 'p2', name: 'Person B' }, project: null, ...old }),
   ]
   openPage({ [LIST]: () => list({ connections }) }, '#connections')
-  await screen.findByText('Founder A sells ovens.')
-  screen.getByText('Founder A is updating this profile')
+  await screen.findByText('Person A sells ovens.')
+  screen.getByText('Person A is updating this profile')
   expect(screen.getByText('You bring').nextSibling?.textContent).toBe('A finished app')
-  expect(screen.getByText('Founder A brings').nextSibling?.textContent).toBe('Years of selling')
-  const chat = screen.getByRole('link', { name: 'Open chat: Founder A' })
+  expect(screen.getByText('Person A brings').nextSibling?.textContent).toBe('Years of selling')
+  const chat = screen.getByRole('link', { name: 'Open chat: Person A' })
   expect(chat.getAttribute('href')).toBe('#chats/c1')
   // An older connection has one text for both people, and nothing is made up.
-  screen.getByText('Founder B has not shared a project yet.')
-  screen.getByText('Your message to Founder B')
+  screen.getByText('Person B has not shared a project yet.')
+  screen.getByText('Your message to Person B')
   screen.getByText('Mock builds an app.')
-  expect(screen.queryByRole('link', { name: 'Open chat: Founder B' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Open chat: Person B' })).toBeNull()
 })
 
 test('the details have their own link', async () => {
   openPage({ [LIST]: () => list({ connections: [connection()] }) }, '#connections/p1')
-  await screen.findByText('Founder A sold ovens.')
+  await screen.findByText('Person A sold ovens.')
   await follow('Back to all people')
-  await screen.findByRole('link', { name: 'See details: Founder A' })
+  await screen.findByRole('link', { name: 'See details: Person A' })
   expect(location.hash).toBe('#connections')
 })
 
@@ -273,7 +274,7 @@ test('declining a request returns to the list without it', async () => {
     server.routes[LIST] = () => list()
     return done()
   }
-  await follow('Answer request: Founder A')
+  await follow('Answer request: Person A')
   await click('Decline')
   await screen.findByText('No connections yet')
 })
@@ -284,7 +285,7 @@ test('text from another person is never treated as HTML', async () => {
     [LIST]: () => list({ suggestions: [{ ...suggestion, reason: attack }] }),
     [PERSON]: () => overview({ story: attack }),
   })
-  await follow('See profile: Founder A')
+  await follow('See profile: Person A')
   await screen.findByRole('heading', { name: 'Story' })
   expect(screen.getAllByText(attack)).toHaveLength(2)
   expect(document.querySelector('img[src="x"]')).toBeNull()

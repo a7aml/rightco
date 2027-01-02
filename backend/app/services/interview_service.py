@@ -5,8 +5,7 @@ import asyncpg
 from app.models import interview_model
 from app.schemas.conversation import Message
 from app.schemas.handover import is_urgent
-from app.schemas.interview import Interview, InterviewTurn
-from app.schemas.knowledge import Topic
+from app.schemas.interview import Interview, InterviewOutcome, InterviewTurn
 from app.services.agent_service import MAX_ATTEMPTS, show_reply_when_allowed
 from app.services.data_block import build_data_block
 from app.services.interview_prompt import (
@@ -17,12 +16,13 @@ from app.services.interview_prompt import (
 )
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.reply_stream import Answer, OnText
-from app.services.search_service import hide_private
+from app.services.search_service import describe
 from app.services.wording import (
     NAME,
+    OTHER,
+    SEEKER,
     fill_name,
-    find_amount_problem,
-    find_wording_problem,
+    find_summary_problem,
     hide_identity,
 )
 
@@ -35,9 +35,27 @@ async def answer(
         return Answer(turn.reply, "active", handover=turn.handover, asked_topic=turn.asked_topic)
 
     async def save(conn: asyncpg.Connection, _message_id: int) -> None:
-        await interview_model.save_result(conn, interview.connection_id, turn.result)
+        await save_outcome(conn, interview, turn.result)
 
     return Answer(turn.reply, "completed", save, turn.handover)
+
+
+async def save_outcome(
+    conn: asyncpg.Connection, interview: Interview, outcome: InterviewOutcome
+) -> None:
+    """Each person reads their own first name. The founder reads a letter for the other person."""
+    summary = outcome.summary
+    for_founder = fill_name(summary, NAME, OTHER)
+    for_founder = fill_name(for_founder, _first_name(interview.founder_name), SEEKER)
+    for_candidate = fill_name(summary, "the founder", SEEKER)
+    for_candidate = fill_name(for_candidate, _first_name(interview.candidate_name), OTHER)
+    await interview_model.save_result(
+        conn, interview.connection_id, outcome.alignment, for_founder, for_candidate
+    )
+
+
+def _first_name(name: str) -> str:
+    return name.split()[0]
 
 
 async def next_turn(
@@ -50,11 +68,16 @@ async def next_turn(
     data = build_data_block(
         {
             "questions_left": max(questions_left, 0),
-            "still_unknown": interview.still_unknown,
+            "still_unknown": describe_unknown(interview),
             # Neither person ever shares their saved money details with the other.
-            "founder": describe_profile(interview.founder, interview.founder_name),
-            "candidate": describe_profile(interview.candidate, interview.candidate_name),
-            "interview": [
+            "SEEKER PROFILE": describe_seeker(interview),
+            "OTHER PROFILE": describe(
+                interview.candidate,
+                interview.candidate_name,
+                interview.candidate_experience,
+                OTHER,
+            ),
+            "OTHER ANSWERS": [
                 {
                     "from": "candidate" if m.role == "user" else "agent",
                     "text": _hide_people(m.content, interview),
@@ -80,14 +103,21 @@ async def next_turn(
     raise OpenAIFailure
 
 
-def describe_profile(summaries: dict[Topic, str], name: str) -> dict[Topic, str]:
-    return {topic: hide_identity(text, name) for topic, text in hide_private(summaries).items()}
+def describe_seeker(interview: Interview) -> dict[str, str]:
+    return describe(interview.founder, interview.founder_name, label=SEEKER)
+
+
+def describe_unknown(interview: Interview) -> str | None:
+    """It was written for the founder, so the name in it is the candidate's."""
+    return interview.still_unknown and interview.still_unknown.replace(NAME, OTHER)
 
 
 def _hide_people(text: str, interview: Interview) -> str:
     """Both people read the summary, so its writer never learns a name or a phone number."""
-    text = text.replace(interview.founder_label, NAME)
-    return hide_identity(text, f"{interview.founder_name} {interview.candidate_name}")
+    text = text.replace(interview.founder_label, SEEKER)
+    return hide_identity(
+        hide_identity(text, interview.founder_name, SEEKER), interview.candidate_name, OTHER
+    )
 
 
 def first_question_of(interview: Interview) -> str:
@@ -112,5 +142,4 @@ def find_problem(turn: InterviewTurn, questions_left: int) -> str | None:
         return None if questions_left > 0 else "you have no questions left, so finish."
     if turn.result is None:
         return "you finished without a result."
-    summaries = (turn.result.founder_summary, turn.result.candidate_summary)
-    return find_wording_problem(*summaries) or find_amount_problem(*summaries)
+    return find_summary_problem(turn.result.summary)

@@ -10,14 +10,22 @@ from app.services.agent_service import MAX_ATTEMPTS
 from app.services.connection_service import CLOSED_REQUEST, UNKNOWN_REQUEST, open_interview
 from app.services.data_block import build_data_block
 from app.services.interview_prompt import MAX_INTERVIEW_QUESTIONS
-from app.services.interview_service import describe_profile, first_question_of
+from app.services.interview_service import (
+    describe_seeker,
+    describe_unknown,
+    first_question_of,
+    save_outcome,
+)
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.sample_prompt import SAMPLE_INSTRUCTIONS
 from app.services.wording import (
     ANY_FOUNDER,
+    NAME,
+    OTHER,
+    SEEKER,
     fill_name,
     find_amount_problem,
-    find_wording_problem,
+    find_summary_problem,
     hide_identity,
 )
 
@@ -42,7 +50,7 @@ async def answer(
                 await message_model.add_message(conn, interview_id, "agent", turn.question)
                 await message_model.add_message(conn, interview_id, "user", turn.answer)
             await message_model.add_reply(conn, interview_id, THANKS, "completed", "none")
-            await interview_model.save_result(conn, connection_id, written.result)
+            await save_outcome(conn, interview, written.result)
             await connection_model.say_yes(conn, connection_id, sample_id)
     except BaseException as error:
         # Also covers cancelled requests, so the user can always try again straight away.
@@ -99,13 +107,17 @@ async def _write(openai: OpenAIService, interview: Interview) -> SampleInterview
     """One call writes the whole interview, which costs far less than one call per question."""
     data = build_data_block(
         {
-            "still_unknown": interview.still_unknown,
-            "first_question": first_question_of(interview),
-            "founder": describe_profile(interview.founder, interview.founder_name),
+            "still_unknown": describe_unknown(interview),
+            # It was written for the candidate, so the name in it is the founder's.
+            "first_question": first_question_of(interview).replace(NAME, SEEKER),
+            "SEEKER PROFILE": describe_seeker(interview),
             # The money details of a Sample person are invented, so the answers can use them.
-            "candidate": {
-                topic: hide_identity(text, interview.candidate_name)
-                for topic, text in interview.candidate.items()
+            "OTHER PROFILE": {
+                **{
+                    topic: hide_identity(text, interview.candidate_name, OTHER)
+                    for topic, text in interview.candidate.items()
+                },
+                "experience": interview.candidate_experience,
             },
         }
     )
@@ -124,9 +136,10 @@ async def _write(openai: OpenAIService, interview: Interview) -> SampleInterview
 def _find_problem(written: SampleInterview) -> str | None:
     if not 1 <= len(written.more) < MAX_INTERVIEW_QUESTIONS:
         return f"write one to {MAX_INTERVIEW_QUESTIONS - 1} more questions."
-    summaries = (written.result.founder_summary, written.result.candidate_summary)
     answers = [
         written.first_answer,
         *[text for t in written.more for text in (t.question, t.answer)],
     ]
-    return find_wording_problem(*summaries) or find_amount_problem(*summaries, *answers)
+    if any(SEEKER in text or OTHER in text for text in answers):
+        return f"{SEEKER} and {OTHER} belong only in the summary."
+    return find_summary_problem(written.result.summary) or find_amount_problem(*answers)

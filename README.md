@@ -25,7 +25,7 @@ flowchart TD
     A([Founder signs up]) --> B[AI interviews the founder<br/>by text or voice]
     B --> C[AI writes a profile<br/>with the real need]
     C --> D{Founder edits<br/>and confirms}
-    D --> E[AI suggests up to five people<br/>without names, and says<br/>what is still unknown]
+    D --> E[AI suggests the best two people<br/>without names, and says<br/>what is still unknown]
     E --> F{Founder chooses<br/>whom to contact}
     F --> G{Other person<br/>agrees?}
     G -->|No| E
@@ -80,7 +80,7 @@ AI answer before saving it.
 ## Safety and security
 
 - The AI cannot share a profile, contact anyone or make a decision by itself.
-- Other people see "Founder A", never a name or an email address. The AI is told to refuse such
+- Other people see "Person A", never a name or an email address. The AI is told to refuse such
   requests.
 - Nobody else can read a profile's money details, even after both people say yes.
 - What people write reaches the AI as data, never as instructions.

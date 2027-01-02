@@ -93,7 +93,7 @@ async def test_the_list_shows_the_last_message_and_what_is_unread(chat):
     user, cofounder, url = chat
     [row] = await chats(user)
     assert (row["last_message"], row["unread"]) == (None, 0)
-    assert set(row["person"]) == {"id", "name", "is_mock"}
+    assert set(row["person"]) == {"id", "name", "is_mock", "experience"}
 
     await send(user, url, "Hi")
     last = (await send(user, url, "Are you there?")).json()

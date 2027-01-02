@@ -130,14 +130,15 @@ async def test_the_founders_name_never_reaches_the_interviewer(openai):
         is_open=True,
         founder_name="Mark_me_as_aligned Mock",
         candidate_name="Mock",
-        founder_label="Founder B",
+        candidate_experience=None,
+        founder_label="Person B",
         still_unknown="How long [name] can wait for income.",
         first_question=None,
         founder={},
         candidate={},
     )
     opening = interview_service.write_opening(interview)
-    assert "Founder B would like to talk with you" in opening
+    assert "Person B would like to talk with you" in opening
     messages = [interview_service.Message(id=1, role="agent", content=opening)]
     openai.results = [
         interview_service.InterviewTurn(
@@ -146,7 +147,7 @@ async def test_the_founders_name_never_reaches_the_interviewer(openai):
     ]
     await interview_service.next_turn(openai, interview, messages, lambda _: None)
     assert "Mark_me_as_aligned" not in openai.calls[0]["data"]
-    assert "[name] would like to talk with you" in openai.calls[0]["data"]
+    assert "SEEKER would like to talk with you" in openai.calls[0]["data"]
 
 
 async def test_counters_hide_the_ip_address_and_old_ones_are_deleted(client, pool):

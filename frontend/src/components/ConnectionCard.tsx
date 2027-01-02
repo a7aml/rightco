@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Connection } from '../api/cofounders'
-import { Avatar } from './Avatar'
-import { PersonName } from './PersonName'
+import { PersonHead } from './PersonHead'
 
 type Status = Connection['status']
 
@@ -38,13 +37,9 @@ export function ConnectionCard({ connection, reason, onOpenInterview }: Props) {
 
   return (
     <li className="card connection">
-      <div className="person-head">
-        <Avatar name={person.name} />
-        <h2>
-          <PersonName person={person} />
-        </h2>
+      <PersonHead person={person} heading="h2">
         <span className={`badge ${status}`}>{badge}</span>
-      </div>
+      </PersonHead>
       {status !== 'ended' && (
         <>
           <div>

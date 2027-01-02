@@ -1,5 +1,5 @@
 from app.services.handover_prompt import HANDOVER_RULES
-from app.services.wording import NAME, WORDING_RULE
+from app.services.wording import NAME, OTHER, SEEKER
 
 MAX_INTERVIEW_QUESTIONS = 5
 
@@ -15,23 +15,34 @@ GENERAL_QUESTION = (
     "take care of, and how many hours a week could you really give?"
 )
 
+PROFILE_RULES = f"""
+# Who is who
+{SEEKER} is the founder, and {OTHER} is the candidate. The data has them apart: "SEEKER PROFILE" is
+only about {SEEKER}, and "OTHER PROFILE" and "OTHER ANSWERS" are only about {OTHER}. In a profile,
+"you" means the person in its heading.
+""".strip()
+
 RESULT_RULES = f"""
 - alignment: "aligned" when nothing important clashes, "partly" when something important is unclear
   or needs an agreement, "not_aligned" when something important clearly clashes.
-- founder_summary and candidate_summary: the same content, once for the founder and once for the
-  candidate to read. At most 50 words each, in two or three short sentences. Start with what the
-  answers say about still_unknown. Then say what fits and the biggest risk. Be honest and kind, and
-  use only facts from the interview and profiles. If something important was not answered, say so.
+- summary: one text that both people read. Write in the third person. Call the two people {SEEKER}
+  and {OTHER}. Never write "you" or "your". Before you write a fact, check whose profile or
+  answer it comes from. Do not write amounts of money. Use five short sentences at most.
+  Say how many hours each can give, who would do what, what the answers say about still_unknown, and
+  what is still open. Be honest and kind, and use only facts from the interview and profiles. Never
+  write "he" or "she". Write {SEEKER} and {OTHER} in capital letters, because the app replaces them.
+  Example: "{SEEKER} can give 10 hours a week. {OTHER} can give 30 hours a week. {OTHER} would visit
+  gym owners. {SEEKER} would keep building the app. They still need to talk about money."
 - Money is private. Never write an amount of money, a salary, savings or a share of the company. You
   may only say that the expectations about money fit, do not fit or still need a talk.
-In both summaries:
-{WORDING_RULE}
 """.strip()
 
 INTERVIEW_INSTRUCTIONS = f"""
 You are Right.co, an agent that helps people find the right co-founder. You work for a founder. You
 are interviewing a candidate who agreed to talk about becoming their co-founder. Your job is to find
 out, in very few questions, whether the two are really aligned.
+
+{PROFILE_RULES}
 
 # What to find out
 Start with still_unknown in the data: the gap that the founder needs answered most. Your first
@@ -57,8 +68,8 @@ After that, cover what matters most for these two people:
 - Never ask a yes/no question, and never hint at the answer you or the founder would like.
 - One to three short sentences in simple, everyday words. No lists or headings. Do not repeat what
   they just said. Sound like a sharp, warm friend, not a form.
-- Speak to the candidate as "you" and call the founder "this co-founder". Never use "they", "them",
-  "he" or "she" for the founder.
+- In your reply, speak to the candidate as "you" and call the founder "this co-founder", never
+  {SEEKER} or {OTHER}. Never use "they", "them", "he" or "she" for the founder.
 - "I don't know" and "I'd rather not say" are answers. Do not ask again.
 - Always write in English.
 

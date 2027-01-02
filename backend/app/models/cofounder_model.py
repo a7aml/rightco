@@ -23,7 +23,9 @@ IS_UPDATING = """
 """
 # These need the viewer as $1.
 LABEL = label_of("$1", "u.id")
-PERSON = f"json_build_object('id', u.id, 'name', {LABEL}, 'is_mock', u.is_mock)"
+PERSON = f"""
+    json_build_object('id', u.id, 'name', {LABEL}, 'is_mock', u.is_mock, 'experience', u.experience)
+"""
 
 
 def with_label(text: str) -> str:
@@ -42,8 +44,8 @@ async def list_candidates(conn: asyncpg.Connection, user_id: UUID, limit: int) -
     """Sample people who have no connection with this user yet."""
     rows = await conn.fetch(
         f"""
-        select id, name, summaries from (
-            select u.id, u.name, {CONFIRMED_SUMMARIES} as summaries from users u
+        select id, name, experience, summaries from (
+            select u.id, u.name, u.experience, {CONFIRMED_SUMMARIES} as summaries from users u
             where u.is_mock and u.id <> $1 and not exists (
                 select 1 from connections c
                 where u.id in (c.sender_id, c.receiver_id) and $1 in (c.sender_id, c.receiver_id)

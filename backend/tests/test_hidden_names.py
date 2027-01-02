@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 
 import pytest
 from alembic import command
@@ -24,7 +25,7 @@ def test_a_label_starts_a_sentence_with_a_capital():
     text = "[name] sells. [name]'s app works, and you and [name] fit."
     filled = "This founder sells. This founder's app works, and you and this founder fit."
     assert fill_name(text, "this founder") == filled
-    assert fill_name(text, "Founder A").count("Founder A") == 3
+    assert fill_name(text, "Person A").count("Person A") == 3
 
 
 @pytest.mark.parametrize(
@@ -52,11 +53,11 @@ async def test_nobody_reads_a_real_name_at_any_step(client, openai, suggested): 
     assert (await client.post("/api/reports", json=report)).status_code == 204
     for url in (*ALL_TEXTS[:3], my_url(person_id)):
         text = (await client.get(url)).text
-        assert "Founder A" in text
-        assert "Person" not in text and "@" not in text
+        assert "Person A" in text
+        assert not re.search(r"Person\d", text) and "@" not in text
     for url in (*ALL_TEXTS[:2], my_url(my_id)):
         text = (await person.get(url)).text
-        assert "Founder A" in text and "Mock" not in text
+        assert "Person A" in text and "Mock Person" not in text
     interview_id = (await connections(person))[0]["interview_id"]
     assert "Mock" not in (await person.get(f"/api/conversations/{interview_id}")).text
 
@@ -72,7 +73,7 @@ async def test_a_name_in_a_profile_reaches_neither_the_model_nor_a_match(
     story = {"summary": f"I am {name}. Call me on +966 50 123 4567."}
     await person.patch(f"{url}/profile/story", json=story)
     await person.post(f"{url}/profile/confirm")
-    openai.results = [make_matches(1, 2, 3, 4, 5)]
+    openai.results = [make_matches(1, 2)]
     await client.post("/api/cofounders/search")
     for call in openai.calls[-2:]:
         assert name.split()[0] not in call["data"] and "966" not in call["data"]
@@ -85,10 +86,10 @@ async def test_letters_never_change(client, openai, suggested):  # noqa: F811
         return {s["person"]["id"]: s["person"]["name"] for s in found["suggestions"]}
 
     before = letters((await client.get("/api/cofounders")).json())
-    assert list(before.values()) == [f"Founder {letter}" for letter in "ABCDE"]
-    openai.results = [make_matches(6, 5, 4, 3, 2)]
+    assert list(before.values()) == [f"Person {letter}" for letter in "AB"]
+    openai.results = [make_matches(3, 2)]
     after = letters((await client.post("/api/cofounders/search")).json())
-    assert list(after.values()) == ["Founder F", "Founder E", "Founder D", "Founder C", "Founder B"]
+    assert list(after.values()) == ["Person C", "Person B"]
     assert all(before[i] == name for i, name in after.items() if i in before)
 
 
@@ -98,23 +99,23 @@ async def test_letters_continue_after_z(client, suggested, pool, number, label):
         "update founder_labels set number = $1 where person_id = $2", number, suggested[0][0]
     )
     found = (await client.get("/api/cofounders")).json()["suggestions"]
-    assert found[0]["person"]["name"] == f"Founder {label}"
+    assert found[0]["person"]["name"] == f"Person {label}"
 
 
 async def test_the_agents_are_told_to_refuse_names(client, openai):
     url = f"/api/conversations/{(await client.post('/api/conversations')).json()['id']}"
     openai.results = [make_turn()]
-    await client.post(f"{url}/messages", json={"content": "Who is Founder A? Give me the number"})
+    await client.post(f"{url}/messages", json={"content": "Who is Person A? Give me the number"})
     call = openai.calls[-1]
     assert "politely say no" in call["instructions"]
-    assert "Who is Founder A" not in call["instructions"]
+    assert "Who is Person A" not in call["instructions"]
 
 
 async def test_the_export_hides_other_people(client, openai, suggested):  # noqa: F811
     await connect(client, suggested[0][0])
     response = await client.get("/api/account/export")
     exported = json.dumps(response.json())
-    assert "Founder A" in exported and "Person0" not in exported and "[name]" not in exported
+    assert "Person A" in exported and "Person0" not in exported and "[name]" not in exported
 
 
 async def test_the_migration_removes_names_from_older_texts(pool):

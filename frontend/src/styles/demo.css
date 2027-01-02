@@ -1,4 +1,7 @@
 .demo-bar {
+  position: sticky;
+  top: var(--bar);
+  z-index: 1;
   padding: var(--space-s) var(--gutter);
   font-size: var(--text-small);
 }
@@ -57,6 +60,11 @@
   .demo-bar .small {
     margin-top: 0.5rem;
     font-size: 0.8125rem;
+  }
+
+  /* The bar stays in view, so it only keeps this where the visitor writes to OpenAI. */
+  .page:not(:has(.chat)) > .demo-bar .small {
+    display: none;
   }
 }
 

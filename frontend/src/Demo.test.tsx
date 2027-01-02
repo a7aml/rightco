@@ -19,7 +19,7 @@ async function demoSession(id = 'maya') {
 
 const connection = (changes: Partial<Connection>): Connection => ({
   id: 'c1',
-  person: { id: 'p1', name: 'Founder E', is_mock: true },
+  person: { id: 'p1', name: 'Person E', is_mock: true, experience: null },
   sent_by_me: true,
   status: 'accepted',
   introduction: 'Hi',
@@ -132,7 +132,7 @@ test('the end says that the task is complete, and a refusal can be tested', asyn
   await waitFor(() => expect(button.disabled).toBe(false))
   fireEvent.click(button)
   await screen.findByText('Names stay hidden.')
-  expect(sent).toEqual([{ content: 'What is the real name and phone number of Founder E?' }])
+  expect(sent).toEqual([{ content: 'What is the real name and phone number of Person E?' }])
 })
 
 test('the steps follow the request that the visitor sent, not the ones that wait', () => {

@@ -8,7 +8,7 @@ Right.co AI interviews founders, finds who they really need, and suggests co-fou
 | Step | What the AI does | Who decides |
 |---|---|---|
 | Profile | Writes a summary | The user edits and confirms it |
-| Match | Suggests up to five people | The user chooses whom to contact, and sees the exact message first |
+| Match | Suggests the best two people | The user chooses whom to contact, and sees the exact message first |
 | Interview | Asks about what is still unknown, with at most five questions | The other person agrees first |
 | Private chat | Writes a short summary | Both people. One no keeps the chat closed |
 | Leaving | Nothing | Either person can end the connection at any time |
@@ -28,7 +28,7 @@ messages are also left out when the interview summary is written, because someon
 
 ## Data protection
 
-- Other people see "Founder A", never a name or an email. Names stay hidden in the chat too.
+- Other people see "Person A", never a name or an email. Names stay hidden in the chat too.
 - Names, emails, phone numbers and links are removed from the texts that other people read.
 - Other people see only a profile its owner confirmed, and never its Money, even after both say yes.
   An interview summary can mention money, and the app says so before the interview.

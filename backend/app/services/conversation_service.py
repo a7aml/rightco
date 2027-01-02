@@ -239,10 +239,9 @@ async def _add_changes(conn: asyncpg.Connection, messages: list[Message], status
 async def _suggest_answer(
     conn: asyncpg.Connection, conversation_id: UUID, messages: list[Message]
 ) -> None:
-    """Put a ready answer on the last question."""
-    if messages:
-        is_interview = await conversation_model.is_interview(conn, conversation_id)
-        messages[-1].suggested_answer = demo_answers.suggest(messages, is_interview)
+    """Put a ready answer on the last question. Maya is never the one who is interviewed."""
+    if messages and not await conversation_model.is_interview(conn, conversation_id):
+        messages[-1].suggested_answer = demo_answers.suggest(messages)
 
 
 def _status_after(turn: AgentTurn) -> Status:
