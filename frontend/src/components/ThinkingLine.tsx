@@ -1,7 +1,7 @@
-export function ThinkingLine({ label }: { label: string }) {
+export function ThinkingLine({ label, visible = false }: { label: string; visible?: boolean }) {
   return (
     <p className="thinking">
-      <span className="sr-only">{label}</span>
+      <span className={visible ? undefined : 'sr-only'}>{label}</span>
       <i />
       <i />
       <i />

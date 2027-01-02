@@ -1,6 +1,7 @@
 import { Mic } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, SubmitEvent } from 'react'
+import { useIsDemo } from '../demo'
 
 export const MAX_LENGTH = 4000
 
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function Composer({ draft, locked, savingNotes, failed, onSend, onOpenVoice }: Props) {
+  const isDemo = useIsDemo()
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -61,7 +63,17 @@ export function Composer({ draft, locked, savingNotes, failed, onSend, onOpenVoi
           onChange={({ target }) => draft.setText(() => target.value)}
           onKeyDown={handleKeyDown}
         />
-        {onOpenVoice && (
+        {onOpenVoice && isDemo && (
+          <button
+            className="voice-button"
+            type="button"
+            aria-label="Voice is available in the full version"
+            aria-disabled
+          >
+            <Mic />
+          </button>
+        )}
+        {onOpenVoice && !isDemo && (
           <button
             className="voice-button"
             type="button"

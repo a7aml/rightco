@@ -5,10 +5,31 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Right.co is an AI agent that helps early-stage founders find the co-founder they really need. Try the demo: no login, about 5 minutes." />
     <title>Right.co</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Everybody sees this text until the app has loaded, and it stays when JavaScript is off. -->
+    <div id="root">
+      <main class="loading">
+        <h1>Right.co: find the co-founder you actually need</h1>
+        <p>
+          Right.co is an AI agent that helps early-stage founders find the co-founder they really need.
+          Try the demo: no login, about 5 minutes. You will play Maya, a sample founder.
+        </p>
+        <p><a class="primary" href="/demo">Try the demo</a></p>
+        <h2>How the demo works</h2>
+        <ol>
+          <li>1. Interview: the agent asks Maya at most 5 questions. Click “Use Maya’s answer”, then “Send”.</li>
+          <li>2. Profile: compare what Maya asked for with what she really needs. Click “Confirm my profile”.</li>
+          <li>3. Matches: click “Search”, open one profile, then click “Connect”.</li>
+          <li>4. Questions: the agent asks the other person what is still unknown.</li>
+          <li>5. Both say yes: read the summary and click “Yes, let’s talk”. You then see “Task complete”.</li>
+        </ol>
+        <p>All people in the demo are sample data, and names stay hidden.</p>
+        <noscript><p>The demo itself needs JavaScript.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

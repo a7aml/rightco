@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Try Right.co without a login, in about 5 minutes. You play Maya, a sample founder." />
+    <title>Right.co demo</title>
+  </head>
+  <body>
+    <!-- Everybody sees this text until the app has loaded, and it stays when JavaScript is off. -->
+    <div id="root">
+      <main class="loading">
+        <h1>Right.co demo</h1>
+        <p>You play Maya, a sample founder. Your demo starts in a few seconds, without a login.</p>
+        <p>This is a demo. Your answers go to OpenAI. Please do not write private information.</p>
+        <h2>Complete the task in 5 steps</h2>
+        <ol>
+          <li>1. Interview: the agent asks Maya at most 5 questions. Click “Use Maya’s answer”, then “Send”.</li>
+          <li>2. Profile: compare what Maya asked for with what she really needs. Click “Confirm my profile”.</li>
+          <li>3. Matches: click “Search”, open one profile, then click “Connect”.</li>
+          <li>4. Questions: the agent asks the other person what is still unknown.</li>
+          <li>5. Both say yes: read the summary and click “Yes, let’s talk”. You then see “Task complete”.</li>
+        </ol>
+        <p>All people in the demo are sample data, and names stay hidden.</p>
+        <noscript><p>The demo itself needs JavaScript.</p></noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

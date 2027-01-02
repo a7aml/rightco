@@ -1,0 +1,119 @@
+.demo-bar {
+  padding: var(--space-s) var(--gutter);
+  font-size: var(--text-small);
+}
+
+.demo-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem var(--space-s);
+}
+
+.demo-now p {
+  flex: 1 1 16rem;
+}
+
+.demo-bar .link {
+  gap: 0.5rem;
+  background: var(--white);
+}
+
+.demo-bar ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-m);
+  margin: 0.25rem 0;
+}
+
+.demo-bar [aria-current] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.demo-bar .passed {
+  opacity: 0.75;
+}
+
+/* Phones need the room. The current step is already written above the list. */
+@media (max-width: 39.99rem) {
+  .demo-bar ol {
+    display: none;
+  }
+
+  .demo-bar {
+    line-height: 1.4;
+  }
+
+  .demo-now p {
+    flex-basis: 100%;
+  }
+
+  .demo-bar .link {
+    padding: 0 0.625rem;
+  }
+
+  .demo-bar .small {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* A chat fills what the bar leaves, so the message box stays in view. */
+.page:has(> .demo-bar):has(.chat, .chats-page) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--bar));
+}
+
+.demo-bar ~ :is(.chat, .chats-page) {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.task-complete {
+  display: grid;
+  gap: var(--space-s);
+  margin: var(--space-m) var(--gutter) 0;
+  border: 2px solid var(--navy);
+}
+
+.task-complete h2 {
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+
+.asked {
+  margin-bottom: var(--space-m);
+}
+
+.asked li {
+  padding: var(--space-s) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Not really disabled, because a disabled button shows nothing on hover. */
+.voice-button[aria-disabled] {
+  position: relative;
+  cursor: not-allowed;
+}
+
+.voice-button[aria-disabled] .lucide {
+  opacity: 0.5;
+}
+
+.voice-button[aria-disabled]:is(:hover, :focus)::after {
+  content: attr(aria-label);
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  bottom: calc(100% + 0.5rem);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  color: var(--white);
+  background: var(--navy);
+}

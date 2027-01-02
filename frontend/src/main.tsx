@@ -12,6 +12,7 @@ import './styles/cofounders.css'
 import './styles/voice.css'
 import './styles/sidebar.css'
 import './styles/safety.css'
+import './styles/demo.css'
 import './styles/motion.css'
 import App from './App.tsx'
 

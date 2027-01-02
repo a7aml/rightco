@@ -20,6 +20,8 @@ export interface Message {
   content: string
   changes?: ProfileChange[]
   handover?: Handover | 'none'
+  /** Only in the demo: what the sample founder Maya could answer. */
+  suggested_answer?: string | null
   /** Only known in a private chat between two people. */
   created_at?: string
 }

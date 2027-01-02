@@ -18,12 +18,19 @@ const TITLES: Record<Page, string> = {
 }
 
 /** The navigation around every page of a logged-in user. */
-export function AppShell({ children, ...props }: NavigationProps & { children: ReactNode }) {
+export function AppShell({
+  children,
+  banner,
+  ...props
+}: NavigationProps & { children: ReactNode; banner?: ReactNode }) {
   const isTablet = useMedia(TABLET)
   return (
     <div className="shell">
       {isTablet ? <SideNavigation {...props} /> : <PhoneBar {...props} />}
-      <div className="page">{children}</div>
+      <div className="page">
+        {banner}
+        {children}
+      </div>
     </div>
   )
 }

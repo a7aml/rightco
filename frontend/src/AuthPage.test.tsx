@@ -33,7 +33,7 @@ test('a visitor signs up and lands in the conversation', async () => {
   render(<App />)
   await screen.findByRole('button', { name: 'Log in' })
   expect(calls).toEqual([REFRESH])
-  await click('Start talking')
+  await click('Create an account')
   type('Name', 'Mock Person')
   type('Email', ' mock@example.com ')
   type('Password', 'mock horse battery staple')
