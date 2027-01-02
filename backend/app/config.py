@@ -65,11 +65,11 @@ class Settings(BaseSettings):
             raise ValueError("OPENAI_TRANSCRIBE_MODEL has no price in app/services/prices.py")
         return self
 
-    @model_validator(mode="after")
-    def require_reserve_within_limit(self) -> "Settings":
-        if self.demo_reserved_usd > self.daily_spend_limit_usd:
-            raise ValueError("DEMO_RESERVED_USD cannot be more than DAILY_SPEND_LIMIT_USD")
-        return self
+    @property
+    def account_spend_limit_usd(self) -> Decimal:
+        """What is left for accounts. With a low limit, the demo never takes more than half."""
+        reserved = min(self.demo_reserved_usd, self.daily_spend_limit_usd / 2)
+        return self.daily_spend_limit_usd - reserved
 
     @property
     def allowed_origins(self) -> list[str]:

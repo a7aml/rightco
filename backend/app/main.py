@@ -53,10 +53,9 @@ def create_openai(
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     app.state.pool = await create_pool(settings.database_url.get_secret_value())
-    limit = settings.daily_spend_limit_usd
     # Everyone shares one daily total, but only the demo may spend the last part of it.
-    app.state.openai = create_openai(settings, app.state.pool, limit - settings.demo_reserved_usd)
-    app.state.demo_openai = create_openai(settings, app.state.pool, limit)
+    app.state.openai = create_openai(settings, app.state.pool, settings.account_spend_limit_usd)
+    app.state.demo_openai = create_openai(settings, app.state.pool, settings.daily_spend_limit_usd)
     yield
     await app.state.openai.close()
     await app.state.demo_openai.close()

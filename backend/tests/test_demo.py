@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from app.config import Settings, get_settings
@@ -103,10 +105,11 @@ async def test_the_budget_of_one_demo_covers_every_openai_call(
     assert len(openai.calls) == 1
 
 
-def test_the_reserve_cannot_be_more_than_the_limit(monkeypatch):
-    monkeypatch.setenv("DEMO_RESERVED_USD", "5")
-    with pytest.raises(ValueError, match="DEMO_RESERVED_USD"):
-        Settings(_env_file=None)
+@pytest.mark.parametrize(("limit", "accounts"), [("2", "1"), ("0.30", "0.15"), ("0", "0")])
+def test_the_demo_has_a_reserve_but_never_takes_everything(monkeypatch, limit, accounts):
+    monkeypatch.setenv("DAILY_SPEND_LIMIT_USD", limit)
+    monkeypatch.setenv("DEMO_RESERVED_USD", "1")
+    assert Settings(_env_file=None).account_spend_limit_usd == Decimal(accounts)
 
 
 async def test_maya_has_an_answer_for_every_question(visitor, openai, samples):
