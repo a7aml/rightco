@@ -16,7 +16,9 @@ export function UnderstandingPanel({ profile, fresh, settle, error, retry }: Pro
       {profile && (
         <div className="progress">
           <p>
-            {understood} of {TOPIC_LABELS.length} understood
+            {profile.status === 'completed'
+              ? 'Enough to start'
+              : `${understood} of ${TOPIC_LABELS.length} understood`}
           </p>
           <progress value={understood} max={TOPIC_LABELS.length} aria-label="Topics understood" />
         </div>

@@ -71,6 +71,7 @@ export function PersonOverview(props: Props) {
               <h2 className="person">
                 <PersonName person={overview.person} />
               </h2>
+              {overview.person.experience && <p>{overview.person.experience}</p>}
               {overview.is_updating && (
                 <p className="muted small">{name} is updating this profile</p>
               )}

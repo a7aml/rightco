@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Suggestion } from '../api/cofounders'
-import { Avatar } from './Avatar'
-import { PersonName } from './PersonName'
+import { PersonHead } from './PersonHead'
 import { StillUnknown } from './StillUnknown'
 import { ThinkingLine } from './ThinkingLine'
 
@@ -30,12 +29,7 @@ export function SuggestionList({ suggestions, searching, children }: Props) {
         <ol className="cards">
           {suggestions.map(({ person, reason, concern }) => (
             <li key={person.id} className="card">
-              <div className="person-head">
-                <Avatar name={person.name} />
-                <h3>
-                  <PersonName person={person} />
-                </h3>
-              </div>
+              <PersonHead person={person} heading="h3" />
               <p>{reason}</p>
               <StillUnknown text={concern} />
               <a

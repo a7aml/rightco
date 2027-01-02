@@ -95,6 +95,12 @@ test('the panel shows eight topics and marks only what is new', async () => {
   expect(panel.getByText('You will see this when we finish.')).toBeTruthy()
 })
 
+test('the panel says that it knows enough when the interview is over', async () => {
+  await openChat({ [PROFILE]: () => Response.json(makeProfile('completed')) })
+  await screen.findByText('Enough to start')
+  expect(screen.queryByText(/of 8 understood/)).toBeNull()
+})
+
 test('a failed panel keeps the chat usable and can be tried again', async () => {
   const server = await openChat({
     [PROFILE]: () => Response.json({ error: 'No panel.' }, { status: 500 }),

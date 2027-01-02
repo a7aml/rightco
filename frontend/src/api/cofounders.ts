@@ -3,9 +3,11 @@ import type { TopicName } from './profile'
 
 export interface Person {
   id: string
-  /** A letter such as "Founder A". The real name never leaves the backend. */
+  /** A letter such as "Person A". The real name never leaves the backend. */
   name: string
   is_mock: boolean
+  /** Where a Sample person worked, and whether this is a first project. */
+  experience: string | null
 }
 
 export interface Suggestion {

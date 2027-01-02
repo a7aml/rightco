@@ -9,7 +9,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
       <ul>
         <li>Your name and email, and your password in a form that nobody can read.</li>
         <li>Your chats with Right.co AI, and the profile and notes that come from those chats.</li>
-        <li>Your matches, connections, interviews and messages to other founders.</li>
+        <li>Your matches, connections, interviews and messages to other people.</li>
         <li>The reports you send to us.</li>
       </ul>
     ),
@@ -20,7 +20,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
       <ul>
         <li>
           Your matches and connections can read the profile you confirmed, except Money. They see a
-          letter, such as Founder A, and never your name or email.
+          letter, such as Person A, and never your name or email.
         </li>
         <li>
           Nobody else can read Money. If you agree to an interview, its short summary can include
@@ -47,7 +47,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         </p>
         <ul>
           <li>
-            We do not send your email, your password, or your private chats with other founders.
+            We do not send your email, your password, or your private chats with other people.
           </li>
           <li>
             We leave Money out when we compare people. We remove your name, and the phone numbers and

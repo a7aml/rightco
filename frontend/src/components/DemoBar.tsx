@@ -7,12 +7,10 @@ import { ErrorNotice } from './ErrorNotice'
 
 interface Props {
   progress: Progress
-  /** Founders who wait for an answer from the visitor. */
-  waiting: number
 }
 
 /** Shows a visitor of the demo where they are, what to do next, and how to begin again. */
-export function DemoBar({ progress, waiting }: Props) {
+export function DemoBar({ progress }: Props) {
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { step, href, done } = progress
@@ -40,11 +38,6 @@ export function DemoBar({ progress, waiting }: Props) {
         {location.hash !== href && (
           <a className="link" href={href}>
             {done ? 'See the result' : 'Go to this step'}
-          </a>
-        )}
-        {waiting > 0 && (
-          <a className="link" href="#connections">
-            {waiting} {waiting === 1 ? 'request' : 'requests'} for Maya
           </a>
         )}
         <button className="link" onClick={startAgain} disabled={starting}>

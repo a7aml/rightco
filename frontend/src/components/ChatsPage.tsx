@@ -49,7 +49,7 @@ export function ChatsPage({ state, drafts, openId }: Props) {
       <main className="page-body">
         <h1>Chats</h1>
         <Missing href="#find" action="Find a co-founder" title="No chats yet">
-          When you and another founder both say yes, you can write to each other here.
+          When you and another person both say yes, you can write to each other here.
         </Missing>
       </main>
     )

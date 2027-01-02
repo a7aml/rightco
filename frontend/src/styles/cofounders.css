@@ -19,6 +19,11 @@
   line-height: 1.3;
 }
 
+.experience {
+  margin: 0.5rem 0;
+  font-weight: 500;
+}
+
 .person-head .person {
   font-size: var(--text-title);
   line-height: 1.15;

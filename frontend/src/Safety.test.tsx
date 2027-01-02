@@ -6,13 +6,13 @@ import { GREETING, conversation, failure, mockServer, resetBrowser, session } fr
 
 const connection: Connection = {
   id: 'c1',
-  person: { id: 'p1', name: 'Founder A', is_mock: true },
+  person: { id: 'p1', name: 'Person A', is_mock: true, experience: null },
   sent_by_me: true,
   status: 'accepted',
   introduction: 'Hello.',
   user_brings: null,
   person_brings: null,
-  project: 'Founder A sells ovens.',
+  project: 'Person A sells ovens.',
   is_updating: false,
   interview_id: null,
   result: null,
@@ -24,7 +24,7 @@ const report = {
   id: 7,
   category: 'person',
   details: '<img src=x onerror=alert(1)>',
-  person_name: 'Founder A',
+  person_name: 'Person A',
   status: 'received',
   answer: '',
   created_at,
@@ -113,8 +113,8 @@ test('ending a connection asks first and then closes it', async () => {
   expect(calls).not.toContain('POST /connections/c1/end')
   await click('End connection')
   await screen.findByText('Connection ended')
-  screen.getByRole('link', { name: 'Report a problem: Founder A' })
-  expect(screen.queryByRole('link', { name: 'Open chat: Founder A' })).toBeNull()
+  screen.getByRole('link', { name: 'Report a problem: Person A' })
+  expect(screen.queryByRole('link', { name: 'Open chat: Person A' })).toBeNull()
 })
 
 test('the fixed text and the way to a person come from the app, not the AI', async () => {
