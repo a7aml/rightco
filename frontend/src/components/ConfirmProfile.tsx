@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { messageOf } from '../errors'
 import { ErrorNotice } from './ErrorNotice'
 import { SharedPreview } from './SharedPreview'
+import { ThinkingLine } from './ThinkingLine'
 
 interface Props {
   confirmed: boolean
@@ -37,6 +38,9 @@ export function ConfirmProfile({ confirmed, editing, onConfirm }: Props) {
         )}
         {!confirmed && editing && <p>Save or cancel your edit before you confirm.</p>}
       </div>
+      {saving && (
+        <ThinkingLine label="Writing what your matches will read. This takes about 10 seconds." visible />
+      )}
       {error && <ErrorNotice message={error} />}
       {confirmed && (
         <div className="choices">

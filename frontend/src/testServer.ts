@@ -31,7 +31,7 @@ export function makeProfile(
 export const session = (token = 'token', id = 'mock-user', testMode = false, isAdmin = false) =>
   Response.json({
     access_token: token,
-    user: { id, name: 'Mock Person', email: 'mock@example.com', is_admin: isAdmin },
+    user: { id, name: 'Mock Person', email: 'mock@example.com', is_admin: isAdmin, is_demo: false },
     test_mode: testMode,
   })
 
@@ -82,6 +82,7 @@ export async function chatIsReady() {
 export function resetBrowser({ wide = true, hash = '' } = {}) {
   setSession(null)
   localStorage.clear()
+  sessionStorage.clear()
   // New versions of Chrome return a promise, which a React effect must not return.
   vi.stubGlobal('scrollTo', () => Promise.resolve())
   // The test browser has no layout and no dialogs.

@@ -27,10 +27,10 @@ const STEPS = [
     preview: (
       <>
         <MessageBubble role="agent">
-          <p>How did you get twelve bakeries to try it?</p>
+          <p>How did you get 14 cafes to try it?</p>
         </MessageBubble>
         <MessageBubble role="user">
-          <p>I walked in and asked. I hated every minute.</p>
+          <p>I walked in and asked. I never asked anyone to pay, because I hate selling.</p>
         </MessageBubble>
       </>
     ),
@@ -46,7 +46,7 @@ const STEPS = [
         </dd>
         <dt>Real need</dt>
         <dd>
-          <mark>Someone who can sell to bakeries, so you can keep building.</mark>
+          <mark>Someone who can sell to cafes, so you can keep building.</mark>
         </dd>
       </dl>
     ),
@@ -57,9 +57,9 @@ const STEPS = [
     preview: (
       <dl className="preview-list">
         <dt>Commitment</dt>
-        <dd>You work on it full-time and can do so for a year.</dd>
+        <dd>You work on it 20 hours a week and can do so for a year.</dd>
         <dt>Money</dt>
-        <dd>You have a year of savings and want an equal split.</dd>
+        <dd>You have savings for 8 months and want an equal split.</dd>
       </dl>
     ),
   },
@@ -79,13 +79,13 @@ export function LandingSections({ action }: { action: ReactNode }) {
         </div>
         <dl className="contrast">
           <div>
-            <dt>What a Sample founder asked for</dt>
+            <dt>What Maya, a sample founder, asked for</dt>
             <dd>
-              A technical <span className="nowrap">co-founder</span>
+              A second developer
             </dd>
           </div>
           <div>
-            <dt>What this founder really needs</dt>
+            <dt>What Maya really needs</dt>
             <dd>
               <mark>Someone who can sell</mark>
             </dd>

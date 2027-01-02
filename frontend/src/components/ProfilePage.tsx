@@ -1,6 +1,7 @@
 import { BookOpen, CalendarClock, Hammer, Handshake, Target, Wallet, Wrench } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useIsDemo } from '../demo'
 import { describeMissing, findTopic, labelOf } from '../api/profile'
 import type { Profile, TopicName } from '../api/profile'
 import type { ConversationState } from '../hooks/useConversation'
@@ -33,6 +34,7 @@ interface Props {
 }
 
 export function ProfilePage({ chat, state, drafts, userName, reveal }: Props) {
+  const isDemo = useIsDemo()
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => main.current?.focus({ preventScroll: true }), [])
@@ -106,7 +108,8 @@ export function ProfilePage({ chat, state, drafts, userName, reveal }: Props) {
           )
         }}
       </LoadedProfile>
-      <AccountData />
+      {/* A demo account has no password, and is deleted by itself. */}
+      {!isDemo && <AccountData />}
     </main>
   )
 }

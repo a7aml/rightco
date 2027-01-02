@@ -1,0 +1,47 @@
+{
+  "chat": {
+    "sender": "mock.chloe.dubois@example.com",
+    "introduction": "This founder is designing a tool that helps small brands plan their packaging. You build whole products alone, so you could turn the design into a working tool.",
+    "sender_brings": "A finished design and close contact with small brands",
+    "receiver_brings": "A builder who can take a product from the first screen to real users",
+    "alignment": "partly",
+    "sender_summary": "[name] has built a whole product alone and answers questions openly. The biggest risk is time, because [name] also works on another idea.",
+    "receiver_summary": "[name] knows small brands well and has a clear design. The biggest risk is time, because you also work on your own idea.",
+    "messages": [
+      ["sender", 50, "Hi! I read that 14 cafes tested your app. How did you find the first one?"],
+      ["receiver", 48, "I walked in and asked if I could watch them count their stock. They said yes."],
+      ["sender", 30, "I love that. I do the same with small brands, but with boxes and labels."],
+      ["sender", 3, "Would you look at my packaging design this week and tell me what is hard to build?"]
+    ],
+    "unread": 2
+  },
+  "requests": [
+    {
+      "sender": "mock.sara.nilsen@example.com",
+      "introduction": "This founder has an idea for a supplier price checker for small food shops, and 20 owners want it. You already build software for small cafes, so the two could fit well.",
+      "sender_brings": "20 shop owners who said they want the product",
+      "receiver_brings": "A working app for small food businesses",
+      "concern": "[name] already works on another app, so it is unknown how many hours are left.",
+      "question": "Walk me through a normal week. How many hours could you give to a second project, and what would you have to stop?",
+      "answer": "I have a bank job and give about 20 hours a week to my cafe app. I could start with 5 hours, and give more if both products become one."
+    },
+    {
+      "sender": "mock.carlos.mendez@example.com",
+      "introduction": "This founder wants an app that plans kitchen shifts, and 10 chefs tested a paper version. You know how cafes work from the inside, and you can build it.",
+      "sender_brings": "10 chefs who already tested the plan on paper",
+      "receiver_brings": "Experience in a cafe, and an app built alone",
+      "concern": "[name] has built alone so far, so it is unknown how [name] decides together with someone else.",
+      "question": "Imagine the chefs want a feature that you think is a mistake. What would you do, and who should decide?",
+      "answer": "I would build the smallest version and show it to two chefs. If they use it every day, I was wrong. I like direct feedback, so tell me early."
+    },
+    {
+      "sender": "mock.nadia.karimi@example.com",
+      "introduction": "This founder has templates that 25 small companies use. You can turn an idea into a product that people use alone, which is what the templates need next.",
+      "sender_brings": "25 small companies that already use the templates",
+      "receiver_brings": "A builder who can turn templates into a product",
+      "concern": "[name] has never charged a customer, so it is unknown if [name] is comfortable with a product that people pay for.",
+      "question": "Tell me about a time when you could have asked someone to pay. What did you do, and what would you do today?",
+      "answer": "14 cafes tested my app, and I never asked one of them to pay, because I hate selling. Today I would want a co-founder who asks, while I build."
+    }
+  ]
+}

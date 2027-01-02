@@ -38,7 +38,7 @@ async def sign_up(pool: asyncpg.Pool, request: SignupRequest, ip: str) -> Tokens
         user_id = await user_model.create_user(conn, request.name, request.email, password_hash)
         if user_id is None:
             raise AppError(409, "An account with this email already exists. Please log in.")
-        return await _start_login(conn, User(id=user_id, name=request.name, email=request.email))
+        return await start_login(conn, User(id=user_id, name=request.name, email=request.email))
 
 
 async def log_in(pool: asyncpg.Pool, request: LoginRequest, ip: str) -> Tokens:
@@ -54,7 +54,7 @@ async def log_in(pool: asyncpg.Pool, request: LoginRequest, ip: str) -> Tokens:
         raise AppError(401, "The email or password is wrong.")
     async with pool.acquire() as conn, conn.transaction():
         await login_model.delete_expired_logins(conn, user.id)
-        return await _start_login(conn, user)
+        return await start_login(conn, user)
 
 
 async def refresh(pool: asyncpg.Pool, refresh_token: str | None, ip: str) -> Tokens:
@@ -104,7 +104,7 @@ async def _rotate(conn: asyncpg.Connection, token_hash: bytes) -> Tokens | None:
     return None
 
 
-async def _start_login(conn: asyncpg.Connection, user: User) -> Tokens:
+async def start_login(conn: asyncpg.Connection, user: User) -> Tokens:
     return await _issue_tokens(conn, await login_model.create_login(conn, user.id), user)
 
 

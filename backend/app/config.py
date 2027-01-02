@@ -25,7 +25,9 @@ class Settings(BaseSettings):
     # Free scripted answers instead of OpenAI, for testing by hand.
     mock_ai: bool = False
     # For all users together. A new day starts at midnight UTC.
-    daily_spend_limit_usd: Decimal = Field(default=Decimal("0.30"), ge=0)
+    daily_spend_limit_usd: Decimal = Field(default=Decimal("2.00"), ge=0)
+    # The part of the daily limit that only visitors of the demo can use.
+    demo_reserved_usd: Decimal = Field(default=Decimal("1.00"), ge=0)
     # Sample people agree, answer and say yes by themselves. Off lets a person play their part.
     sample_people_answer: bool = True
     database_url: SecretStr = Field(min_length=1)
@@ -62,6 +64,12 @@ class Settings(BaseSettings):
         if self.openai_transcribe_model not in AUDIO_PRICES_PER_MINUTE:
             raise ValueError("OPENAI_TRANSCRIBE_MODEL has no price in app/services/prices.py")
         return self
+
+    @property
+    def account_spend_limit_usd(self) -> Decimal:
+        """What is left for accounts. With a low limit, the demo never takes more than half."""
+        reserved = min(self.demo_reserved_usd, self.daily_spend_limit_usd / 2)
+        return self.daily_spend_limit_usd - reserved
 
     @property
     def allowed_origins(self) -> list[str]:

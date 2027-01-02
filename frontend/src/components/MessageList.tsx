@@ -124,7 +124,7 @@ export function MessageList(props: Props) {
       {thinking && (
         // Screen readers get the finished message instead of every piece of it.
         <MessageBubble role="agent" hidden={partialReply !== ''} rises>
-          {partialReply ? <p>{partialReply}</p> : <ThinkingLine label="is thinking" />}
+          {partialReply ? <p>{partialReply}</p> : <ThinkingLine label="Thinking. This takes a few seconds." visible />}
         </MessageBubble>
       )}
     </div>

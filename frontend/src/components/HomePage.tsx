@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { forgetDemo } from '../demo'
 import { Headline } from './Headline'
 import { LandingSections } from './LandingSections'
 import { SampleConversation } from './SampleConversation'
@@ -13,9 +14,15 @@ interface Props {
 
 export function HomePage({ loading, onOpen, account, notice }: Props) {
   const action = (
-    <button className="primary" onClick={onOpen} disabled={loading}>
-      Start talking
-    </button>
+    <div className="choices">
+      {/* A real link, so it also works before the page has finished loading. */}
+      <a className="primary" href="/demo" onClick={forgetDemo}>
+        Try the demo
+      </a>
+      <button className="link" onClick={onOpen} disabled={loading}>
+        Create an account
+      </button>
+    </div>
   )
 
   return (
@@ -29,8 +36,8 @@ export function HomePage({ loading, onOpen, account, notice }: Props) {
           <div>
             <Headline />
             <p className="lead">
-              Talk to Right.co AI. It gets to know you, challenges your thinking, and shows you who you
-              really need.
+              Right.co is an AI agent that helps early-stage founders find the co-founder they really
+              need. Try the demo: no login, about 5 minutes. You will play Maya, a sample founder.
             </p>
             {action}
             {notice}

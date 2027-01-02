@@ -12,6 +12,7 @@ os.environ.update(
     OPENAI_TRANSCRIBE_MODEL="gpt-transcribe",
     MOCK_AI="false",
     DAILY_SPEND_LIMIT_USD="0.30",
+    DEMO_RESERVED_USD="0",
     # Most tests play both people. The tests of Sample people turn this on.
     SAMPLE_PEOPLE_ANSWER="false",
     DATABASE_URL="postgresql://unused",
@@ -159,7 +160,7 @@ async def pool() -> AsyncIterator[asyncpg.Pool]:
 async def visitor(pool: asyncpg.Pool, openai: FakeOpenAI) -> AsyncIterator[httpx2.AsyncClient]:
     """Our frontend, before logging in."""
     app.state.pool = pool
-    app.state.openai = openai
+    app.state.openai = app.state.demo_openai = openai
     async with new_browser() as browser:
         yield browser
 

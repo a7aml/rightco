@@ -11,6 +11,7 @@ from app.routes.dependencies import (
     limit_searches,
 )
 from app.schemas.cofounder import Cofounders, ConnectRequest, Overview
+from app.schemas.interview import SampleTurn
 from app.schemas.shared_profile import SharedProfile
 from app.services import connection_service, profile_service, sample_service, search_service
 
@@ -67,6 +68,13 @@ async def answer_for_sample(
     connection_id: UUID, pool: Pool, openai: OpenAI, user_id: UserId
 ) -> None:
     await sample_service.answer(pool, openai, user_id, connection_id)
+
+
+@router.get("/connections/{connection_id}/sample-interview")
+async def get_sample_interview(
+    connection_id: UUID, pool: Pool, user_id: UserId
+) -> list[SampleTurn]:
+    return await sample_service.load_interview(pool, user_id, connection_id)
 
 
 @router.post(

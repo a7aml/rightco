@@ -43,7 +43,7 @@ accepted (16).** The rows about names, money, the two yeses and Sample people we
 
 | Check | Result |
 |---|---|
-| Every endpoint needs a token, except signup, login, refresh and logout | OK. A test fails if a new endpoint is not listed |
+| Every endpoint needs a token, except signup, login, refresh, logout and starting a demo. A demo is a temporary account without a password, deleted after 7 days | OK. A test fails if a new endpoint is not listed |
 | Every request checks who owns the data, and answers 404 for others | OK |
 | An ended connection stays ended | **Fixed (15)** |
 | After a request is declined, its sender can still read the profile without money | Accept (16) |
@@ -68,6 +68,7 @@ accepted (16).** The rows about names, money, the two yeses and Sample people we
 | Check | Result |
 |---|---|
 | Signup, login and refresh, by IP and account | OK |
+| Demo: 10 starts per IP and 40 AI calls per demo, each day | OK |
 | AI messages, recordings, searches and confirmations, by user | OK |
 | Private messages, reports, downloads and deletion, by user | OK |
 | Other changes, such as profile edits and connection answers | **Fixed (9)** |

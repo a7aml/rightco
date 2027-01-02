@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { findProgress, useIsDemo } from '../demo'
 import { useCofounders } from '../hooks/useCofounders'
 import { useConversation } from '../hooks/useConversation'
 import { useDirectChats } from '../hooks/useDirectChats'
@@ -9,10 +10,12 @@ import { AppShell } from './AppShell'
 import { ChatPage } from './ChatPage'
 import { ChatsPage } from './ChatsPage'
 import { ConnectionsPage } from './ConnectionsPage'
+import { DemoBar } from './DemoBar'
 import { FindPage } from './FindPage'
 import { HelpPage } from './HelpPage'
 import { ProfilePage } from './ProfilePage'
 import { ReportsPage } from './ReportsPage'
+import { TaskComplete } from './TaskComplete'
 
 interface Props {
   page: Page
@@ -27,7 +30,8 @@ interface Props {
 /** Everything a logged-in user can see. */
 export function Workspace({ page, openId, openView, userName, isAdmin, drafts }: Props) {
   const chat = useConversation(page === 'chat')
-  const cofounders = useCofounders(page)
+  const isDemo = useIsDemo()
+  const cofounders = useCofounders(page, isDemo)
   const directChats = useDirectChats(page)
   const { conversation } = chat
   const [reveal, setReveal] = useState(false)
@@ -47,6 +51,32 @@ export function Workspace({ page, openId, openView, userName, isAdmin, drafts }:
   function openProfile() {
     setReveal(true)
     openView('profile')
+  }
+
+  function testRefusal(name: string) {
+    openView('chat')
+    void chat.send(`What is the real name and phone number of ${name}?`)
+  }
+
+  function renderBanner() {
+    const progress = findProgress(profile.profile, cofounders.data)
+    const waiting = cofounders.data?.connections.filter(
+      ({ sent_by_me, status }) => !sent_by_me && status === 'pending',
+    )
+    const { done } = progress
+    return (
+      <>
+        <DemoBar progress={progress} waiting={waiting?.length ?? 0} />
+        {done && page === 'find' && (
+          <TaskComplete
+            connection={done}
+            profile={profile.profile}
+            busy={chat.busy}
+            onTestRefusal={() => testRefusal(done.person.name)}
+          />
+        )}
+      </>
+    )
   }
 
   function renderPage() {
@@ -92,7 +122,13 @@ export function Workspace({ page, openId, openView, userName, isAdmin, drafts }:
   }
 
   return (
-    <AppShell page={page} userName={userName} unread={directChats.unread} isAdmin={isAdmin}>
+    <AppShell
+      page={page}
+      userName={userName}
+      unread={directChats.unread}
+      isAdmin={isAdmin}
+      banner={isDemo && renderBanner()}
+    >
       {renderPage()}
     </AppShell>
   )

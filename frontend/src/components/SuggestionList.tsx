@@ -23,7 +23,7 @@ export function SuggestionList({ suggestions, searching, children }: Props) {
       )}
       {searching ? (
         <>
-          <p className="muted">Reading every profile. This can take a minute.</p>
+          <p className="muted">Reading every profile. This takes about 30 seconds.</p>
           <ThinkingLine label="Searching" />
         </>
       ) : (

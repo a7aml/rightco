@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { Connection, RequestAction } from '../api/cofounders'
+import { AgentQuestions } from './AgentQuestions'
 import { InterviewResult } from './InterviewResult'
 import { ThinkingLine } from './ThinkingLine'
 
@@ -27,6 +28,9 @@ export function RequestPanel(props: Props) {
 
   return (
     <section className="card finish">
+      {result && sent_by_me && person.is_mock && (
+        <AgentQuestions connectionId={connection.id} name={name} />
+      )}
       {result && <InterviewResult result={result} />}
       {mustAnswer && (
         <>
@@ -34,7 +38,7 @@ export function RequestPanel(props: Props) {
           <blockquote>{introduction}</blockquote>
           <p>
             If you agree, Right.co AI asks you 5 questions at most, by text or voice. You and {name}{' '}
-            both get a very short summary, which can include what you say about money. A private chat
+            both get a very short summary, which never includes an amount of money. A private chat
             opens only if you both say yes.
           </p>
           <div className="choices">
@@ -66,9 +70,12 @@ export function RequestPanel(props: Props) {
       {!mustAnswer && !mustDecide && <p role="status">{describe(connection)}</p>}
       {answers_itself && (
         <>
-          <p className="muted">{name} is a Sample person, so the app answers. It can take a minute.</p>
+          <p className="muted">{name} is a Sample person, so the app answers.</p>
           {busy ? (
-            <ThinkingLine label={`${name} is answering`} />
+            <ThinkingLine
+              label={`Right.co is asking ${name}. This takes about 20 seconds.`}
+              visible
+            />
           ) : (
             <button className="primary" onClick={onAskSample}>
               Get the answers

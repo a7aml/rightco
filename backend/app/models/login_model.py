@@ -14,7 +14,7 @@ async def lock_login(conn: asyncpg.Connection, token_hash: bytes) -> tuple[UUID,
     """Find the login a refresh token belongs to, and make other requests for it wait."""
     row = await conn.fetchrow(
         """
-        select l.id as login_id, u.id, u.name, u.email, u.is_admin
+        select l.id as login_id, u.id, u.name, u.email, u.is_admin, u.is_demo
         from logins l join users u on u.id = l.user_id
         where l.id = (select login_id from refresh_tokens where token_hash = $1)
         for update of l

@@ -47,6 +47,13 @@ async def find_open(conn: asyncpg.Connection, connection_id: UUID) -> UUID | Non
     )
 
 
+async def find_finished(conn: asyncpg.Connection, connection_id: UUID) -> UUID | None:
+    return await conn.fetchval(
+        "select id from conversations where connection_id = $1 and status = 'completed'",
+        connection_id,
+    )
+
+
 async def _get_last_confirmed(conn: asyncpg.Connection, user_id: UUID) -> dict[Topic, str]:
     """While someone edits their profile, only the shared copy still has what they confirmed."""
     if summaries := await get_confirmed_summaries(conn, user_id):

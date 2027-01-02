@@ -81,6 +81,15 @@ export type RequestAction = 'accept' | 'decline' | 'confirm' | 'reject' | 'end'
 export const actOnRequest = (id: string, action: RequestAction) =>
   request<void>(`/connections/${id}/${action}`, 'POST')
 
+/** One question from the agent and what the Sample person answered. */
+export interface SampleTurn {
+  question: string
+  answer: string
+}
+
+export const getSampleInterview = (id: string) =>
+  request<SampleTurn[]>(`/connections/${id}/sample-interview`)
+
 /** Agrees, answers and says yes for a Sample person. */
 export const answerForSample = (id: string) =>
   request<void>(`/connections/${id}/sample-answer`, 'POST')

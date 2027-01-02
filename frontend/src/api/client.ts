@@ -4,7 +4,7 @@ const TIMEOUT_MS = 170_000
 
 export interface Session {
   access_token: string
-  user: { id: string; name: string; email: string; is_admin: boolean }
+  user: { id: string; name: string; email: string; is_admin: boolean; is_demo: boolean }
   /** The agent's answers are scripted, and nothing reaches OpenAI. */
   test_mode: boolean
 }
@@ -62,7 +62,7 @@ async function check(response: Response): Promise<Response> {
   throw new ApiError(response.status, data?.error ?? 'Something went wrong. Please try again.')
 }
 
-/** Signup, login and refresh, which all answer with a new session. */
+/** Signup, login, refresh and starting a demo, which all answer with a new session. */
 export async function openSession(path: string, body?: unknown) {
   const response = await check(await send(`/auth/${path}`, 'POST', body))
   setSession(await response.json())

@@ -44,6 +44,7 @@ class InterviewTurn(BaseModel):
 
     handover: Handover
     next_move: Literal["ask", "finish"]
+    asked_topic: Topic | None
     reply: Annotated[str, limited(2000, min_length=1)]
     result: InterviewOutcome | None
 

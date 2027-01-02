@@ -8,13 +8,15 @@ import type { Page } from './useView'
  * The user's suggestions and connections, and every action that changes them. It loads when a
  * page that shows them opens. A running search survives moving between pages, because it is paid.
  */
-export function useCofounders(page: Page) {
+export function useCofounders(page: Page, isDemo: boolean) {
   const [data, setData] = useState<Cofounders | null>(null)
   const [busy, setBusy] = useState<'search' | 'save' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const isRunning = useRef(false)
   const latest = useRef(0)
-  const isShown = page === 'find' || page === 'connections' || page === 'help'
+  // The demo shows on every page how far the visitor is.
+  const isShown =
+    isDemo || page === 'find' || page === 'connections' || page === 'help'
 
   const settle = useCallback(async (action: () => Promise<Cofounders>) => {
     // An action can overtake a reload, whose older answer must then be ignored.

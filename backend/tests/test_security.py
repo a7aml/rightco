@@ -141,7 +141,7 @@ async def test_the_founders_name_never_reaches_the_interviewer(openai):
     messages = [interview_service.Message(id=1, role="agent", content=opening)]
     openai.results = [
         interview_service.InterviewTurn(
-            handover="none", next_move="ask", reply="Why now?", result=None
+            handover="none", next_move="ask", asked_topic=None, reply="Why now?", result=None
         )
     ]
     await interview_service.next_turn(openai, interview, messages, lambda _: None)

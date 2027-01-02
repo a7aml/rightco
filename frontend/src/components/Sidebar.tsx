@@ -1,5 +1,6 @@
-import { Compass, Inbox, LifeBuoy, MessagesSquare, Search, UserRound, UsersRound } from 'lucide-react'
+import { Compass, Inbox, LifeBuoy, LogOut, MessagesSquare, Search, UserRound, UsersRound } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
+import { useIsDemo } from '../demo'
 import type { Page } from '../hooks/useView'
 import { Avatar } from './Avatar'
 import { LogOutButton } from './LogOutButton'
@@ -42,6 +43,7 @@ interface Props extends NavigationProps {
 }
 
 export function Sidebar({ page, userName, unread, isAdmin, collapsed = false, children }: Props) {
+  const isDemo = useIsDemo()
   const current = (name: Page) => (name === page ? 'page' : undefined)
 
   return (
@@ -77,7 +79,14 @@ export function Sidebar({ page, userName, unread, isAdmin, collapsed = false, ch
           <Avatar name={userName} />
           <span className="side-name">{userName}</span>
         </div>
-        <LogOutButton />
+        {isDemo ? (
+          <a className="side-item" href="/">
+            <LogOut />
+            <span className="side-label">Leave the demo</span>
+          </a>
+        ) : (
+          <LogOutButton />
+        )}
       </div>
     </div>
   )

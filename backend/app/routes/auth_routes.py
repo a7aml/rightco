@@ -5,7 +5,7 @@ from fastapi import APIRouter, Cookie, Depends, Response
 from app.config import get_settings
 from app.routes.dependencies import ClientIp, Pool, UserId, limit_changes, require_our_frontend
 from app.schemas.auth import LoginRequest, Session, SignupRequest
-from app.services import auth_service
+from app.services import auth_service, demo_service
 from app.services.auth_service import REFRESH_LIFETIME, Tokens
 
 COOKIE = "rightco_refresh"
@@ -43,6 +43,11 @@ def clear_cookie(response: Response) -> None:
 @router.post("/signup", status_code=201)
 async def sign_up(body: SignupRequest, response: Response, pool: Pool, ip: ClientIp) -> Session:
     return send_tokens(response, await auth_service.sign_up(pool, body, ip))
+
+
+@router.post("/demo", status_code=201)
+async def start_demo(response: Response, pool: Pool, ip: ClientIp) -> Session:
+    return send_tokens(response, await demo_service.start(pool, ip))
 
 
 @router.post("/login")

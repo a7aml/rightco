@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { ProfileChange as Change } from '../api/conversations'
 import { countFilled, findTopic } from '../api/profile'
 import type { ConversationState } from '../hooks/useConversation'
+import { useIsDemo } from '../demo'
 import { WIDE, useMedia } from '../hooks/useMedia'
 import type { ProfileState } from '../hooks/useProfile'
 import { useStoredChoice } from '../hooks/useStoredChoice'
@@ -27,6 +28,7 @@ interface Props {
 
 export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) {
   const isWide = useMedia(WIDE)
+  const isDemo = useIsDemo()
   const [panel, choosePanel] = useStoredChoice('panel')
   const [pastId, setPastId] = useState<string | null>(null)
   // A new key puts the user back in the message box, even when the empty chat is used again.
@@ -66,18 +68,21 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
           currentId={conversation?.id}
           onOpen={(id) => setPastId(id === conversation?.id ? null : id)}
         />
-        <button className="tool" onClick={() => startNew(false)} disabled={busy || !conversation}>
-          <SquarePen />
-          New chat
-        </button>
-        {hasProfile && !pastId && (
+        {/* The demo has one chat, and its own button to start again. */}
+        {!isDemo && (
+          <button className="tool" onClick={() => startNew(false)} disabled={busy || !conversation}>
+            <SquarePen />
+            New chat
+          </button>
+        )}
+        {hasProfile && !pastId && !isDemo && (
           <button className="tool" onClick={() => setAskingToStartOver(true)} disabled={busy}>
             <RotateCcw />
             New idea
           </button>
         )}
         <div className="toolbar-end">
-          {status === 'active' && !pastId && (
+          {status === 'active' && !pastId && !isDemo && (
             <button className="tool" onClick={chat.stop} disabled={busy}>
               Stop here
             </button>
@@ -100,7 +105,7 @@ export function ChatPage({ chat, profile: state, draft, onOpenProfile }: Props) 
         ) : (
           <ChatThread key={turn} chat={chat} draft={draft} showChange={showChange}>
             {status === 'stopped' && !busy && <EndNotice />}
-            {isFirstMessage && !draft.text && (
+            {isFirstMessage && !draft.text && !isDemo && (
               <div className="notice">
                 <p>Just trying Right.co? Start with a Sample message and change it as you like.</p>
                 <button className="link" onClick={() => draft.setText(() => EXAMPLE)}>

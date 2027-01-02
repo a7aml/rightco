@@ -23,6 +23,7 @@ interface Props {
 export function ChatThread({ chat, draft, ended = false, showChange, children }: Props) {
   const [voiceOpen, setVoiceOpen] = useState(false)
   const { conversation, busy, waiting, error, partialReply } = chat
+  const readyAnswer = conversation?.messages.at(-1)?.suggested_answer
 
   return (
     <>
@@ -43,6 +44,14 @@ export function ChatThread({ chat, draft, ended = false, showChange, children }:
           <ErrorNotice message={error} onRetry={waiting || !conversation ? chat.retry : undefined} />
         )}
         {children}
+        {readyAnswer && !busy && !ended && !draft.text && (
+          <div className="notice">
+            <p>You play Maya. Use the ready answer, or write your own.</p>
+            <button className="primary" onClick={() => draft.setText(() => readyAnswer)}>
+              Use Maya’s answer
+            </button>
+          </div>
+        )}
         {conversation && !ended && (
           <Composer
             draft={draft}

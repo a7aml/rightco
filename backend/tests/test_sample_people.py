@@ -131,3 +131,30 @@ async def test_an_attack_stays_data(client, openai, request_url, pool):
 async def test_it_is_limited(client, request_url, monkeypatch):
     monkeypatch.setitem(rate_limit_service.LIMITS, "messages-user", {60: 0})
     assert (await client.post(f"{request_url}/sample-answer")).status_code == 429
+
+
+async def test_the_user_reads_what_the_agent_asked(client, openai, suggested, request_url):  # noqa: F811
+    url = f"{request_url}/sample-interview"
+    assert (await client.get(url)).json() == []
+    openai.results = [WRITTEN]
+    await client.post(f"{request_url}/sample-answer")
+    turns = (await client.get(url)).json()
+    assert [t["answer"] for t in turns] == ["Ten hours a week.", "None for six months."]
+    assert "How many hours can you give" in turns[0]["question"]
+    assert "Right.co AI" not in turns[0]["question"]
+    # Only the person who sent the request reads it.
+    assert (await suggested[0][1].get(url)).status_code == 404
+
+
+async def test_the_answers_of_a_real_person_stay_private(client, openai, pool, request_url):
+    openai.results = [WRITTEN]
+    await client.post(f"{request_url}/sample-answer")
+    await pool.execute("update users set is_mock = false")
+    assert (await client.get(f"{request_url}/sample-interview")).status_code == 404
+
+
+async def test_an_amount_of_money_is_refused(client, openai, request_url):
+    more = [{"question": "What do you need?", "answer": "I need $3,500 a month."}]
+    openai.results = [SampleInterview(**{**WRITTEN.model_dump(), "more": more}), WRITTEN]
+    assert (await client.post(f"{request_url}/sample-answer")).status_code == 204
+    assert "money is private" in openai.calls[-1]["note"]

@@ -113,7 +113,7 @@ async def test_at_the_limit_the_message_is_saved_and_openai_is_not_called(client
 
 async def test_test_mode_finishes_a_conversation_for_free(client, pool, monkeypatch):
     monkeypatch.setenv("MOCK_AI", "true")
-    app.state.openai = create_openai(Settings(_env_file=None), pool)
+    app.state.openai = create_openai(Settings(_env_file=None), pool, Decimal(1))
     assert isinstance(app.state.openai, MockOpenAIService)
     real_sleep = asyncio.sleep
     monkeypatch.setattr("app.services.mock_openai_service.asyncio.sleep", lambda _: real_sleep(0))

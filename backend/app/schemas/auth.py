@@ -64,6 +64,8 @@ class User(BaseModel):
     name: str
     email: str
     is_admin: bool = False
+    # A temporary account of the public demo.
+    is_demo: bool = False
 
 
 class Session(BaseModel):

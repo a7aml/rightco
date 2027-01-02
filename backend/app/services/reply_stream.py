@@ -8,6 +8,7 @@ import asyncpg
 from app.errors import AppError
 from app.schemas.conversation import DoneEvent, ErrorEvent, Reply, ReplyEvent, Status, TextEvent
 from app.schemas.handover import Handover
+from app.schemas.knowledge import Topic
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +28,7 @@ class Answer:
     # Gets the id of the saved reply.
     save: Callable[[asyncpg.Connection, int], Awaitable[None]] = _save_nothing
     handover: Handover = "none"
+    asked_topic: Topic | None = None
 
 
 # asyncio only keeps weak references to tasks, so running ones are held here.

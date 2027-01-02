@@ -30,7 +30,7 @@ export function ConnectPanel({ name, introduction, busy, onConnect }: Props) {
       </p>
       <p>
         If {name} agrees, Right.co AI asks {name} about what is still unknown and gives you both a
-        very short summary. A private chat opens only if you both say yes. Your name, email and money
+        very short summary, without amounts of money. A private chat opens only if you both say yes. Your name, email and money
         details are never shown.
       </p>
       <div className="choices">

@@ -1,17 +1,23 @@
 import { useEffect } from 'react'
 import { AuthPage } from './components/AuthPage'
+import { DemoStart } from './components/DemoStart'
 import { ErrorNotice } from './components/ErrorNotice'
 import { HomePage } from './components/HomePage'
 import { PrivacyPage } from './components/PrivacyPage'
 import { ThinkingLine } from './components/ThinkingLine'
 import { Workspace } from './components/Workspace'
+import { hasStartedDemo, isDemoPath } from './demo'
 import { useAuth } from './hooks/useAuth'
 import { useDrafts } from './hooks/useDrafts'
 import { findPage, useView } from './hooks/useView'
 
 export default function App() {
   const { view, openId, openView, openChatInstead } = useView()
-  const { user, testMode, loading, error, retry } = useAuth()
+  const { user: account, testMode, loading, error, retry } = useAuth()
+  const isDemo = isDemoPath()
+  // A demo only exists on its own page. Everywhere else its visitor is simply not logged in.
+  const isInside = account && account.is_demo === isDemo && (!isDemo || hasStartedDemo())
+  const user = isInside ? account : null
   // Kept here, so typed text survives when a login ends and the user logs in again.
   const drafts = useDrafts(user?.id)
 
@@ -24,6 +30,9 @@ export default function App() {
   }, [user, isPublicView, openChatInstead])
 
   if (view === 'privacy') return <PrivacyPage />
+  if (isDemo && !user) {
+    return <DemoStart loading={loading} isLoggedIn={account?.is_demo === false} />
+  }
   if (user) {
     return (
       <>

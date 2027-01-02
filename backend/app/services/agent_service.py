@@ -7,7 +7,7 @@ from app.schemas.conversation import Message
 from app.schemas.knowledge import Knowledge, Topic
 from app.services.data_block import build_data_block
 from app.services.openai_service import OpenAIFailure, OpenAIService
-from app.services.prompt import INSTRUCTIONS
+from app.services.prompt import DEMO_INSTRUCTIONS, INSTRUCTIONS, MAX_DEMO_QUESTIONS
 from app.services.reply_stream import OnText
 
 MAX_ATTEMPTS = 2
@@ -15,19 +15,32 @@ MAX_QUESTIONS = 2
 
 
 async def next_turn(
-    openai: OpenAIService, knowledge: Knowledge, messages: list[Message], on_text: OnText
+    openai: OpenAIService,
+    knowledge: Knowledge,
+    messages: list[Message],
+    on_text: OnText,
+    is_demo: bool = False,
 ) -> AgentTurn:
     """Get the agent's next turn, giving it one chance to fix a turn that breaks the rules."""
-    data = describe_conversation(knowledge, messages)
+    questions_left = count_demo_questions_left(messages) if is_demo else None
+    instructions = DEMO_INSTRUCTIONS if is_demo else INSTRUCTIONS
+    data = describe_conversation(knowledge, messages, questions_left)
+    is_allowed = partial(_can_show_reply, knowledge, questions_left)
     note = None
     for _ in range(MAX_ATTEMPTS):
-        on_progress = show_reply_when_allowed(partial(_can_show_reply, knowledge), on_text)
-        turn = await openai.generate(INSTRUCTIONS, data, AgentTurn, on_progress, note)
-        problem = find_problem(knowledge, turn)
+        on_progress = show_reply_when_allowed(is_allowed, on_text)
+        turn = await openai.generate(instructions, data, AgentTurn, on_progress, note)
+        problem = find_problem(knowledge, turn, questions_left)
         if problem is None:
             return turn
         note = f"Your previous attempt was rejected: {problem} Write a new turn."
     raise OpenAIFailure
+
+
+def count_demo_questions_left(messages: list[Message]) -> int:
+    """The greeting is not counted, because the first message answers it."""
+    asked = sum(message.role == "agent" for message in messages) - 1
+    return max(MAX_DEMO_QUESTIONS - asked, 0)
 
 
 def show_reply_when_allowed(
@@ -51,18 +64,22 @@ def show_reply_when_allowed(
     return handle
 
 
-def _can_show_reply(knowledge: Knowledge, turn: dict[str, Any]) -> bool:
+def _can_show_reply(knowledge: Knowledge, questions_left: int | None, turn: dict[str, Any]) -> bool:
     decision = AgentDecision.model_validate(turn)
     # Finishing also depends on the notes, which come after the reply.
     finishing = decision.next_move == "finish" and not decision.user_wants_to_stop
     return decision.is_urgent or (
-        not finishing and find_decision_problem(knowledge, decision) is None
+        not finishing and find_decision_problem(knowledge, decision, questions_left) is None
     )
 
 
-def describe_conversation(knowledge: Knowledge, messages: list[Message]) -> str:
+def describe_conversation(
+    knowledge: Knowledge, messages: list[Message], questions_left: int | None = None
+) -> str:
+    limit = {} if questions_left is None else {"questions_left": questions_left}
     return build_data_block(
         {
+            **limit,
             "known_topics": [topic.model_dump(mode="json") for topic in knowledge.topics],
             "contradictions": [c.model_dump(mode="json") for c in knowledge.contradictions],
             "conversation": [{"from": m.role, "text": m.content} for m in messages],
@@ -70,32 +87,40 @@ def describe_conversation(knowledge: Knowledge, messages: list[Message]) -> str:
     )
 
 
-def find_problem(knowledge: Knowledge, turn: AgentTurn) -> str | None:
+def find_problem(
+    knowledge: Knowledge, turn: AgentTurn, questions_left: int | None = None
+) -> str | None:
     """Check a turn against the rules. The text goes to the model, so it never quotes the user."""
     if turn.is_urgent:
         # The person comes first, and nothing from this turn is learned.
         return None
-    problem = find_decision_problem(knowledge, turn)
+    problem = find_decision_problem(knowledge, turn, questions_left)
     if problem or turn.user_wants_to_stop or turn.next_move != "finish":
         return problem
     understanding = {t.topic: t.understanding for t in [*knowledge.topics, *turn.updated_topics]}
     askable = find_askable(knowledge)
     weak = [topic for topic, level in understanding.items() if level != "enough"]
     weak = [topic for topic in weak if topic in askable]
-    if weak:
+    if weak and questions_left != 0:
         return f"you cannot finish yet. You can still ask about: {', '.join(weak)}."
     if understanding.get(Topic.REAL_NEED) == "none":
         return "you cannot finish before you conclude real_need from what you know."
     return None
 
 
-def find_decision_problem(knowledge: Knowledge, decision: AgentDecision) -> str | None:
+def find_decision_problem(
+    knowledge: Knowledge, decision: AgentDecision, questions_left: int | None = None
+) -> str | None:
     open_ids = {c.id for c in knowledge.contradictions if c.resolution is None}
     resolved_ids = {c.id for c in decision.resolved_contradictions}
     if not resolved_ids <= open_ids:
         return "you resolved a contradiction id that is not open."
     if decision.user_wants_to_stop:
         return None
+    if questions_left == 0:
+        if decision.next_move == "finish" and not decision.new_contradictions:
+            return None
+        return "you have no questions left, so finish without a new contradiction."
     if decision.new_contradictions and decision.next_move != "challenge":
         return "you found a new contradiction, so next_move must be challenge."
     if decision.next_move == "finish" and open_ids - resolved_ids:

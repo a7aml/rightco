@@ -293,7 +293,9 @@ async def test_a_message_cannot_send_a_report_by_itself(client, openai, pool):
 
 async def test_distress_in_an_interview_stays_out_of_the_summary(met, openai):
     client, person = met
-    urgent = InterviewTurn(handover="distress", next_move="finish", reply="Take care.", result=None)
+    urgent = InterviewTurn(
+        handover="distress", next_move="finish", asked_topic=None, reply="Take care.", result=None
+    )
     openai.results = [urgent, ASK, FINISH]
     await say(person, "I feel hopeless")
     assert (await connections(person))[0]["status"] == "interviewing"
