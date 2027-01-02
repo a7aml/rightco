@@ -28,21 +28,21 @@ HANDOVERS = {
 # (topic, understanding, summary).
 SCRIPT = [
     (
-        "What happened that made you pick bakeries, and what did you give up to start this?",
+        "What happened that made you pick cafes, and what did you give up to start this?",
         "story",
         [
             ("story", "partial", "You left a bank job to build something of your own."),
-            ("project_and_stage", "partial", "You are building an ordering app for bakeries."),
+            ("project_and_stage", "partial", "You are building a stock app for cafes."),
         ],
     ),
     (
-        "Twelve bakeries is enough to spot a pattern. Walk me through how you got the first one: "
+        "Fourteen cafes is enough to spot a pattern. Walk me through how you got the first one: "
         "what did you do yourself, and where did you get stuck?",
         "skills_and_experience",
         [
-            ("story", "enough", "You grew up in a family bakery and left a bank job to fix it."),
+            ("story", "enough", "You grew up in a family cafe and left a bank job to fix it."),
             ("skills_and_experience", "enough", "You build apps on your own, start to finish."),
-            ("stated_need", "enough", "A technical co-founder who can build faster than you."),
+            ("stated_need", "enough", "A second developer who can build faster with you."),
             ("real_need", "partial", "Someone who can sell."),
         ],
     ),
@@ -51,16 +51,16 @@ SCRIPT = [
         "they take over from you, and why that first?",
         "stated_need",
         [
-            ("project_and_stage", "enough", "Twelve bakeries tested your app, and none pay yet."),
+            ("project_and_stage", "enough", "Fourteen cafes tested your app, and none pay yet."),
             ("time_commitment", "enough", "You work on it full-time and can do so for a year."),
             ("money_and_equity", "partial", "You have savings, and would split equity equally."),
         ],
     ),
     (
-        "You know who you need now. It was good to hear how much those bakeries matter to you.",
+        "You know who you need now. It was good to hear how much those cafes matter to you.",
         None,
         [
-            ("real_need", "enough", "Someone who can sell to bakeries, so you can keep building."),
+            ("real_need", "enough", "Someone who can sell to cafes, so you can keep building."),
             ("long_term_goals", "enough", "You want a calm, profitable company, not a quick exit."),
             ("money_and_equity", "enough", "You have a year of savings and want an equal split."),
             ("working_style", "enough", "You decide fast, write things down and avoid meetings."),
@@ -158,9 +158,9 @@ def _build_matches(people: int) -> MatchList:
         "reason": f"Test mode: {NAME} sells to small shops every day, and you do not.",
         "concern": f"Test mode: how many hours a week {NAME} can really give.",
         "question": "Test mode: walk me through a normal week. How many hours can you give?",
-        "introduction": f"Test mode: {NAME} builds apps for bakeries and needs someone who can "
+        "introduction": f"Test mode: {NAME} builds apps for cafes and needs someone who can "
         "sell. Your experience looks like a good fit.",
-        "user_brings": "Test mode: a finished ordering app that twelve bakeries tested",
+        "user_brings": "Test mode: a finished stock app that fourteen cafes tested",
         "person_brings": "Test mode: years of selling to small shops in person",
     }
     numbers = range(1, min(people, MAX_SUGGESTIONS) + 1)
@@ -198,11 +198,16 @@ def _build_sample_interview() -> SampleInterview:
 def _build_interview_turn(answers: int) -> InterviewTurn:
     if answers <= len(INTERVIEW_QUESTIONS):
         return InterviewTurn(
-            handover="none", next_move="ask", reply=INTERVIEW_QUESTIONS[answers - 1], result=None
+            handover="none",
+            next_move="ask",
+            asked_topic=None,
+            reply=INTERVIEW_QUESTIONS[answers - 1],
+            result=None,
         )
     return InterviewTurn(
         handover="none",
         next_move="finish",
+        asked_topic=None,
         reply="Test mode: thank you, that was very clear. You will both get a short summary now.",
         result=INTERVIEW_RESULT,
     )

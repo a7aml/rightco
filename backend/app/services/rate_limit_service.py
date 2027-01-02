@@ -18,6 +18,10 @@ MINUTE, HOUR, DAY = 60, 3600, 86400
 LIMITS = {
     "signup-ip": {HOUR: 5},
     "signup-email": {HOUR: 5},
+    # Judges can share one network, so a few people behind one address can all try it.
+    "demo-ip": {DAY: 10},
+    # Enough OpenAI calls for two full runs of the demo.
+    "demo-ai-user": {DAY: 40},
     "login-ip": {15 * MINUTE: 20},
     "login-email-ip": {15 * MINUTE: 10},
     # Higher, so a stranger with one address cannot lock the owner out.
@@ -38,6 +42,8 @@ LIMITS = {
     "deletions-user": {15 * MINUTE: 5},
 }
 TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again."
+TOO_MANY_DEMOS = "This network has started too many demos today. Please try again tomorrow."
+DEMO_IS_USED_UP = "This demo has reached its limit. Please start a new one."
 TOO_MANY_MESSAGES = "You have sent too many messages. Please wait and try again."
 
 Database = asyncpg.Pool | asyncpg.Connection
@@ -46,6 +52,14 @@ Database = asyncpg.Pool | asyncpg.Connection
 async def check_signup(pool: asyncpg.Pool, ip: str, email: str) -> None:
     await _check(pool, "signup-ip", _hide(_network(ip)), TOO_MANY_ATTEMPTS)
     await _check(pool, "signup-email", _hide(email), TOO_MANY_ATTEMPTS)
+
+
+async def check_demo_start(pool: asyncpg.Pool, ip: str) -> None:
+    await _check(pool, "demo-ip", _hide(_network(ip)), TOO_MANY_DEMOS)
+
+
+async def check_demo_ai(pool: asyncpg.Pool, user_id: UUID) -> None:
+    await _check(pool, "demo-ai-user", str(user_id), DEMO_IS_USED_UP)
 
 
 async def check_login(pool: asyncpg.Pool, ip: str, email: str) -> None:

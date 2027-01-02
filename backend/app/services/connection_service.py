@@ -11,6 +11,7 @@ from app.models import (
     interview_model,
     label_model,
     message_model,
+    user_model,
 )
 from app.schemas.cofounder import Cofounders, Overview
 from app.services.interview_service import write_opening
@@ -86,6 +87,9 @@ async def decide(pool: asyncpg.Pool, user_id: UUID, connection_id: UUID, *, acce
         await connection_model.lock_users(conn, user_id, other_id)
         if accept:
             saved = await connection_model.say_yes(conn, connection_id, user_id)
+            # Nobody is there to click for a Sample person who sent the request.
+            if get_settings().sample_people_answer and await user_model.is_mock(conn, other_id):
+                await connection_model.say_yes(conn, connection_id, other_id)
         else:
             saved = await connection_model.change_status(
                 conn, connection_id, "interviewed", "rejected"

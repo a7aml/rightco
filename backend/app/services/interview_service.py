@@ -18,7 +18,13 @@ from app.services.interview_prompt import (
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.reply_stream import Answer, OnText
 from app.services.search_service import hide_private
-from app.services.wording import NAME, fill_name, find_wording_problem, hide_identity
+from app.services.wording import (
+    NAME,
+    fill_name,
+    find_amount_problem,
+    find_wording_problem,
+    hide_identity,
+)
 
 
 async def answer(
@@ -26,7 +32,7 @@ async def answer(
 ) -> Answer:
     turn = await next_turn(openai, interview, messages, on_text)
     if turn.is_urgent or turn.next_move == "ask":
-        return Answer(turn.reply, "active", handover=turn.handover)
+        return Answer(turn.reply, "active", handover=turn.handover, asked_topic=turn.asked_topic)
 
     async def save(conn: asyncpg.Connection, _message_id: int) -> None:
         await interview_model.save_result(conn, interview.connection_id, turn.result)
@@ -106,4 +112,5 @@ def find_problem(turn: InterviewTurn, questions_left: int) -> str | None:
         return None if questions_left > 0 else "you have no questions left, so finish."
     if turn.result is None:
         return "you finished without a result."
-    return find_wording_problem(turn.result.founder_summary, turn.result.candidate_summary)
+    summaries = (turn.result.founder_summary, turn.result.candidate_summary)
+    return find_wording_problem(*summaries) or find_amount_problem(*summaries)

@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from decimal import Decimal
 
 import asyncpg
 from fastapi import Depends, FastAPI, Request
@@ -34,14 +35,16 @@ FIELD_ERRORS = {
 }
 
 
-def create_openai(settings: Settings, pool: asyncpg.Pool) -> OpenAIService | MockOpenAIService:
+def create_openai(
+    settings: Settings, pool: asyncpg.Pool, daily_limit: Decimal
+) -> OpenAIService | MockOpenAIService:
     if settings.mock_ai:
         return MockOpenAIService()
     return OpenAIService(
         settings.openai_api_key.get_secret_value(),
         settings.openai_model,
         settings.openai_transcribe_model,
-        SpendingService(pool, settings.daily_spend_limit_usd),
+        SpendingService(pool, daily_limit),
         settings.openai_reasoning_effort,
     )
 
@@ -50,9 +53,13 @@ def create_openai(settings: Settings, pool: asyncpg.Pool) -> OpenAIService | Moc
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     app.state.pool = await create_pool(settings.database_url.get_secret_value())
-    app.state.openai = create_openai(settings, app.state.pool)
+    limit = settings.daily_spend_limit_usd
+    # Everyone shares one daily total, but only the demo may spend the last part of it.
+    app.state.openai = create_openai(settings, app.state.pool, limit - settings.demo_reserved_usd)
+    app.state.demo_openai = create_openai(settings, app.state.pool, limit)
     yield
     await app.state.openai.close()
+    await app.state.demo_openai.close()
     await app.state.pool.close()
 
 

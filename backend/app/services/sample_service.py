@@ -5,7 +5,7 @@ import asyncpg
 from app.config import get_settings
 from app.errors import AppError
 from app.models import connection_model, conversation_model, interview_model, message_model
-from app.schemas.interview import Interview, SampleInterview
+from app.schemas.interview import Interview, SampleInterview, SampleTurn
 from app.services.agent_service import MAX_ATTEMPTS
 from app.services.connection_service import CLOSED_REQUEST, UNKNOWN_REQUEST, open_interview
 from app.services.data_block import build_data_block
@@ -13,8 +13,16 @@ from app.services.interview_prompt import MAX_INTERVIEW_QUESTIONS
 from app.services.interview_service import describe_profile, first_question_of
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.sample_prompt import SAMPLE_INSTRUCTIONS
-from app.services.wording import find_wording_problem, hide_identity
+from app.services.wording import (
+    ANY_FOUNDER,
+    fill_name,
+    find_amount_problem,
+    find_wording_problem,
+    hide_identity,
+)
 
+# Every question, every answer and the goodbye.
+MAX_MESSAGES = 2 * MAX_INTERVIEW_QUESTIONS + 1
 THANKS = "Thank you, that was very clear. You will both get a short summary now."
 
 
@@ -43,6 +51,28 @@ async def answer(
         if isinstance(error, OpenAIFailure):
             raise AppError(503, "The Sample person could not answer. Please try again.") from error
         raise
+
+
+async def load_interview(
+    pool: asyncpg.Pool, user_id: UUID, connection_id: UUID
+) -> list[SampleTurn]:
+    """What the agent asked a Sample person. The answers of a real person stay private."""
+    async with pool.acquire() as conn:
+        if await connection_model.find_sample_receiver(conn, connection_id, user_id) is None:
+            raise AppError(404, UNKNOWN_REQUEST)
+        interview_id = await interview_model.find_finished(conn, connection_id)
+        if interview_id is None:
+            return []
+        interview = await interview_model.get_interview(conn, interview_id)
+        messages = await message_model.list_messages(conn, interview_id, MAX_MESSAGES)
+    # The opening also holds an introduction that was written for the Sample person.
+    questions = [first_question_of(interview), *[m.content for m in messages[2::2]]]
+    answers = [m.content for m in messages[1::2]]
+    # The last message only says thank you, so it has no answer.
+    return [
+        SampleTurn(question=fill_name(question, ANY_FOUNDER), answer=fill_name(text, ANY_FOUNDER))
+        for question, text in zip(questions, answers, strict=False)
+    ]
 
 
 async def _claim(
@@ -94,4 +124,9 @@ async def _write(openai: OpenAIService, interview: Interview) -> SampleInterview
 def _find_problem(written: SampleInterview) -> str | None:
     if not 1 <= len(written.more) < MAX_INTERVIEW_QUESTIONS:
         return f"write one to {MAX_INTERVIEW_QUESTIONS - 1} more questions."
-    return find_wording_problem(written.result.founder_summary, written.result.candidate_summary)
+    summaries = (written.result.founder_summary, written.result.candidate_summary)
+    answers = [
+        written.first_answer,
+        *[text for t in written.more for text in (t.question, t.answer)],
+    ]
+    return find_wording_problem(*summaries) or find_amount_problem(*summaries, *answers)

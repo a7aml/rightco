@@ -7,6 +7,12 @@ FORBIDDEN = re.compile(
     r"the (user|agent|ai|founder|candidate|person i work with))\b",
     re.IGNORECASE,
 )
+# Two ways to reveal money: an amount with a currency, or a number beside a word such as salary.
+AMOUNT = re.compile(
+    r"[$€£¥]\s?\d|\d[\d.,]*\s?k?\s?(?:dollars?|euros?|pounds?|dirhams?|usd|eur|gbp|aed)\b"
+    r"|\b(?:salary|savings|income|rent)\b[^.!?]{0,30}\d",
+    re.IGNORECASE,
+)
 WORDING_RULE = f"""
 - Name only two people. Speak to the reader as "you". Write {NAME} for the other person, exactly
   like that, and {NAME}'s for what belongs to that person. Never use "they", "them", "their",
@@ -38,4 +44,11 @@ def find_wording_problem(*texts: str) -> str | None:
     """The answer goes back to the model, so it never quotes the text."""
     if any(FORBIDDEN.search(text) for text in texts):
         return f'use only "you" and {NAME} for people, never words like "they" or "the user".'
+    return None
+
+
+def find_amount_problem(*texts: str) -> str | None:
+    """Money details are private, so no text that the other person reads may hold an amount."""
+    if any(AMOUNT.search(text) for text in texts):
+        return "money is private, so never write an amount of money, a salary or savings."
     return None

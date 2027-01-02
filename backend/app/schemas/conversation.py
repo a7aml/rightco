@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.handover import Handover
 from app.schemas.knowledge import Topic
@@ -25,6 +25,10 @@ class Message(BaseModel):
     content: str
     changes: list[ProfileChange] = []
     handover: Handover = "none"
+    # What a question from the agent is about.
+    asked_topic: Topic | None = Field(default=None, exclude=True)
+    # Only in the demo: what the sample founder Maya could answer.
+    suggested_answer: str | None = None
 
 
 class NewMessage(BaseModel):

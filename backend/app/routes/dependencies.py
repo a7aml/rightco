@@ -19,10 +19,6 @@ def get_pool(request: Request) -> asyncpg.Pool:
     return request.app.state.pool
 
 
-def get_openai(request: Request) -> OpenAIService:
-    return request.app.state.openai
-
-
 def get_client_ip(request: Request) -> str:
     client = request.client.host if request.client else "unknown"
     # Only Vercel's proxy sets this header reliably. Anywhere else, a caller could fake it.
@@ -49,9 +45,19 @@ def require_our_frontend(request: Request) -> None:
 
 
 Pool = Annotated[asyncpg.Pool, Depends(get_pool)]
-OpenAI = Annotated[OpenAIService, Depends(get_openai)]
 ClientIp = Annotated[str, Depends(get_client_ip)]
 UserId = Annotated[UUID, Depends(get_user_id)]
+
+
+async def get_openai(request: Request, user_id: UserId, pool: Pool) -> OpenAIService:
+    """A visitor of the demo has a limit for every kind of call, and a reserved budget."""
+    if not await user_model.is_demo(pool, user_id):
+        return request.app.state.openai
+    await rate_limit_service.check_demo_ai(pool, user_id)
+    return request.app.state.demo_openai
+
+
+OpenAI = Annotated[OpenAIService, Depends(get_openai)]
 
 
 async def require_admin(user_id: UserId, pool: Pool) -> None:

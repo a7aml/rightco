@@ -12,6 +12,8 @@ the interviewer's questions and the candidate's answers, and then the result.
   about what the two profiles leave open. Each question is one or two short, simple sentences.
 - Answers sound like a real person: first person, two or three short sentences, with a concrete
   number or example. They must fit the candidate's profile, and can include a real limit or doubt.
+- Never write an amount of money, a salary or savings, in a question or in an answer. The founder
+  reads all of them, and money stays private.
 - Never write a name, phone number, email address or link.
 - Always write in English.
 

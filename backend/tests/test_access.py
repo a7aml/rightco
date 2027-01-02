@@ -46,6 +46,7 @@ PRIVATE = [
     ("GET", "/api/cofounders/{id}", None),
     ("POST", "/api/connections/{id}/accept", None),
     ("POST", "/api/connections/{id}/sample-answer", None),
+    ("GET", "/api/connections/{id}/sample-interview", None),
     ("POST", "/api/connections/{id}/decline", None),
     ("POST", "/api/connections/{id}/confirm", None),
     ("POST", "/api/connections/{id}/reject", None),
@@ -153,7 +154,7 @@ def fill_path(path: str) -> str:
 
 def test_every_endpoint_is_listed_here_or_is_public():
     """A new endpoint fails this test until someone decides whether it is private."""
-    public = {f"/api/auth/{name}" for name in ("signup", "login", "refresh", "logout")}
+    public = {f"/api/auth/{name}" for name in ("signup", "demo", "login", "refresh", "logout")}
     private = {("POST", "/api/auth/logout-all")} | {(method, path) for method, path, _ in PRIVATE}
     found = {
         (method.upper(), fill_path(path))

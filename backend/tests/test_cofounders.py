@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -82,13 +83,21 @@ async def answer(browser, word):
     return await browser.post(f"/api/connections/{connection['id']}/{word}")
 
 
-ASK = InterviewTurn(handover="none", next_move="ask", reply="What salary do you need?", result=None)
+ASK = InterviewTurn(
+    handover="none",
+    next_move="ask",
+    asked_topic="money_and_equity",
+    reply="What salary do you need?",
+    result=None,
+)
 OUTCOME = {
     "alignment": "partly",
     "founder_summary": "Goals fit, but [name] has few hours.",
     "candidate_summary": "You have few hours, and [name] works full-time.",
 }
-FINISH = InterviewTurn(handover="none", next_move="finish", reply="Thank you.", result=OUTCOME)
+FINISH = InterviewTurn(
+    handover="none", next_move="finish", asked_topic=None, reply="Thank you.", result=OUTCOME
+)
 MY_RESULT = "Goals fit, but Founder A has few hours."
 THEIR_RESULT = "You have few hours, and Founder A works full-time."
 
@@ -423,7 +432,7 @@ async def test_test_mode_interviews_for_free(client, suggested, pool, monkeypatc
     await connect(client, suggested[0][0])
     await answer(person, "accept")
     monkeypatch.setenv("MOCK_AI", "true")
-    app.state.openai = create_openai(Settings(_env_file=None), pool)
+    app.state.openai = create_openai(Settings(_env_file=None), pool, Decimal(1))
     real_sleep = asyncio.sleep
     monkeypatch.setattr("app.services.mock_openai_service.asyncio.sleep", lambda _: real_sleep(0))
     for _ in range(3):
@@ -483,7 +492,7 @@ async def test_a_suggestion_with_the_wrong_words_is_written_again(client, openai
 async def test_test_mode_searches_for_free(client, openai, people, pool, monkeypatch):
     await finish_profile(client, openai)
     monkeypatch.setenv("MOCK_AI", "true")
-    app.state.openai = create_openai(Settings(_env_file=None), pool)
+    app.state.openai = create_openai(Settings(_env_file=None), pool, Decimal(1))
     real_sleep = asyncio.sleep
     monkeypatch.setattr("app.services.mock_openai_service.asyncio.sleep", lambda _: real_sleep(0))
     found = (await client.post("/api/cofounders/search")).json()

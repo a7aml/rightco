@@ -27,8 +27,11 @@ facts from the profiles.
   interview. Here "you" is that person, and [name] is the user. One open question in one or two
   short sentences that asks for a real example or number.
 - introduction: a message to the person in the list, sent when the user wants to connect. Here "you"
-  is that person, and [name] is the user. Say what [name] is building and why the two could fit. Do
-  not mention the concern. Never write a name, phone number, email address or link in any text.
+  is that person, and [name] is the user. Say what [name] is building and why the two could fit.
+  Every fact about "you" must come from the entry with this number, and every fact about [name] from
+  the user's profile. Never give this person the work, customers or skills of anyone else in the
+  list. Check this against the entry before you go on to the next person. Do not mention
+  the concern. Never write a name, phone number, email address or link in any text.
 - user_brings: the one or two things the user brings that this person is missing
 - person_brings: the one or two things this person brings that the user is missing
 Both people read user_brings and person_brings under a heading with a name, so write each as a short

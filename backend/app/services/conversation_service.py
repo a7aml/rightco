@@ -25,7 +25,7 @@ from app.schemas.conversation import (
     Status,
 )
 from app.schemas.knowledge import Knowledge, Topic
-from app.services import agent_service, interview_service, learning_service
+from app.services import agent_service, demo_answers, interview_service, learning_service
 from app.services.openai_service import OpenAIFailure, OpenAIService
 from app.services.prompt import GREETING, GREETING_TOPIC, RETURN_GREETING
 from app.services.reply_stream import Answer, OnText, stream_reply
@@ -105,6 +105,8 @@ async def load(
         status = await require_status(conn, conversation_id, user_id)
         messages = await message_model.list_messages(conn, conversation_id, PAGE_SIZE + 1, before)
         await _add_changes(conn, messages, status)
+        if status == "active" and before is None and await user_model.is_demo(conn, user_id):
+            await _suggest_answer(conn, conversation_id, messages)
     return ConversationView(
         id=str(conversation_id),
         status=status,
@@ -122,10 +124,13 @@ async def send_message(
         history = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if _is_waiting_for_reply(history):
             raise AppError(409, "Your last message has not been answered yet.")
-        answer = await _choose_answerer(conn, conversation_id)
+        is_demo = await user_model.is_demo(conn, user_id)
+        answer = await _choose_answerer(conn, conversation_id, is_demo)
         message = await message_model.add_user_message(conn, conversation_id, content)
     messages = [*history, message][-CONTEXT_MESSAGES:]
-    return stream_reply(partial(_generate_reply, pool, openai, conversation_id, answer, messages))
+    return stream_reply(
+        partial(_generate_reply, pool, openai, conversation_id, answer, messages, is_demo)
+    )
 
 
 async def retry_reply(
@@ -139,8 +144,11 @@ async def retry_reply(
         messages = await message_model.list_messages(conn, conversation_id, CONTEXT_MESSAGES)
         if not _is_waiting_for_reply(messages):
             raise AppError(409, "There is no message to answer.")
-        answer = await _choose_answerer(conn, conversation_id)
-    return stream_reply(partial(_generate_reply, pool, openai, conversation_id, answer, messages))
+        is_demo = await user_model.is_demo(conn, user_id)
+        answer = await _choose_answerer(conn, conversation_id, is_demo)
+    return stream_reply(
+        partial(_generate_reply, pool, openai, conversation_id, answer, messages, is_demo)
+    )
 
 
 async def stop(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None:
@@ -149,11 +157,13 @@ async def stop(pool: asyncpg.Pool, conversation_id: UUID, user_id: UUID) -> None
             await conversation_model.set_status(conn, conversation_id, "stopped")
 
 
-async def _choose_answerer(conn: asyncpg.Connection, conversation_id: UUID) -> Answerer:
+async def _choose_answerer(
+    conn: asyncpg.Connection, conversation_id: UUID, is_demo: bool
+) -> Answerer:
     interview = await interview_model.get_interview(conn, conversation_id)
     if interview is None:
         knowledge = await knowledge_model.get_knowledge(conn, conversation_id)
-        return partial(_answer_profile_chat, conversation_id, knowledge)
+        return partial(_answer_profile_chat, conversation_id, knowledge, is_demo)
     if not interview.is_open:
         raise AppError(409, "This request is closed, so the interview has ended.")
     return partial(interview_service.answer, interview)
@@ -162,11 +172,12 @@ async def _choose_answerer(conn: asyncpg.Connection, conversation_id: UUID) -> A
 async def _answer_profile_chat(
     conversation_id: UUID,
     knowledge: Knowledge,
+    is_demo: bool,
     openai: OpenAIService,
     messages: list[Message],
     on_text: OnText,
 ) -> Answer:
-    turn = await agent_service.next_turn(openai, knowledge, messages, on_text)
+    turn = await agent_service.next_turn(openai, knowledge, messages, on_text, is_demo)
     if turn.is_urgent:
         # Nothing is saved to the profile, whatever the model returned.
         status = "stopped" if turn.user_wants_to_stop else "active"
@@ -174,7 +185,7 @@ async def _answer_profile_chat(
     save = partial(
         learning_service.save, conversation_id=conversation_id, known=knowledge, turn=turn
     )
-    return Answer(turn.reply, _status_after(turn), save, turn.handover)
+    return Answer(turn.reply, _status_after(turn), save, turn.handover, turn.asked_topic)
 
 
 async def _generate_reply(
@@ -183,6 +194,7 @@ async def _generate_reply(
     conversation_id: UUID,
     answer: Answerer,
     messages: list[Message],
+    is_demo: bool,
     on_text: OnText,
 ) -> Reply:
     """Call OpenAI without holding a connection, then save the result in one transaction."""
@@ -190,10 +202,17 @@ async def _generate_reply(
         result = await answer(openai, messages, on_text)
         async with pool.acquire() as conn, conn.transaction():
             reply = await message_model.add_reply(
-                conn, conversation_id, result.reply, result.status, result.handover
+                conn,
+                conversation_id,
+                result.reply,
+                result.status,
+                result.handover,
+                result.asked_topic,
             )
             await result.save(conn, reply.message.id)
             await _add_changes(conn, [reply.message], reply.status)
+            if is_demo and reply.status == "active":
+                await _suggest_answer(conn, conversation_id, [*messages, reply.message])
         return reply
     except BaseException as error:
         # Also covers cancelled requests, so the user can always retry straight away.
@@ -215,6 +234,15 @@ async def _add_changes(conn: asyncpg.Connection, messages: list[Message], status
             for change in changes[message.id]
             if status == "completed" or change.topic != Topic.REAL_NEED
         ]
+
+
+async def _suggest_answer(
+    conn: asyncpg.Connection, conversation_id: UUID, messages: list[Message]
+) -> None:
+    """Put a ready answer on the last question."""
+    if messages:
+        is_interview = await conversation_model.is_interview(conn, conversation_id)
+        messages[-1].suggested_answer = demo_answers.suggest(messages, is_interview)
 
 
 def _status_after(turn: AgentTurn) -> Status:
